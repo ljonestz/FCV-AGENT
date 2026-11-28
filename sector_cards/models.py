@@ -44,6 +44,27 @@ class CardSource:
     cite_to_user: bool
 
 
+_PAGE_TOKEN_RE = re.compile(r"\bp{1,2}\.\s*\d+(?:-\d+)?")
+
+
+def _clean_user_citation(citation: str) -> str:
+    """Keep title, author/year and page numbers for user display; drop parenthetical topic glosses."""
+    s = re.sub(r"\s*\[[^\]]*\]", "", citation or "").strip()
+    # Strip ': topic note' inside a trailing year/page parenthesis, e.g. '(2020, p.2: businesses face extortion)'
+    s = re.sub(r"(\bp{1,2}\.\s*\d+(?:-\d+)?)\s*:\s*[^)]+\)", r"\1)", s)
+    # Trailing '(p.17 topic; p.19 topic)' -> ', p.17, p.19'
+    m = re.search(r"\s*\(([^()]*\bp{1,2}\.\s*\d+[^()]*)\)\s*$", s)
+    if m and not re.search(r"\b(?:19|20)\d{2}\b", m.group(1)):
+        pages = _PAGE_TOKEN_RE.findall(m.group(1))
+        if pages:
+            s = s[:m.start()].rstrip(" ,") + ", " + ", ".join(pages)
+    # Trailing pure topic gloss '(ecoguard abuses, ...)' after an existing page number
+    m2 = re.search(r"(\bp{1,2}\.\s*\d+(?:-\d+)?)\s*\(([^()]+)\)\s*$", s)
+    if m2 and not re.search(r"\b(?:19|20)\d{2}\b", m2.group(2)):
+        s = s[:m2.start(2) - 1].rstrip()
+    return " ".join(s.split())
+
+
 @dataclass(frozen=True)
 class MechanismCard:
     id: str
@@ -64,7 +85,7 @@ class MechanismCard:
 
     @property
     def user_citations(self) -> tuple[str, ...]:
-        return tuple(s.citation for s in self.sources if s.cite_to_user and s.kind != "internal")
+        return tuple(_clean_user_citation(s.citation) for s in self.sources if s.cite_to_user and s.kind != "internal")
 
     @property
     def est_tokens(self) -> int:
