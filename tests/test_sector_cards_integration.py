@@ -161,11 +161,16 @@ def test_context_from_flags_and_setting():
 
 def test_cards_have_no_internal_notes_in_user_citations_or_look_for():
     from sector_cards.models import load_cards
-    for card in load_cards().cards:
+    cards = load_cards()
+    for card in cards.cards:
         for cite in card.user_citations:
             low = cite.lower()
             assert "ouo" not in low and "[note:" not in low and "[internal" not in low, f"{card.id}: {cite}"
+            assert "[" not in cite and "]" not in cite, f"{card.id}: {cite}"
         assert "internal sources only" not in card.look_for.lower(), card.id
+    mc09_cite = cards.by_id()["mc-09"].user_citations[0]
+    assert mc09_cite == "Violent Conflict and the Road Sector: Points of Interaction (Rebosio & Wam, World Bank 2011), p.22-23, p.30"
+    assert "local employment" not in mc09_cite
 
 
 def test_every_project_feature_has_a_human_label():

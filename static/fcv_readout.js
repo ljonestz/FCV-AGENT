@@ -572,9 +572,15 @@
     const extra = (Array.isArray(d.sectorAdditional) ? d.sectorAdditional : []).filter(a => a && a.text).slice(0, 2);
     let out = `<p class="fr-note fr-sector-line" dir="auto">${k.esc(line)}</p>`;
     if (extra.length) {
+      const fmtRef = r => {
+        const s = String(r || '').trim();
+        if (!s) return '';
+        return /^(?:p{1,2}\.|page\b|para\b|pad\b|section\b|annex\b)/i.test(s) ? s : `p.${s}`;
+      };
       const items = extra.map(a => {
         const src = Array.isArray(a.sources) && a.sources.length ? `<span class="fr-sector-src">Guidance: ${k.esc(a.sources[0])}</span>` : '';
-        return `<li dir="auto">${k.esc(a.text)}${a.page_ref ? ` <span class="fr-sector-ref">(p.${k.esc(a.page_ref)})</span>` : ''}${src}</li>`;
+        const ref = fmtRef(a.page_ref);
+        return `<li dir="auto">${k.esc(a.text)}${ref ? ` <span class="fr-sector-ref">(${k.esc(ref)})</span>` : ''}${src}</li>`;
       }).join('');
       out += k.disclosure('Additional sector considerations', `<ul class="fr-sector-list">${items}</ul>`, extra.length);
     }
