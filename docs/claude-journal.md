@@ -2471,3 +2471,18 @@ Checks:
 - Full suite: 2394 passed, plus the 32 worktree-data baseline failures.
 
 Not merged: awaiting the owner's go for the merge and the production deploy.
+
+### 2026-11-28 Snapshot assessment-verdict redesign, sector-card hardening, and production release (PRs #102-#106)
+
+**Production (`fcv-agent.onrender.com`) is live on `b66f1f73e91e` (`dep-dc5iif15efls73fm0lrg`, `/health` 200 OK).**
+
+1. **Snapshot redesign & human-colleague voice (PR #105, merged as `38e890e`):**
+   - After live Syria validation (`output/20261127_snapshot-validation-runs/20261127_climate-syria-final.png`) showed the ~55-word orientation rules produced a plain-language project description missing core FCV/climate issues, `fcv_snapshot_rules.py`, `sector_lenses/climate_prose_layer.py`, and `app.py` were redesigned over 3 adversarial full-assessment review rounds across 7 real assessments (4 Climate, 3 Normal: `output/20261128_snapshot-redesign/`).
+   - Snapshot is now an assessment verdict (3-4 short sentences, 75-95 words) with explicit Normal vs. Climate-FCV route differentiation and aligned companion word targets (`95-120` Normal context opening; `175-210` Climate `SUM-001+SUM-002`).
+   - Live validation on `fcv-agent-1` (`output/20261128_snapshot-validation-runs/`, 2 authorized runs, USD 15 cap: Syria Climate `bank_only` + Chad Normal web-off, spend blocker restored): both runs passed substantively, and surfaced stiff participial openers (`Designed for...` / `Planned for...`) and `open choices/questions concern...`. Added human-colleague voice rules (`a743245`) before merging `#102` -> `#103` -> `#105`.
+2. **Sector cards merged (PR #104, merged as `eacc47d`) and Option C display polish (PR #106, merged as `b66f1f7`):**
+   - First-pass review of all 20 cards and 14 live findings caught and fixed internal/OUO citation leaks (`mc-27`, `mc-29`, `mc-04`), missing `tariff_reform` in `FEATURE_LABELS`, `mc-24` DPF-only applicability, `required` filter + `_format_page_ref`, and expanded `mc-09` to `water` and `civil_works_contracts` (`7b1d34d`).
+   - PR `#106` normalized `sector_additional` `page_ref` formatting in browser (`fcv_readout.js`) and Word (`app.py`) and added `_clean_user_citation` in `sector_cards/models.py` to trim verbose topic glosses from user-facing `Guidance:` citations (84 sector-card tests passed).
+   - `SECTOR_CARDS_ENABLED` remains **off by default** in production; the Stage 1 16k output-cap fix is live.
+   - Synced Excel register saved to `Claude_Outputs/20261126_sector-gpn-corpus/20261128_mechanism-card-register-v3.xlsx`.
+   - Session handover saved to `output/20261128_handover/20261128_session-handover-v2.md`; parity log updated in `~/.claude/FCV_BUILD_PARITY.md` (ITS untouched).
