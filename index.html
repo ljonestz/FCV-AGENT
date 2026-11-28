@@ -22,6 +22,9 @@
       --border:     #EEF0F3;
       --muted:      #6B7280;
       --text:       #111827;
+      --wbg-gray-50:  #F7F8FA;
+      --wbg-gray-100: #EEF0F3;
+      --wbg-gray-500: #6B7280;
 
       /* Stage accent colours */
       --s1: #0072BB;
@@ -98,11 +101,11 @@
     }
 
     /* ══════════════════════════════════════════
-       HERO BANNER
+       HERO BANNER (Slim institutional masthead)
     ══════════════════════════════════════════ */
     .hero{
-      background: linear-gradient(135deg, var(--wbg-navy) 0%, #004080 55%, #005a9e 100%);
-      padding:44px 32px 40px;
+      background: linear-gradient(135deg, var(--wbg-navy) 0%, #003D73 60%, #005596 100%);
+      padding:20px 28px 16px;
       position:relative;overflow:hidden;
     }
     /* decorative grid lines */
@@ -122,30 +125,38 @@
     }
 
     .hero-inner{
-      max-width:860px;margin:0 auto;
+      max-width:1132px;margin:0 auto;
       position:relative;z-index:1;
     }
-    .hero-eyebrow{
-      font-size:11px;font-weight:600;
-      text-transform:uppercase;letter-spacing:.14em;
-      color:var(--wbg-cyan);margin-bottom:10px;
-      display:flex;align-items:center;gap:8px;
+    .hero-top-row{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
     }
-    .hero-eyebrow::before{content:'';display:inline-block;width:20px;height:2px;background:var(--wbg-cyan)}
-
     .hero h1{
       font-family:'Open Sans',sans-serif;
-      font-weight:400;font-size:32px;
-      color:#fff;line-height:1.2;margin-bottom:10px;
+      font-weight:400;font-size:24px;
+      color:#fff;line-height:1.2;margin-bottom:4px;
       letter-spacing:-.01em;
     }
-    .hero h1 strong{font-weight:600;color:var(--wbg-cyan)}
+    .hero h1 strong{font-weight:700;color:var(--wbg-cyan)}
 
     .hero-sub{
-      font-size:15px;color:rgba(255,255,255,.72);
-      max-width:540px;line-height:1.6;margin-bottom:24px;
+      font-size:13.5px;color:rgba(255,255,255,.84);
+      max-width:720px;line-height:1.5;margin-bottom:0;
     }
-
+    .hero-hiw-btn{
+      background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);color:#fff;
+      font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:6px;cursor:pointer;
+      display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-family:inherit;
+      transition:background .15s;
+    }
+    .hero-hiw-btn:hover{background:rgba(255,255,255,.22)}
+    .hero-trust-strip{
+      margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);
+      display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+      font-size:12px;color:rgba(255,255,255,.82);line-height:1.45;
+    }
+    .hero-trust-item{display:inline-flex;align-items:center;gap:6px}
+    .hero-trust-item strong{color:#fff;font-weight:600}
     .hero-chips{display:flex;flex-wrap:wrap;gap:8px}
     .hero-chip{
       display:inline-flex;align-items:center;gap:6px;
@@ -221,60 +232,72 @@
     }
     .tool-explainer-link:hover{background:rgba(0,159,218,.15);border-color:var(--wbg-blue)}
 
-    /* ── Upload panel ── */
-    .upload-intro{
-      padding:28px 32px 22px;
-      border-bottom:1px solid var(--border);
-      display:flex;align-items:flex-start;gap:18px;
+    /* ── Upload panel (Economised Option A layout) ── */
+    .card-scope-bar{
+      padding:11px 24px;border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      background:#FAFBFC;
     }
-    .upload-icon-box{
-      width:48px;height:48px;flex-shrink:0;
-      background:linear-gradient(135deg,#e8f4fc,#d0ebf8);
-      border-radius:var(--radius);
-      display:flex;align-items:center;justify-content:center;
-      border:1px solid rgba(0,159,218,.2);
+    .card-scope-text{font-size:12px;color:#334155;line-height:1.45}
+    .card-scope-text strong{color:var(--wbg-navy)}
+    .card-soon-pill{
+      font-size:11px;font-weight:600;color:#92400e;background:#fffbeb;
+      border:1px solid #fde68a;padding:2px 9px;border-radius:99px;white-space:nowrap;
     }
-    .upload-intro-text h2{font-family:'Open Sans',sans-serif;font-weight:700;font-size:18px;color:var(--text);margin-bottom:4px}
-    .upload-intro-text p{font-size:14px;color:var(--muted);line-height:1.55}
 
-    .upload-zones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;padding:20px 32px;border-bottom:1px solid var(--border);align-items:stretch}
-    .zone-wrap{display:flex;flex-direction:column;border-radius:12px;border:1px solid var(--border);background:#fff;overflow:hidden}
-    .zone-wrap.zone-p{background:linear-gradient(155deg,#f5f3ff 0%,#fff 55%);border:1.5px solid rgba(124,58,237,0.2);box-shadow:0 2px 10px rgba(124,58,237,0.07)}
-    .zone-inner{display:flex;flex-direction:column;gap:8px;padding:18px 20px;flex:1}
-    .zone-status-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:20px;width:fit-content;margin-bottom:2px}
-    .zone-status-badge.required{background:#7C3AED;color:#fff}
-    .zone-status-badge.optional{background:#ede9fe;color:#4338ca}
-    .zone-status-badge.encouraged{background:#ecfeff;color:#0e7490}
-    .zone-lbl{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text)}
-    .zone-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-    .zone-dot.p{background:#7C3AED}
-    .zone-dot.c{background:#0891b2}
-    .zone-dot.pack{background:#4f46e5}
-    .zone-hint{font-size:12px;color:var(--muted);flex:1}
-    .zone-chips{display:flex;flex-wrap:nowrap;gap:5px;margin-top:2px;overflow:hidden}
-    .zone-chip{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid;white-space:nowrap;flex-shrink:0}
-    .zone-chip.p{background:#f5f3ff;color:#5b21b6;border-color:rgba(124,58,237,0.2)}
-    .zone-chip.pack{background:#ede9fe;color:#3730a3;border-color:rgba(79,70,229,0.2)}
-    .zone-chip.c{background:#ecfeff;color:#155e75;border-color:rgba(8,145,178,0.2)}
+    .info-tip{
+      position:relative;display:inline-flex;align-items:center;justify-content:center;
+      width:16px;height:16px;border-radius:50%;
+      background:#E2E8F0;color:#334155;font-size:10px;font-weight:700;
+      cursor:help;border:none;font-family:inherit;flex-shrink:0;line-height:1;
+    }
+    .info-tip:hover,.info-tip:focus-visible{background:#CBD5E1;color:var(--wbg-navy);outline:none}
+    .info-tip .tip-pop{
+      position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%) translateY(4px);
+      width:250px;background:#0F172A;color:#F8FAFC;font-size:11.5px;font-weight:400;
+      line-height:1.45;padding:8px 10px;border-radius:6px;text-align:left;text-transform:none;letter-spacing:0;
+      box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:120;
+      opacity:0;visibility:hidden;transition:all .15s;pointer-events:none;
+    }
+    .info-tip:hover .tip-pop,.info-tip:focus .tip-pop{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+
+    .upload-zones{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;padding:18px 24px;border-bottom:1px solid var(--border);align-items:stretch}
+    @media(max-width:860px){.upload-zones{grid-template-columns:1fr}}
+    .zone-wrap{display:flex;flex-direction:column;border-radius:8px;border:1px solid #E2E8F0;background:#fff;overflow:visible}
+    .zone-wrap.zone-p{background:linear-gradient(165deg,#F0F9FF 0%,#fff 55%);border:1.5px solid rgba(0,159,218,.45);box-shadow:0 2px 8px rgba(0,159,218,.07)}
+    .zone-wrap.zone-c{background:#FAFDFE;border-color:#CBD5E1}
+    .zone-inner{display:flex;flex-direction:column;gap:7px;padding:14px 16px;flex:1}
+    .zone-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .zone-status-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:99px;width:fit-content;flex-shrink:0}
+    .zone-status-badge.required{background:var(--wbg-navy);color:#fff}
+    .zone-status-badge.optional{background:#F1F5F9;color:#475569}
+    .zone-status-badge.encouraged{background:#E0F2FE;color:#0369A1;border:1px solid #BAE6FD}
+    .zone-lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--wbg-navy)}
+    .zone-hint{font-size:11.5px;color:var(--muted);line-height:1.45;flex:1}
+    .zone-hint strong{color:var(--wbg-navy)}
 
     .drop-zone{
-      border:1.5px dashed var(--border);border-radius:var(--radius-sm);
-      padding:18px 12px;cursor:pointer;
-      transition:all .18s ease;background:var(--off-white);
-      text-align:center;height:110px;min-height:110px;max-height:110px;flex-shrink:0;
-      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+      border:1.5px dashed #CBD5E1;border-radius:6px;
+      padding:11px 10px;cursor:pointer;
+      transition:all .16s ease;background:#F8FAFC;
+      text-align:center;min-height:62px;flex-shrink:0;
+      display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
     }
+    .zone-wrap.zone-p .drop-zone{border-color:rgba(0,159,218,.45);background:#fff}
     .drop-zone:hover,.drop-zone.over{border-color:var(--wbg-blue);background:#eef7fc}
     .drop-zone.has{border-color:#1a7a4a;background:#f0f9f4}
-    .drop-zone.has-pack{border-color:#4f46e5;background:#f0f0ff}
-    .drop-zone p{font-size:13px;color:var(--muted)}
+    .drop-zone.has-pack{border-color:#0369a1;background:#f0f9ff}
+    .drop-zone p{font-size:12px;color:var(--muted);margin:0}
     .drop-zone strong{color:var(--wbg-blue)}
     .drop-zone.has p,.drop-zone.has strong{color:#1a7a4a}
     input[type=file]{display:none}
-    .browse-btn{background:var(--wbg-blue);color:#fff;border:none;border-radius:var(--radius-sm);padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:.03em;transition:background .15s}
+    .browse-btn{background:var(--wbg-blue);color:#fff;border:none;border-radius:5px;padding:5px 13px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:.02em;transition:all .15s}
     .browse-btn:hover{background:#0080c0}
+    .browse-btn.subtle{background:#fff;color:var(--wbg-navy);border:1px solid #CBD5E1}
+    .browse-btn.subtle:hover{border-color:var(--wbg-blue);color:var(--wbg-blue);background:#F0F9FF}
 
-    .chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 32px;min-height:14px}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 24px}
+    .chips:empty{padding:0;display:none}
     .chip{
       display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;
       padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;max-width:260px;
@@ -301,7 +324,7 @@
 
     /* Built-in docs notice */
     .builtin-notice{
-      margin:0 32px 16px;padding:10px 14px;
+      margin:0 24px 16px;padding:10px 14px;
       background:#f0f9f4;border:1px solid rgba(26,122,74,.25);
       border-radius:var(--radius-sm);
       display:flex;align-items:center;gap:10px;
@@ -311,20 +334,25 @@
     .builtin-notice svg{flex-shrink:0}
 
     .upload-foot{
-      padding:16px 32px 24px;
-      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+      padding:14px 24px;
+      display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+      background:#fff;
     }
+    .upload-foot-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto}
+    #debug-log{font-size:12px;color:#64748b;line-height:1.4}
+    #debug-log:empty{display:none}
     .upload-hint{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
-    .lens-selector{margin:12px 32px 18px;padding:16px 18px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc}
-    .lens-selector-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
-    .lens-selector-title{font-size:14px;font-weight:700;color:#0f172a}
-    .lens-selector-help{font-size:12px;color:#64748b;line-height:1.45;margin-top:3px}
-    .lens-options{display:flex;flex-wrap:wrap;gap:8px}
-    .lens-option{border:1px solid #94a3b8;background:#fff;color:#334155;border-radius:999px;padding:7px 12px;font-size:12px;cursor:pointer}
-    .lens-option.selected{border-color:#0071bc;background:#eaf6fc;color:#005b96;font-weight:700}
+    .lens-selector{margin:0;padding:12px 24px;border:none;border-bottom:1px solid var(--border);border-radius:0;background:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .lens-selector-head{display:flex;align-items:center;gap:8px;margin-bottom:0;flex-shrink:0}
+    .lens-selector-title{font-size:12px;font-weight:700;color:var(--wbg-navy);display:flex;align-items:center;gap:6px}
+    .lens-selector-help{font-size:11.5px;color:#64748b;line-height:1.4;margin-top:0}
+    .lens-options{display:flex;flex-wrap:wrap;gap:7px;flex:1}
+    .lens-option{border:1px solid #CBD5E1;background:#fff;color:#334155;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500;cursor:pointer;transition:all .14s}
+    .lens-option:hover{border-color:var(--wbg-blue);color:var(--wbg-navy)}
+    .lens-option.selected{border-color:var(--wbg-blue);background:#eaf6fc;color:#005b96;font-weight:700}
     .lens-option:disabled{cursor:not-allowed;opacity:.65}
     .lens-suggested{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#047857;margin-left:5px}
-    .lens-warning{font-size:12px;color:#92400e;margin-top:9px}
+    .lens-warning{font-size:12px;color:#92400e;width:100%;margin-top:4px}
     .lens-diagnostic-panel{border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:8px;background:#f0f9ff;padding:14px 16px;margin:16px 0}
     .lens-diagnostic-panel h3{font-size:14px;margin:0 0 8px;color:#075985}
     .lens-diagnostic-item{font-size:12px;color:#334155;padding:8px 0;border-top:1px solid #dbeafe}
@@ -1717,22 +1745,28 @@
       display: inline-block; margin-left: 8px;
   }
 
-  /* ── Express/Step-by-Step Mode Selection ── */
-  .mode-section{margin-top:4px;margin-bottom:16px}
-  .mode-section-label{font-size:12px;font-weight:700;color:var(--wbg-navy);margin-bottom:12px;display:flex;align-items:center;gap:8px;padding-left:6px}
-  .mode-section-label svg{color:var(--wbg-cyan)}
-  .mode-cards{display:flex;gap:12px;align-items:stretch}
-  .mode-card{flex:1;border-radius:6px;padding:16px 18px;cursor:pointer;transition:all .2s ease;position:relative;border:1.5px solid var(--wbg-gray-100);background:var(--wbg-gray-50);display:flex;flex-direction:column}
-  .mode-card:hover{border-color:#B0C4D8}
-  .mode-card.selected{border-color:var(--wbg-cyan);background:#fff;box-shadow:0 0 0 1px rgba(0,157,218,.1)}
-  .mode-radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);position:absolute;top:16px;right:16px;transition:all .2s}
-  .mode-card.selected .mode-radio{border-color:var(--wbg-cyan);background:var(--wbg-cyan);box-shadow:inset 0 0 0 2.5px #fff}
-  .mode-badge{display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:2px 7px;border-radius:3px;margin-bottom:8px}
-  .mode-badge-default{background:var(--wbg-gray-100);color:var(--wbg-gray-500)}
-  .mode-badge-rec{background:var(--wbg-navy);color:#fff}
-  .mode-title{font-size:14px;font-weight:700;color:var(--wbg-navy);margin-bottom:4px;padding-right:24px}
-  .mode-desc{font-size:12px;color:var(--wbg-gray-500);line-height:1.5;margin-bottom:10px}
-  .mode-time{font-size:11px;color:#9CA3AF;font-weight:600;display:flex;align-items:center;gap:5px;margin-top:auto;padding-top:8px}
+  /* ── Compact Footer Workflow Switch & Optional Settings Drawer ── */
+  .mode-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .mode-inline-lbl{font-size:12px;font-weight:600;color:var(--muted)}
+  .mode-seg-pill{display:inline-flex;background:#EEF2F6;padding:3px;border-radius:7px;border:1px solid #D8E0EA}
+  .mode-seg-opt{border:none;background:transparent;color:#475569;font-size:12px;font-weight:600;padding:5px 12px;border-radius:5px;cursor:pointer;font-family:inherit;transition:all .15s}
+  .mode-seg-opt:hover{color:var(--wbg-navy)}
+  .mode-seg-opt.selected{background:#fff;color:var(--wbg-navy);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .mode-seg-opt:focus-visible{outline:2px solid var(--wbg-blue);outline-offset:1px}
+  .mode-eta{font-size:11.5px;color:var(--muted)}
+
+  .opt-drawer{border-bottom:1px solid var(--border)}
+  .opt-drawer-btn{width:100%;background:#F8FAFC;border:none;padding:11px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;cursor:pointer;font-family:inherit;text-align:left;transition:background .14s}
+  .opt-drawer-btn:hover{background:#F1F5F9}
+  .opt-drawer-left{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--wbg-navy)}
+  .opt-summary-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .opt-sum-chip{font-size:11px;color:#475569;background:#fff;border:1px solid #CBD5E1;padding:2px 8px;border-radius:99px}
+  .opt-sum-chip.is-set{color:#0369A1;background:#E0F2FE;border-color:#BAE6FD;font-weight:600}
+  .opt-drawer-chevron{color:#64748B;transition:transform .18s;flex-shrink:0}
+  .opt-drawer-btn[aria-expanded="true"] .opt-drawer-chevron{transform:rotate(180deg)}
+  .opt-drawer-body{padding:16px 24px 18px;background:#FAFBFD;border-top:1px solid var(--border)}
+  .opt-drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+  @media(max-width:720px){.opt-drawer-grid{grid-template-columns:1fr}}
 
   /* ── Review Type Selector ── */
   .review-type-section{padding:20px 32px 0}
@@ -1751,37 +1785,33 @@
   .review-type-card-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
   @media(max-width:640px){.review-type-cards{flex-direction:column}}
 
-  /* ── Implementation coming-soon note ── */
-  .impl-soon-note{display:flex;align-items:center;gap:8px;margin:0 32px 8px;padding:8px 14px;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;font-size:12px;color:#92400e;font-weight:500}
-  .impl-soon-note svg{flex-shrink:0;color:#f59e0b}
-
-  /* ── Optional Context Box ── */
-  .pq-confirm{ margin-top:12px; border-top:1px dashed rgba(255,255,255,.18); padding-top:10px; }
-  .pq-confirm-row{ display:flex; align-items:flex-start; gap:8px; font-size:13px; color:#e5f3fb; cursor:pointer; }
+  /* ── Optional Context & Stage Controls (inside drawer) ── */
+  .pq-confirm{ margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px; }
+  .pq-confirm-row{ display:flex; align-items:flex-start; gap:8px; font-size:12.5px; color:var(--wbg-navy); cursor:pointer; }
   .pq-confirm-row input{ margin-top:2px; }
   .pq-preview{ margin:6px 0 0 22px; padding:0; list-style:disc; }
-  .pq-preview li{ font-size:12px; color:#cfe9f7; margin:2px 0; }
-  .pq-over{ font-size:11px; color:#fca5a5; margin:6px 0 0 22px; }
-  .pq-src-note{ font-size:11px; color:#7dd3fc; margin:6px 0 0 22px; }
-  .context-box-section{margin:16px 32px 0}
-  .review-stage-section{margin:0 32px 4px}
-  .review-stage-label{display:block;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 6px 6px}
-  .review-stage-optional{font-weight:400;color:var(--muted);margin-left:4px}
-  .review-stage-select{width:100%;max-width:560px;font:inherit;font-size:13px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--wbg-navy)}
+  .pq-preview li{ font-size:12px; color:#334155; margin:2px 0; }
+  .pq-over{ font-size:11px; color:#b91c1c; margin:6px 0 0 22px; }
+  .pq-src-note{ font-size:11px; color:#0369a1; margin:6px 0 0 22px; }
+  .context-box-section{margin:0}
+  .review-stage-section{margin:0}
+  .review-stage-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 5px}
+  .review-stage-optional{font-weight:400;color:var(--muted)}
+  .review-stage-select{width:100%;font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--wbg-navy)}
   .review-stage-select:focus{outline:2px solid var(--wbg-cyan);outline-offset:1px}
-  .review-stage-hint{font-size:12px;color:var(--muted);margin:6px 0 0 6px;line-height:1.5}
-  .context-box-toggle{width:100%;display:flex;align-items:center;gap:8px;padding:10px 14px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;color:#0369a1;text-align:left;line-height:1;transition:background .15s,border-color .15s}
+  .review-stage-hint{font-size:11.5px;color:#475569;margin:5px 0 0;line-height:1.45}
+  .context-box-toggle{width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;cursor:pointer;font-size:12.5px;font-weight:600;color:#0369a1;text-align:left;line-height:1;transition:background .15s,border-color .15s}
   .context-box-toggle:hover{background:#e0f2fe;border-color:#7dd3fc}
   .context-box-toggle.open{border-radius:6px 6px 0 0;border-bottom-color:transparent}
   .context-box-toggle .toggle-chevron{margin-left:auto;flex-shrink:0;transition:transform .2s}
   .context-box-toggle.open .toggle-chevron{transform:rotate(180deg)}
-  .context-box-body{padding:12px 14px 14px;background:#f8fafc;border:1px solid #bae6fd;border-top:none;border-radius:0 0 6px 6px}
-  .context-box-hint{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.5}
-  .context-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-  .context-chip{font-size:11px;padding:4px 10px;border-radius:12px;border:1px solid #bae6fd;background:#fff;color:#0369a1;cursor:pointer;transition:border-color .15s,background .15s,color .15s;text-align:left;line-height:1.45;font-family:inherit}
+  .context-box-body{padding:10px 12px 12px;background:#fff;border:1px solid #bae6fd;border-top:none;border-radius:0 0 6px 6px}
+  .context-box-hint{font-size:11.5px;color:#475569;margin:0 0 8px;line-height:1.45}
+  .context-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .context-chip{font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;cursor:pointer;transition:border-color .15s,background .15s,color .15s;text-align:left;line-height:1.4;font-family:inherit}
   .context-chip:hover{border-color:#009FDA;background:#e0f2fe}
   .context-chip.active{border-color:#009FDA;background:#e0f2fe;font-weight:600}
-  .context-textarea{width:100%;box-sizing:border-box;height:88px;resize:vertical;padding:9px 12px;font-size:13px;font-family:inherit;color:var(--text);border:1px solid #bae6fd;border-radius:6px;line-height:1.5;display:block;background:#fff;transition:border-color .15s,box-shadow .15s}
+  .context-textarea{width:100%;box-sizing:border-box;height:72px;resize:vertical;padding:8px 10px;font-size:12.5px;font-family:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:6px;line-height:1.5;display:block;background:#fff;transition:border-color .15s,box-shadow .15s}
   .context-textarea:focus{outline:none;border-color:#009FDA;box-shadow:0 0 0 2px rgba(0,157,218,.1)}
   .context-textarea::placeholder{color:#9CA3AF}
 
@@ -1885,75 +1915,55 @@
   .glossary-term:hover .glossary-tooltip,
   .glossary-term:focus-within .glossary-tooltip { display: block; }
 
-  /* ── How It Works — 3-stage flow (onboarding modal) ──────────────── */
-  .hiw-lead { font-size:13.5px; color:var(--text); line-height:1.72; margin-bottom:20px; }
-  .hiw-grid { display:grid; grid-template-columns:1fr 44px 1fr 44px 1fr; align-items:start; }
-  .hiw-card {
-    background:#fff; border-radius:10px;
-    box-shadow:0 1px 3px rgba(0,34,68,.05),0 4px 16px rgba(0,34,68,.08);
-    display:flex; flex-direction:column; overflow:hidden;
-    transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1);
-    cursor:default;
-  }
-  .hiw-card:hover { transform:translateY(-4px); box-shadow:0 2px 6px rgba(0,34,68,.07),0 14px 36px rgba(0,34,68,.13); }
-  .hiw-card-bar { height:4px; flex-shrink:0; position:relative; overflow:hidden; }
-  .hiw-card-bar::after {
-    content:''; position:absolute; top:0; left:-35%; width:55%; height:100%;
-    background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
-    animation:hiwShine 3.8s ease-in-out infinite;
-  }
-  @keyframes hiwShine { 0%,100%{left:-35%;opacity:0} 50%{left:105%;opacity:1} }
-  .hiw-card-body { padding:16px 18px 0; }
-  .hiw-card-tag-row { display:flex; align-items:center; gap:7px; margin-bottom:9px; }
-  .hiw-badge { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; padding:2px 8px; border-radius:4px; }
-  .hiw-badge-num { font-size:10px; color:var(--muted); font-weight:600; }
-  .hiw-card-title-wrap { position:relative; margin-bottom:10px; }
-  .hiw-wm { position:absolute; top:-16px; right:-2px; font-size:76px; font-weight:800; line-height:1; letter-spacing:-.08em; opacity:.04; pointer-events:none; user-select:none; color:#111; }
-  .hiw-card-title { font-size:13px; font-weight:700; color:var(--wbg-navy); line-height:1.32; position:relative; }
-  .hiw-narrative { font-size:12px; color:#374151; line-height:1.72; margin-bottom:14px; }
-  .hiw-narrative strong { color:var(--wbg-navy); font-weight:600; }
-  .hiw-stat { border-radius:7px; margin:0 18px 14px; padding:11px 14px; }
-  .hiw-stat-row { display:flex; align-items:center; gap:12px; }
-  .hiw-stat-num { font-size:44px; font-weight:800; line-height:1; letter-spacing:-.05em; flex-shrink:0; font-variant-numeric:tabular-nums; }
-  .hiw-stat-right { flex:1; min-width:0; }
-  .hiw-stat-lbl { font-size:11px; font-weight:700; color:var(--wbg-navy); margin-bottom:2px; line-height:1.3; }
-  .hiw-stat-sub { font-size:10.5px; color:var(--muted); line-height:1.5; }
-  .hiw-bar-track { margin-top:7px; height:3px; background:rgba(0,0,0,.07); border-radius:2px; overflow:hidden; }
-  .hiw-bar { height:100%; border-radius:2px; width:0; transition:width 1.5s cubic-bezier(.4,0,.2,1) .3s; }
-  .hiw-details { padding:0 18px 14px; display:flex; flex-direction:column; gap:9px; }
-  .hiw-detail { display:flex; gap:8px; align-items:flex-start; }
-  .hiw-detail-text { font-size:11.5px; color:#4B5563; line-height:1.62; }
-  .hiw-detail-text strong { color:var(--wbg-navy); font-weight:600; }
-  .hiw-bridge { padding:9px 18px 12px; margin-top:auto; border-top:1px solid var(--border); font-size:11px; color:var(--muted); font-style:italic; line-height:1.6; }
-  .hiw-conn { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:52px; }
-  .hiw-conn-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-  .hiw-conn-label { margin-top:4px; font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.13em; color:#94A3B8; }
-  .hiw-strip {
-    margin-top:18px; background:var(--wbg-navy); border-radius:10px; padding:20px 24px;
-    display:grid; grid-template-columns:1fr 1px 1fr; gap:20px;
-    position:relative; overflow:hidden;
-  }
-  .hiw-strip::before { content:''; position:absolute; top:-70px; right:-70px; width:280px; height:280px; background:radial-gradient(circle,rgba(0,159,218,.2) 0%,transparent 62%); pointer-events:none; }
-  .hiw-strip-div { background:rgba(255,255,255,.1); }
-  .hiw-strip-sec { position:relative; z-index:1; }
-  .hiw-strip-eye { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.14em; color:var(--wbg-blue); margin-bottom:4px; }
-  .hiw-strip-head { font-size:13px; font-weight:700; color:#fff; margin-bottom:3px; }
-  .hiw-strip-sub { font-size:11px; color:rgba(255,255,255,.45); line-height:1.55; margin-bottom:12px; }
-  .hiw-src-tags { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px; }
-  .hiw-src-tag { font-size:10.5px; font-weight:600; padding:3px 10px; border-radius:4px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); color:rgba(255,255,255,.8); }
-  .hiw-strip-counts { display:flex; gap:18px; flex-wrap:wrap; }
-  .hiw-strip-num { font-size:26px; font-weight:800; color:var(--wbg-blue); line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-  .hiw-strip-lbl { font-size:9.5px; text-transform:uppercase; letter-spacing:.07em; color:rgba(255,255,255,.38); margin-top:2px; }
-  .hiw-out-list { display:flex; flex-direction:column; gap:8px; }
-  .hiw-out-row { display:flex; gap:9px; font-size:12px; color:rgba(255,255,255,.72); line-height:1.5; }
-  .hiw-out-pip { width:5px; height:5px; border-radius:50%; background:#7C3AED; flex-shrink:0; margin-top:5px; }
-  @media (max-width:680px) {
-    .hiw-grid { grid-template-columns:1fr; }
-    .hiw-conn { flex-direction:row; padding:10px 0; justify-content:center; gap:8px; }
-    .hiw-conn svg { display:none; }
-    .hiw-strip { grid-template-columns:1fr; }
-    .hiw-strip-div { display:none; }
-  }
+  /* ── How It Works — Interactive Pipeline Explorer (onboarding modal) ──── */
+  .hiw-modal{max-width:min(860px,95vw)!important;border-radius:12px!important;display:flex;flex-direction:column;max-height:90vh}
+  .hiw-hdr{background:linear-gradient(135deg,var(--wbg-navy) 0%,#003D73 65%,#005596 100%);padding:18px 24px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-shrink:0}
+  .hiw-eyebrow{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--wbg-cyan);display:flex;align-items:center;gap:7px;margin-bottom:4px}
+  .hiw-eyebrow::before{content:'';width:14px;height:2px;background:var(--wbg-cyan);display:inline-block}
+  .hiw-hdr h2{font-family:'Open Sans',sans-serif;font-weight:700;font-size:20px;color:#fff;margin:0 0 3px;line-height:1.2}
+  .hiw-hdr p{font-size:12.5px;color:rgba(255,255,255,.8);margin:0}
+  .hiw-close{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);color:#fff;width:30px;height:30px;border-radius:6px;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+  .hiw-close:hover{background:rgba(255,255,255,.24)}
+  .hiw-rail{display:flex;align-items:center;gap:5px;padding:12px 24px;background:#F8FAFC;border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0}
+  .hiw-node{flex:1;min-width:96px;background:#fff;border:1.5px solid #CBD5E1;border-radius:8px;padding:7px 9px;text-align:left;cursor:pointer;font-family:inherit;transition:all .14s}
+  .hiw-node:hover{border-color:var(--wbg-blue)}
+  .hiw-node.active{border-color:var(--wbg-blue);background:#F0F9FF;box-shadow:0 0 0 2px rgba(0,159,218,.12)}
+  .hiw-node:focus-visible{outline:2px solid var(--wbg-blue);outline-offset:1px}
+  .hiw-node-k{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .hiw-node.active .hiw-node-k{color:#0369A1}
+  .hiw-node-t{font-size:11.5px;font-weight:700;color:var(--wbg-navy);margin-top:1px;white-space:nowrap}
+  .hiw-arrow{color:#94A3B8;font-size:12px;flex-shrink:0;user-select:none}
+  .hiw-canvas{padding:20px 24px;overflow-y:auto;flex:1;min-height:290px}
+  .hiw-canvas-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  .hiw-canvas-head h3{font-family:'Open Sans',sans-serif;font-size:16px;font-weight:700;color:var(--wbg-navy);margin:0}
+  .hiw-step-tag{font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:#E0F2FE;color:#0369A1;white-space:nowrap}
+  .hiw-lead{font-size:13.5px;color:#1F2937;line-height:1.62;margin:0 0 14px}
+  .hiw-lead strong{color:var(--wbg-navy)}
+  .hiw-cards-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+  @media(max-width:720px){.hiw-cards-3{grid-template-columns:1fr}}
+  .hiw-mini-card{border:1px solid #E2E8F0;border-top:3px solid var(--wbg-blue);border-radius:8px;padding:12px 13px;background:#FAFCFE}
+  .hiw-mini-card.s2{border-top-color:var(--s2)}
+  .hiw-mini-card.s3{border-top-color:var(--s4)}
+  .hiw-mini-card h4{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--wbg-navy);margin:0 0 5px}
+  .hiw-mini-card p{font-size:12px;color:#475569;line-height:1.5;margin:0}
+  .hiw-bullets{list-style:none;display:flex;flex-direction:column;gap:9px;margin:0 0 14px;padding:0}
+  .hiw-bullets li{font-size:13px;color:#334155;padding-left:18px;position:relative;line-height:1.55}
+  .hiw-bullets li::before{content:'\25B8';position:absolute;left:2px;color:var(--wbg-blue);font-weight:700}
+  .hiw-bullets strong{color:var(--wbg-navy)}
+  .hiw-callout{border:1px solid #BAE6FD;border-left:4px solid var(--wbg-blue);border-radius:8px;background:#F0F9FF;padding:11px 14px;font-size:12.5px;color:#1E3A5F;line-height:1.55}
+  .hiw-callout strong{color:#004E7C}
+  .hiw-callout.warn{border-color:#FDE68A;border-left-color:#D97706;background:#FFFBEB;color:#78350F}
+  .hiw-callout.warn strong{color:#92400E}
+  .hiw-nav-row{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+  .hiw-nav-btn{background:#fff;border:1px solid #CBD5E1;color:var(--wbg-navy);font-size:12px;font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;font-family:inherit;transition:all .14s}
+  .hiw-nav-btn:hover:not(:disabled){border-color:var(--wbg-blue);color:var(--wbg-blue);background:#F0F9FF}
+  .hiw-nav-btn:disabled{opacity:.38;cursor:default}
+  .hiw-advisory-strip{padding:8px 24px;background:#FFFBEB;border-top:1px solid #FDE68A;font-size:11.5px;color:#78350F;display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .hiw-foot{padding:12px 24px;background:#F8FAFC;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex-shrink:0}
+  .hiw-foot-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .hiw-foot-left label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .hiw-prompt-link{background:none;border:none;color:#0369A1;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:underline;text-underline-offset:2px}
+  .hiw-prompt-link:hover{color:var(--wbg-navy)}
 </style>
 <style id="fcv-readout-style">
 .fr-readout{--fr-navy:#002244;--fr-blue:#009FDA;--fr-blue-text:#0071A6;--fr-tint:#E8F5FC;--fr-tint2:#F3F6F9;--fr-surface:#F7F8FA;--fr-body:#111827;--fr-grey:#5F6B7A;--fr-border:#D9DDE3;overflow-wrap:anywhere;font-family:Arial,sans-serif;color:var(--fr-body);font-size:14px;line-height:1.6}
@@ -2143,255 +2153,71 @@
   </div>
 </div>
 
-<!-- Onboarding modal -->
-<div id="onboarding-modal" class="modal-bg" style="display:none" role="dialog" aria-modal="true" aria-label="How this tool works">
-  <div class="modal" style="max-width:680px">
-    <div class="modal-hdr" style="padding:24px 32px 20px">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--wbg-cyan);margin-bottom:8px;display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:16px;height:2px;background:var(--wbg-cyan)"></span>WBG FCV Analytics Unit</div>
-      <h2 style="font-size:24px;margin-bottom:6px">FCV Project Screener</h2>
-      <p style="font-size:14px;font-style:italic;color:rgba(255,255,255,.6)">A tool for screening WBG projects for recommendations to strengthen FCV sensitivity and responsiveness</p>
+<!-- Onboarding / How This Tool Works modal -->
+<div id="onboarding-modal" class="modal-bg" style="display:none" role="dialog" aria-modal="true" aria-labelledby="hiw-modal-title" onclick="if(event.target===this)closeOnboarding()">
+  <div class="modal hiw-modal">
+    <div class="hiw-hdr">
+      <div>
+        <div class="hiw-eyebrow">WBG FCV Analytics Unit</div>
+        <h2 id="hiw-modal-title">How the FCV Project Screener Works</h2>
+        <p>Click through each step to see how the screener analyses your project and builds a recommendations note</p>
+      </div>
+      <button type="button" class="hiw-close" onclick="closeOnboarding()" aria-label="Close">&times;</button>
     </div>
-    <div class="modal-body" style="padding:0;max-height:84vh;overflow-y:auto">
 
-      <!-- Compact intro -->
-      <div style="padding:20px 32px;border-bottom:1px solid var(--border)">
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">What this tool does</div>
-        <p style="font-size:14px;line-height:1.65;color:var(--text)">This tool uses an AI language model to screen WBG appraisal and design-stage documents - PCNs, PIDs, PADs, Additional Financing, Restructuring Papers, DPF/DPO Program Documents, PforR documents, MPAs, and regional operations - for FCV dynamics. It generates structured recommendations on how to strengthen FCV sensitivity and responsiveness, drawing on the WBG FCV Strategy 2026-2030, the OST Manual, the FCV Operational Playbook, and Good Practice Notes on Peace &amp; Inclusion Lenses and FCV-Sensitive Programming.</p>
-        <p style="font-size:14px;line-height:1.65;color:var(--text);margin-top:10px">The tool automatically detects document type and adjusts the depth, framing, and tone of its analysis accordingly. It is designed to support — not replace — expert FCV analysis, and works best as a starting point for peer review conversations between FCV specialists and Task Team Leaders.</p>
+    <div class="hiw-rail" role="tablist" aria-label="Screener stages">
+      <button type="button" class="hiw-node active" role="tab" aria-selected="true" data-hiw-node="overview" onclick="selectHiwNode('overview')">
+        <div class="hiw-node-k">Start</div>
+        <div class="hiw-node-t">Overview</div>
+      </button>
+      <span class="hiw-arrow" aria-hidden="true">&#9656;</span>
+      <button type="button" class="hiw-node" role="tab" aria-selected="false" data-hiw-node="intake" onclick="selectHiwNode('intake')">
+        <div class="hiw-node-k">Step 1</div>
+        <div class="hiw-node-t">Inputs &amp; Scope</div>
+      </button>
+      <span class="hiw-arrow" aria-hidden="true">&#9656;</span>
+      <button type="button" class="hiw-node" role="tab" aria-selected="false" data-hiw-node="stage1" onclick="selectHiwNode('stage1')">
+        <div class="hiw-node-k">Stage 1</div>
+        <div class="hiw-node-t">Context</div>
+      </button>
+      <span class="hiw-arrow" aria-hidden="true">&#9656;</span>
+      <button type="button" class="hiw-node" role="tab" aria-selected="false" data-hiw-node="stage2" onclick="selectHiwNode('stage2')">
+        <div class="hiw-node-k">Stage 2</div>
+        <div class="hiw-node-t">Assessment</div>
+      </button>
+      <span class="hiw-arrow" aria-hidden="true">&#9656;</span>
+      <button type="button" class="hiw-node" role="tab" aria-selected="false" data-hiw-node="stage3" onclick="selectHiwNode('stage3')">
+        <div class="hiw-node-k">Stage 3</div>
+        <div class="hiw-node-t">Output &amp; Exports</div>
+      </button>
+      <span class="hiw-arrow" aria-hidden="true">&#9656;</span>
+      <button type="button" class="hiw-node" role="tab" aria-selected="false" data-hiw-node="limits" onclick="selectHiwNode('limits')">
+        <div class="hiw-node-k">Guidance</div>
+        <div class="hiw-node-t">Limits &amp; Use</div>
+      </button>
+    </div>
+
+    <div class="hiw-canvas" id="hiw-canvas" role="tabpanel"></div>
+
+    <div class="hiw-advisory-strip">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" style="flex-shrink:0" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span><strong>Advisory only:</strong> AI-generated outputs support peer review and should be reviewed and validated by an FCV specialist before operational use.</span>
+    </div>
+
+    <div class="hiw-foot">
+      <div class="hiw-foot-left">
+        <label id="dont-show-wrap"><input type="checkbox" id="dont-show-again"> Don't show this again</label>
+        <button type="button" class="hiw-prompt-link" onclick="closeOnboarding();openPromptModal();">View / Edit Stage Prompts &rarr;</button>
       </div>
-
-      <!-- Compact 3-stage cards -->
-      <div style="padding:20px 32px;border-bottom:1px solid var(--border)">
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px">How to use it — three stages</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
-          <div style="border:1px solid var(--border);border-radius:6px;padding:12px 14px;border-top:3px solid var(--s1)">
-            <div style="font-size:11px;font-weight:700;color:var(--s1);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Stage 1 · Context &amp; Extraction</div>
-            <p style="font-size:12.5px;color:var(--text);line-height:1.55">Upload your project document. The tool auto-detects the document type, runs live web research on the country context, and extracts all FCV-relevant content. Review what it finds and correct anything before proceeding.</p>
-          </div>
-          <div style="border:1px solid var(--border);border-radius:6px;padding:12px 14px;border-top:3px solid var(--s2)">
-            <div style="font-size:11px;font-weight:700;color:var(--s2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Stage 2 · FCV Assessment</div>
-            <p style="font-size:12.5px;color:var(--text);line-height:1.55">The AI assesses the project's FCV sensitivity and responsiveness using the OST framework — 12 recommendations, 25 key questions, and a 9-point Do No Harm checklist. Detailed analytical evidence is available in expandable “Under the Hood” panels.</p>
-          </div>
-          <div style="border:1px solid var(--border);border-radius:6px;padding:12px 14px;border-top:3px solid var(--s3)">
-            <div style="font-size:11px;font-weight:700;color:var(--s3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">Stage 3 · Recommendations Note</div>
-            <p style="font-size:12.5px;color:var(--text);line-height:1.55">A memo addressed to the TTL with priority cards tailored to the project's lifecycle stage. Each priority includes specific actions, suggested project-document language, and timing. Optional “Go Deeper” panels provide Playbook references and an evidence trail.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Expandable: How it works in detail -->
-      <details style="border-bottom:1px solid var(--border)">
-        <summary style="padding:14px 32px;font-size:13px;font-weight:600;color:#009FDA;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          How this tool works in detail
-        </summary>
-        <div style="padding:20px 28px 24px">
-          <p class="hiw-lead">Upload your project document and — without any further input — the screener reads it, researches the country context, checks it against WBG standards, and delivers specific, actionable recommendations. Here is what happens at each step.</p>
-
-          <div class="hiw-grid">
-
-          <!-- Stage 1 -->
-          <div class="hiw-card">
-            <div class="hiw-card-bar" style="background:linear-gradient(90deg,#009FDA,#0080B3)"></div>
-            <div class="hiw-card-body">
-              <div class="hiw-card-tag-row">
-                <span class="hiw-badge" style="background:#EFF9FF;color:#0080B3">Stage 1</span>
-                <span class="hiw-badge-num">of 3</span>
-              </div>
-              <div class="hiw-card-title-wrap">
-                <span class="hiw-wm">1</span>
-                <div class="hiw-card-title">Read your document and research the country</div>
-              </div>
-              <p class="hiw-narrative">You upload your appraisal-stage project document - a PCN, PID, PAD, AF, restructuring paper, DPF/DPO Program Document, PforR document, MPA, or regional operation. The screener reads every section carefully and runs live web searches on the project country: conflict conditions, fragility trends, key risks. You can see exactly where every piece of information came from.</p>
-            </div>
-            <div class="hiw-stat" style="background:#EFF9FF">
-              <div class="hiw-stat-row">
-                <span class="hiw-stat-num" style="color:#009FDA" data-hiw-target="9">9</span>
-                <div class="hiw-stat-right">
-                  <div class="hiw-stat-lbl">web searches run in parallel</div>
-                  <div class="hiw-stat-sub">Conflict · fragility drivers · sector dynamics</div>
-                  <div class="hiw-bar-track"><div class="hiw-bar" style="background:#009FDA" data-hiw-width="20"></div></div>
-                </div>
-              </div>
-            </div>
-            <div class="hiw-details">
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#009FDA" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#009FDA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Works across WBG appraisal documents</strong> - PCN, PID, PAD, AF, restructuring, DPF/DPO, PforR, MPA, and regional operations. Add a SORT table, ESCP, policy matrix, DLI matrix, or RRA for sharper analysis.</div>
-              </div>
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#009FDA" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#009FDA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Three tiers of evidence, clearly labelled.</strong> Uploaded documents carry the most weight. Live web research adds current context. AI background knowledge fills gaps — always marked separately.</div>
-              </div>
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#009FDA" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#009FDA" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Country classification built in.</strong> The project country is placed within the WBG's four FCV categories, shaping everything that follows.</div>
-              </div>
-            </div>
-            <div class="hiw-bridge">With a full picture of your document and country context in hand, the analysis begins.</div>
-          </div>
-
-          <!-- Connector 1→2 -->
-          <div class="hiw-conn">
-            <div class="hiw-conn-dot" style="background:#009FDA"></div>
-            <svg width="2" height="34" viewBox="0 0 2 34" fill="none"><line x1="1" y1="0" x2="1" y2="34" stroke="url(#hg12)" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/><defs><linearGradient id="hg12" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="#009FDA"/><stop offset="100%" stop-color="#16A34A"/></linearGradient></defs></svg>
-            <svg width="10" height="7" viewBox="0 0 10 7" fill="none"><path d="M1 1l4 5 4-5" stroke="#94A3B8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-            <span class="hiw-conn-label">then</span>
-          </div>
-
-          <!-- Stage 2 -->
-          <div class="hiw-card">
-            <div class="hiw-card-bar" style="background:linear-gradient(90deg,#16A34A,#15803D)"></div>
-            <div class="hiw-card-body">
-              <div class="hiw-card-tag-row">
-                <span class="hiw-badge" style="background:#F0FDF4;color:#15803D">Stage 2</span>
-                <span class="hiw-badge-num">of 3</span>
-              </div>
-              <div class="hiw-card-title-wrap">
-                <span class="hiw-wm">2</span>
-                <div class="hiw-card-title">Check your project against WBG standards</div>
-              </div>
-              <p class="hiw-narrative">The screener checks against four sets of WBG guidance — the OST Manual, FCV Strategy 2026-2030, FCV Playbook, and Good Practice Notes. It also makes a key distinction: is the project <strong>sensitive to</strong> the FCV context (aware of it, designed around it), or <strong>responsive to</strong> it (actively working to change it)? Both are rated separately.</p>
-            </div>
-            <div class="hiw-stat" style="background:#F0FDF4">
-              <div class="hiw-stat-row">
-                <span class="hiw-stat-num" style="color:#16A34A" data-hiw-target="46">46</span>
-                <div class="hiw-stat-right">
-                  <div class="hiw-stat-lbl">standards and questions checked</div>
-                  <div class="hiw-stat-sub">12 OST standards · 25 diagnostic questions · 9 Do No Harm</div>
-                  <div class="hiw-bar-track"><div class="hiw-bar" style="background:#16A34A" data-hiw-width="100"></div></div>
-                </div>
-              </div>
-            </div>
-            <div class="hiw-details">
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#16A34A" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#16A34A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Do No Harm comes first.</strong> A 9-point checklist asks whether the project could inadvertently make things worse through resource flows, inclusion gaps, or unaddressed risks.</div>
-              </div>
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#16A34A" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#16A34A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Nothing hidden.</strong> Every standard checked and every question asked is visible in expandable panels — so you can see exactly what was found.</div>
-              </div>
-            </div>
-            <div class="hiw-bridge">From this assessment, the most important gaps are turned into specific recommendations.</div>
-          </div>
-
-          <!-- Connector 2→3 -->
-          <div class="hiw-conn">
-            <div class="hiw-conn-dot" style="background:#16A34A"></div>
-            <svg width="2" height="34" viewBox="0 0 2 34" fill="none"><line x1="1" y1="0" x2="1" y2="34" stroke="url(#hg23)" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/><defs><linearGradient id="hg23" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="#16A34A"/><stop offset="100%" stop-color="#7C3AED"/></linearGradient></defs></svg>
-            <svg width="10" height="7" viewBox="0 0 10 7" fill="none"><path d="M1 1l4 5 4-5" stroke="#94A3B8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-            <span class="hiw-conn-label">then</span>
-          </div>
-
-          <!-- Stage 3 -->
-          <div class="hiw-card">
-            <div class="hiw-card-bar" style="background:linear-gradient(90deg,#7C3AED,#6D28D9)"></div>
-            <div class="hiw-card-body">
-              <div class="hiw-card-tag-row">
-                <span class="hiw-badge" style="background:#F5F3FF;color:#6D28D9">Stage 3</span>
-                <span class="hiw-badge-num">of 3</span>
-              </div>
-              <div class="hiw-card-title-wrap">
-                <span class="hiw-wm">3</span>
-                <div class="hiw-card-title">Get recommendations for your specific document</div>
-              </div>
-              <p class="hiw-narrative">The output is a memo for the Task Team Leader — clear, specific, and tied to the document you uploaded. Every recommendation names a particular section: the PDO, the results framework, the environmental commitments. It says what to change, suggests exact wording, and tells you when to act.</p>
-            </div>
-            <div class="hiw-stat" style="background:#F5F3FF">
-              <div class="hiw-stat-row">
-                <span class="hiw-stat-num" style="color:#7C3AED" data-hiw-target="5">5</span>
-                <div class="hiw-stat-right">
-                  <div class="hiw-stat-lbl">prioritised recommendations on average</div>
-                  <div class="hiw-stat-sub">Each linked to a document section, timeline, and suggested wording</div>
-                  <div class="hiw-bar-track"><div class="hiw-bar" style="background:#7C3AED" data-hiw-width="55"></div></div>
-                </div>
-              </div>
-            </div>
-            <div class="hiw-details">
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#7C3AED" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#7C3AED" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Calibrated to your document type.</strong> A PCN gets strategic framing; a PAD gets section-by-section guidance. Every recommendation has a timing — before appraisal, at board, or in supervision.</div>
-              </div>
-              <div class="hiw-detail">
-                <svg style="flex-shrink:0;margin-top:1px" width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6.5" stroke="#7C3AED" stroke-width="1"/><path d="M4 7l2 2 4-3.5" stroke="#7C3AED" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div class="hiw-detail-text"><strong>Ready to download and share.</strong> Export the full recommendations note as a Word document for review, annotation, or circulation.</div>
-              </div>
-            </div>
-            <div class="hiw-bridge">The full recommendations note is ready to download and share.</div>
-          </div>
-
-        </div><!-- /hiw-grid -->
-
-        <!-- Knowledge strip -->
-        <div class="hiw-strip">
-          <div class="hiw-strip-sec">
-            <div class="hiw-strip-eye">Knowledge engine</div>
-            <div class="hiw-strip-head">Built on WBG operational guidance</div>
-            <div class="hiw-strip-sub">Four authoritative sources loaded into every analysis.</div>
-            <div class="hiw-src-tags">
-              <span class="hiw-src-tag">OST Operational Manual</span>
-              <span class="hiw-src-tag">FCV Strategy 2026-2030</span>
-              <span class="hiw-src-tag">FCV Playbook</span>
-              <span class="hiw-src-tag">Good Practice Notes</span>
-            </div>
-            <div class="hiw-strip-counts">
-              <div><div class="hiw-strip-num" data-hiw-target="12">12</div><div class="hiw-strip-lbl">OST standards</div></div>
-              <div><div class="hiw-strip-num" data-hiw-target="25">25</div><div class="hiw-strip-lbl">Diagnostic questions</div></div>
-              <div><div class="hiw-strip-num" data-hiw-target="9">9</div><div class="hiw-strip-lbl">Do No Harm principles</div></div>
-              <div><div class="hiw-strip-num" data-hiw-target="4">4</div><div class="hiw-strip-lbl">Strategy shifts</div></div>
-            </div>
-          </div>
-          <div class="hiw-strip-div"></div>
-          <div class="hiw-strip-sec">
-            <div class="hiw-strip-eye">What you get</div>
-            <div class="hiw-strip-head">A memo you can act on immediately</div>
-            <div class="hiw-strip-sub">Every output is tied to your document — not a generic FCV checklist.</div>
-            <div class="hiw-out-list">
-              <div class="hiw-out-row"><div class="hiw-out-pip"></div>Sensitivity and responsiveness ratings, with full reasoning shown</div>
-              <div class="hiw-out-row"><div class="hiw-out-pip"></div>Prioritised recommendations, each linked to a document section</div>
-              <div class="hiw-out-row"><div class="hiw-out-pip"></div>Suggested language you can paste directly into your document</div>
-              <div class="hiw-out-row"><div class="hiw-out-pip"></div>A watch list of risks to monitor through supervision</div>
-              <div class="hiw-out-row"><div class="hiw-out-pip"></div>Downloadable as a Word document for review and circulation</div>
-            </div>
-          </div>
-        </div><!-- /hiw-strip -->
-
-        </div>
-      </details>
-
-      <div style="padding:20px 32px;border-bottom:1px solid var(--border)">
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:10px">Refining the analysis</div>
-        <p style="font-size:13.5px;line-height:1.65;color:var(--text)">After each stage, the AI will ask you 1–2 clarifying questions about things it is uncertain about. Answering these improves the quality of subsequent stages. You can also use the <strong>Refine</strong> box at any point to correct the AI, add local knowledge, or redirect its focus. The AI's reasoning is visible throughout — you are in control of the analysis.</p>
-      </div>
-
-      <div style="padding:20px 32px;background:#fff8f8;border-bottom:1px solid #fca5a5">
-        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#991b1b;margin-bottom:10px;display:flex;align-items:center;gap:6px">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          Important — use with care
-        </div>
-        <ul style="font-size:13px;line-height:1.7;color:#7f1d1d;padding-left:18px">
-          <li>Outputs are generated by an AI and <strong>may contain errors, omissions, or misjudgements</strong>. They should not be treated as definitive expert analysis.</li>
-          <li>The AI draws on the WBG FCV Strategy 2026-2030, OST Manual, FCV Playbook, and Good Practice Notes on Peace &amp; Inclusion Lenses and FCV-Sensitive Programming, supplemented by its general knowledge of the country context, which may be <strong>outdated or incomplete</strong>. Always verify against current, authoritative sources.</li>
-          <li>The Recommendations Note should be <strong>reviewed, adapted, and validated</strong> by an FCV specialist before any operational use.</li>
-          <li><strong>Do not upload classified, confidential, or otherwise restricted documents.</strong> Only use materials cleared for use with external AI processing systems.</li>
-        </ul>
-      </div>
-
-      <div style="padding:18px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-        <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer"><input type="checkbox" id="dont-show-again"> Don't show this again</label>
-        <button class="btn btn-primary" onclick="closeOnboarding()" style="padding:11px 28px">
-          Begin screening →
-        </button>
-      </div>
-
+      <button type="button" class="btn btn-primary" id="onboarding-cta-btn" onclick="closeOnboarding()">
+        Begin screening &rarr;
+      </button>
     </div>
   </div>
 </div>
 
 <!-- Session bar -->
 <div class="session-bar" id="session-bar">
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
   <span id="session-status" style="display:none"></span>
   <div id="util-doc-type-area" style="display:none;align-items:center;gap:6px;margin-left:8px">
     <span id="util-doc-type-badge" class="util-doc-type-badge">—</span>
@@ -2416,24 +2242,25 @@
 <!-- ══ LANDING HERO ══ -->
 <div id="landing-hero" class="hero">
   <div class="hero-inner">
-    <div class="hero-eyebrow">FCV Project Screener</div>
-    <h1>FCV <strong>Project Screener</strong></h1>
-    <p class="hero-sub">A tool for screening WBG projects for recommendations to strengthen <em>FCV sensitivity and responsiveness</em></p>
-    <p style="font-size:14px;color:rgba(255,255,255,.82);line-height:1.65;max-width:600px;margin-bottom:18px;">Screen WBG appraisal and design-stage documents for FCV dynamics and generate actionable recommendations to strengthen sensitivity and responsiveness. Upload your documents and review the AI's analysis at each stage.</p>
-    <div style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:10px 14px;max-width:560px;margin-bottom:20px;display:flex;align-items:flex-start;gap:8px;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      <span style="font-size:12.5px;color:rgba(255,255,255,.72);line-height:1.5;">Output is generated by an LLM and should be approached with care. It is not a replacement for expert analysis and should be used as a supplementary input only.</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:0;">
-      <button class="btn" onclick="document.getElementById('onboarding-modal').style.display='flex'" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:13px;padding:9px 18px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div class="hero-top-row">
+      <div>
+        <h1>FCV <strong>Project Screener</strong></h1>
+        <p class="hero-sub">Screen WBG appraisal and design-stage documents for FCV dynamics, grounded in core WBG FCV guidance materials and manuals, to generate tailored recommendations for FCV sensitivity and responsiveness.</p>
+      </div>
+      <button type="button" class="hero-hiw-btn" onclick="openOnboarding()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         How this tool works
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="7 17 17 7"/><polyline points="7 7 17 7 17 17"/></svg>
       </button>
     </div>
-    <div style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:10px 14px;max-width:560px;margin-top:18px;display:flex;align-items:flex-start;gap:8px;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" style="flex-shrink:0;margin-top:2px" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-      <span style="font-size:12.5px;color:rgba(255,255,255,.72);line-height:1.5;"><strong style="color:rgba(255,255,255,.9)">Pre-loaded:</strong> WBG FCV Strategy 2026-2030, OST Manual, FCV Playbook, and Good Practice Notes on Peace &amp; Inclusion Lenses and FCV-Sensitive Programming — no upload needed. Country-specific risk documents (e.g. RRA, CPF, risk summaries) should be uploaded separately per project.</span>
+    <div class="hero-trust-strip">
+      <span class="hero-trust-item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#47C4EB" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span><strong>Pre-loaded:</strong> WBG FCV Strategy 2026-2030, OST Manual, FCV Playbook &amp; Good Practice Notes</span>
+      </span>
+      <span class="hero-trust-item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>LLM-assisted advisory — supplementary input only, not a replacement for expert analysis</span>
+      </span>
     </div>
   </div>
 </div>
@@ -2510,26 +2337,11 @@
 <main class="main" id="main">
 
   <!-- Upload panel -->
-  <div id="upload-panel" class="card ani">
+  <div id="upload-panel" class="card ani" style="overflow:visible">
 
-    <div class="upload-intro">
-      <div class="upload-icon-box">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="12" y1="18" x2="12" y2="12"/>
-          <polyline points="9 15 12 12 15 15"/>
-        </svg>
-      </div>
-      <div class="upload-intro-text">
-        <h2>Upload Project Documents</h2>
-        <p>Upload one main project document to anchor the assessment. Optionally add up to 10 supporting package documents for key-signal extraction, plus country context documents for broader FCV insights. Web research supplements the analysis where no country context is uploaded.</p>
-      </div>
-    </div>
-
-    <div class="impl-soon-note">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      This tool reviews WBG appraisal and design-stage documents (PCN &middot; PID &middot; PAD &middot; AF &middot; Restructuring &middot; DPF/DPO &middot; PforR &middot; MPA &middot; Regional operations), with recommendations timed to the Decision Review (DM/ROC) where relevant. Implementation review documents (MTR &middot; ISR) are coming soon.
+    <div class="card-scope-bar">
+      <div class="card-scope-text"><strong>Supported documents:</strong> PCN &middot; PID &middot; PAD &middot; AF &middot; Restructuring &middot; DPF/DPO &middot; PforR &middot; MPA &middot; Regional</div>
+      <span class="card-soon-pill">MTR &amp; ISR coming soon</span>
     </div>
 
     <form id="upload-form" onsubmit="return false">
@@ -2538,75 +2350,61 @@
       <!-- Zone 1: Project Document — Required -->
       <div class="zone-wrap zone-p">
         <div class="zone-inner">
-          <span class="zone-status-badge required">
-            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            Required
-          </span>
-          <div class="zone-lbl"><span class="zone-dot p"></span>Project Document</div>
-          <p class="zone-hint" id="zone-hint-primary">Upload your primary appraisal or design-stage document (PCN, PID, PAD, AF, Restructuring Paper, DPF/DPO, PforR, MPA, or regional operation). This anchors all three stages of the analysis.</p>
-          <div class="drop-zone" id="dp">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border)" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <p style="margin-bottom:4px">Drag &amp; drop, or</p>
-            <button type="button" class="browse-btn" style="background:#7C3AED" onclick="document.getElementById('ip').click()">Browse files</button>
-            <input type="file" id="ip" name="project_doc" accept=".pdf,.txt,.docx,.pptx,.md">
+          <div class="zone-head">
+            <div class="zone-lbl">Project Document
+              <button type="button" class="info-tip" aria-label="Project document details">?
+                <span class="tip-pop">Upload one primary appraisal or design-stage document (PCN, PID, PAD, AF, Restructuring Paper, DPF/DPO, PforR, MPA, or regional operation). Anchors all three stages of the analysis.</span>
+              </button>
+            </div>
+            <span class="zone-status-badge required">Required</span>
           </div>
-          <div class="zone-chips">
-            <span class="zone-chip p">PCN</span>
-            <span class="zone-chip p">PID</span>
-            <span class="zone-chip p">PAD</span>
-            <span class="zone-chip p">AF</span>
-            <span class="zone-chip p">DPF/DPO</span>
-            <span class="zone-chip p">PforR</span>
-            <span class="zone-chip p">MPA</span>
+          <p class="zone-hint" id="zone-hint-primary">Main appraisal or design document (max 1). Anchors the assessment.</p>
+          <div class="drop-zone" id="dp">
+            <p>Drag &amp; drop, or</p>
+            <button type="button" class="browse-btn" onclick="document.getElementById('ip').click()">Browse file</button>
+            <input type="file" id="ip" name="project_doc" accept=".pdf,.txt,.docx,.pptx,.md">
           </div>
         </div>
       </div>
 
-      <!-- Zone 2: Project Package — Optional -->
+      <!-- Zone 2: Country Context — Encouraged -->
+      <div class="zone-wrap zone-c">
+        <div class="zone-inner">
+          <div class="zone-head">
+            <div class="zone-lbl">Country Context
+              <button type="button" class="info-tip" aria-label="Country context details">?
+                <span class="tip-pop">Upload the latest CPF, RRA, SCD, or other country risk documents (max 3 total). Live web search supplements where nothing is uploaded.</span>
+              </button>
+            </div>
+            <span class="zone-status-badge encouraged">Encouraged</span>
+          </div>
+          <p class="zone-hint" id="zone-hint-context"><strong>Upload the latest CPF</strong>, RRA or SCD (max 3). Web search supplements if omitted.</p>
+          <div class="drop-zone" id="dc">
+            <p>Drag &amp; drop, or</p>
+            <button type="button" class="browse-btn subtle" onclick="document.getElementById('ic').click()">Browse files</button>
+            <input type="file" id="ic" name="context_doc" multiple accept=".pdf,.txt,.docx,.pptx,.md">
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone 3: Project Package — Optional -->
       <div class="zone-wrap">
         <div class="zone-inner">
-          <span class="zone-status-badge optional">Optional</span>
-          <div class="zone-lbl"><span class="zone-dot pack"></span>Additional Project Package Documents</div>
-          <p class="zone-hint" id="zone-hint-package">Add up to 10 supporting appraisal or design-stage package documents (policy matrix, DLI matrix, SORT, ESCP, SEP, technical assessments). These are read for key signals, not fully assessed.</p>
+          <div class="zone-head">
+            <div class="zone-lbl">Supporting Package
+              <button type="button" class="info-tip" aria-label="Supporting package details">?
+                <span class="tip-pop">Add up to 10 supporting documents (ESRS, ESCP, SEP, PPSD, SORT, DLI Matrix, Policy Matrix, technical assessments). Read for key signals, not fully assessed.</span>
+              </button>
+            </div>
+            <span class="zone-status-badge optional">Optional</span>
+          </div>
+          <p class="zone-hint" id="zone-hint-package">ESCP, SORT, policy/DLI matrix, technical notes (up to 10).</p>
           <div class="drop-zone" id="dpack">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border)" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            <p style="margin-bottom:4px">Drag &amp; drop, or</p>
-            <button type="button" class="browse-btn" style="background:#4f46e5" onclick="document.getElementById('ipack').click()">Browse files</button>
+            <p>Drag &amp; drop, or</p>
+            <button type="button" class="browse-btn subtle" onclick="document.getElementById('ipack').click()">Browse files</button>
             <input type="file" id="ipack" name="package_doc" multiple accept=".pdf,.txt,.docx,.pptx,.md">
           </div>
           <p class="zone-hint" id="zone-hint-package-empty" style="display:none"></p>
-          <div class="zone-chips">
-            <span class="zone-chip pack">ESRS</span>
-            <span class="zone-chip pack">ESCP</span>
-            <span class="zone-chip pack">SEP</span>
-            <span class="zone-chip pack">PPSD</span>
-            <span class="zone-chip pack">SORT</span>
-            <span class="zone-chip pack">DLI Matrix</span>
-            <span class="zone-chip pack">Policy Matrix</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Zone 3: Contextual Documents — Encouraged -->
-      <div class="zone-wrap">
-        <div class="zone-inner">
-          <span class="zone-status-badge encouraged">
-            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            Encouraged
-          </span>
-          <div class="zone-lbl"><span class="zone-dot c"></span>Contextual Documents</div>
-          <p class="zone-hint" id="zone-hint-context"><span style="font-weight:700;text-decoration:underline">Upload the latest CPF.</span> You may also add the RRA or other contextual documents (max 3 total). Web search will supplement where nothing is uploaded.</p>
-          <div class="drop-zone" id="dc">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border)" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-            <p style="margin-bottom:4px">Drag &amp; drop, or</p>
-            <button type="button" class="browse-btn" style="background:#0891b2" onclick="document.getElementById('ic').click()">Browse files</button>
-            <input type="file" id="ic" name="context_doc" multiple accept=".pdf,.txt,.docx,.pptx,.md">
-          </div>
-          <div class="zone-chips">
-            <span class="zone-chip c">CPF</span>
-            <span class="zone-chip c">RRA</span>
-            <span class="zone-chip c">SCD</span>
-          </div>
         </div>
       </div>
 
@@ -2614,104 +2412,123 @@
     </form>
 
     <div class="chips" id="chips" aria-live="polite"></div>
-    <div id="doc-type-area" style="display:none;margin:0 32px 4px;font-size:12px;color:var(--muted);align-items:center;gap:8px;flex-wrap:wrap;">
+    <div id="doc-type-area" style="display:none;margin:0 24px 8px;font-size:12px;color:var(--muted);align-items:center;gap:8px;flex-wrap:wrap;">
       <span>Document type:</span>
       <span id="doc-type-badge" class="doc-type-badge">—</span>
     </div>
-    <div id="debug-log" style="margin:0 32px 8px;font-size:11px;color:#666;min-height:16px"></div>
 
     <section id="lens-selector" class="lens-selector" style="display:none" aria-label="Sector lenses">
       <div class="lens-selector-head">
-        <div><div class="lens-selector-title">Add a sector lens <span style="font-weight:400;color:#64748b">(optional)</span></div>
-        <div class="lens-selector-help">Select up to two specialist lenses before analysis. Some lenses may be suggested from the uploaded document; Climate is not selected automatically.</div></div>
+        <div class="lens-selector-title">Sector lens <span style="font-weight:400;color:#64748b">(optional)</span>
+          <button type="button" class="info-tip" aria-label="Sector lens details">?
+            <span class="tip-pop">Select up to two specialist lenses before analysis. Some lenses may be suggested from the uploaded document; Climate is not selected automatically.</span>
+          </button>
+        </div>
         <span id="lens-count" class="lens-selector-help">0 of 2</span>
       </div>
       <div id="lens-options" class="lens-options"></div>
       <div id="lens-warning" class="lens-warning" style="display:none"></div>
     </section>
 
-    <!-- ══ MODE SELECTION ══ -->
-    <div class="mode-section" id="mode-section">
-      <div class="mode-section-label">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        Choose your workflow
-      </div>
-      <div class="mode-cards">
-        <div class="mode-card selected" id="mode-express" onclick="selectMode('express')">
-          <div class="mode-radio"></div>
-          <div class="mode-badge mode-badge-default">Default</div>
-          <div class="mode-title">Express Analysis</div>
-          <div class="mode-desc">Runs all stages automatically. Get your full Recommendations Note in one go. Review intermediate findings after.</div>
-          <div class="mode-time">&#9201; ~10&ndash;12 min &middot; No interaction needed</div>
+    <!-- ══ OPTIONAL SETTINGS DRAWER (Review stage, Financing instrument, Extra context) ══ -->
+    <div class="opt-drawer" id="optional-settings-drawer">
+      <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
+        <div class="opt-drawer-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Optional settings: review stage, financing instrument &amp; extra context
         </div>
-        <div class="mode-card" id="mode-stepbystep" onclick="selectMode('stepbystep')">
-          <div class="mode-radio"></div>
-          <div class="mode-title">Step-by-Step</div>
-          <div class="mode-desc">Guide the analysis stage by stage. Review findings, add local knowledge, and refine before proceeding.</div>
-          <div class="mode-time">&#9201; ~10&ndash;15 min &middot; Full control</div>
+        <div class="opt-summary-chips">
+          <span class="opt-sum-chip" id="opt-chip-stage">Stage: Auto-detect</span>
+          <span class="opt-sum-chip" id="opt-chip-instrument">Instrument: Auto</span>
+          <span class="opt-sum-chip" id="opt-chip-context">Context: None</span>
+          <svg class="opt-drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
-      </div>
-    </div>
-
-    <!-- ══ REVIEW STAGE (optional; no default, blank = detect) ══ -->
-    <div class="review-stage-section" id="review-stage-section">
-      <label for="review-stage" class="review-stage-label">Where is this operation in the review process?<span class="review-stage-optional">optional</span></label>
-      <select id="review-stage" class="review-stage-select" onchange="selectReviewStage(this.value)">
-        <option value="" selected>Choose a review stage, or leave blank to detect it from the documents</option>
-        <optgroup label="New operating model">
-          <option value="td">Technical Design review (two-step)</option>
-          <option value="ir">Implementation Readiness review (two-step)</option>
-          <option value="one_review">One Review (one-step)</option>
-        </optgroup>
-        <optgroup label="Legacy process">
-          <option value="concept">Concept (PCN / PID)</option>
-          <option value="appraisal">Appraisal / Decision Review (PAD)</option>
-        </optgroup>
-        <optgroup label="Operation already in implementation">
-          <option value="af_restructuring">Additional Financing OR Restructuring</option>
-        </optgroup>
-        <option value="auto">Not sure: detect automatically</option>
-      </select>
-      <p class="review-stage-hint">The note frames its advice, timing and due-diligence checklist for the review you choose. If you leave this blank, the stage is detected from the documents as before.</p>
-      <label for="instrument-choice" class="review-stage-label" style="margin-top:12px">Financing instrument<span class="review-stage-optional">optional</span></label>
-      <select id="instrument-choice" class="review-stage-select" onchange="selectInstrumentChoice(this.value, true)">
-        <option value="" selected>Not stated: use what the document says</option>
-        <option value="IPF">Investment Project Financing (IPF)</option>
-        <option value="PforR">Program-for-Results (PforR)</option>
-        <option value="DPF">Development Policy Financing (DPF)</option>
-      </select>
-      <p class="review-stage-hint" id="instrument-choice-hint">Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.</p>
-    </div>
-
-    <!-- ══ OPTIONAL CONTEXT BOX ══ -->
-    <div class="context-box-section" id="context-box-section">
-      <button class="context-box-toggle" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="false" aria-controls="context-box-body">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        Want to add further context or framing?
-        <span style="font-size:11px;font-weight:400;color:#7dd3fc;margin-left:2px">— optional</span>
-        <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <div class="context-box-body" id="context-box-body" hidden>
-        <p class="context-box-hint">Add anything that should shape the assessment — peer review comments, a specific FCV angle, or recent country developments. This is passed to the AI at the start of analysis.</p>
-        <p class="context-box-hint" style="margin-top:-4px;color:#7dd3fc;font-size:11px">Examples — click to use:</p>
-        <div class="context-chips">
-          <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Peer reviewers have flagged that the FCV sensitivity analysis needs strengthening — please pay particular attention to Do No Harm risks and community exclusion dynamics in your assessment.">Peer reviewers flagged FCV sensitivity needs strengthening — focus on Do No Harm and exclusion</button>
-          <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Conflict or security conditions have changed since the project was prepared. Please factor this into the assessment and flag where the current design may need updating to reflect the changed situation on the ground.">Security or conflict conditions have changed since project preparation</button>
+
+      <div class="opt-drawer-body" id="optional-settings-body" hidden>
+        <!-- Review stage & Financing instrument side-by-side -->
+        <div class="review-stage-section" id="review-stage-section">
+          <div class="opt-drawer-grid">
+            <div>
+              <label for="review-stage" class="review-stage-label">Where is this operation in the review process? <span class="review-stage-optional">(optional)</span>
+                <button type="button" class="info-tip" aria-label="Review stage details">?
+                  <span class="tip-pop">Frames advice, timing and the due-diligence checklist for the review you choose. Leave blank to detect automatically from the uploaded documents.</span>
+                </button>
+              </label>
+              <select id="review-stage" class="review-stage-select" onchange="selectReviewStage(this.value)">
+                <option value="" selected>Choose a review stage, or leave blank to detect it from the documents</option>
+                <optgroup label="New operating model">
+                  <option value="td">Technical Design review (two-step)</option>
+                  <option value="ir">Implementation Readiness review (two-step)</option>
+                  <option value="one_review">One Review (one-step)</option>
+                </optgroup>
+                <optgroup label="Legacy process">
+                  <option value="concept">Concept (PCN / PID)</option>
+                  <option value="appraisal">Appraisal / Decision Review (PAD)</option>
+                </optgroup>
+                <optgroup label="Operation already in implementation">
+                  <option value="af_restructuring">Additional Financing OR Restructuring</option>
+                </optgroup>
+                <option value="auto">Not sure: detect automatically</option>
+              </select>
+            </div>
+            <div>
+              <label for="instrument-choice" class="review-stage-label">Financing instrument <span class="review-stage-optional">(optional)</span>
+                <button type="button" class="info-tip" aria-label="Financing instrument details">?
+                  <span class="tip-pop">Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.</span>
+                </button>
+              </label>
+              <select id="instrument-choice" class="review-stage-select" onchange="selectInstrumentChoice(this.value, true)">
+                <option value="" selected>Not stated: use what the document says</option>
+                <option value="IPF">Investment Project Financing (IPF)</option>
+                <option value="PforR">Program-for-Results (PforR)</option>
+                <option value="DPF">Development Policy Financing (DPF)</option>
+              </select>
+              <p class="review-stage-hint" id="instrument-choice-hint">Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.</p>
+            </div>
+          </div>
         </div>
-        <textarea id="user-context" class="context-textarea" aria-label="Additional context, focus areas, or priority questions" placeholder="Add any context, a theme or region to focus on, or specific questions you want answered — e.g.&#10;1. Does targeting reach conflict-affected or excluded groups?&#10;2. Focus on social cohesion in the north" oninput="onGuidanceInput()"></textarea>
-        <div id="pq-confirm" class="pq-confirm" style="display:none"></div>
+
+        <!-- Optional Context Box -->
+        <div class="context-box-section" id="context-box-section">
+          <button class="context-box-toggle open" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="true" aria-controls="context-box-body">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            Additional context, framing, or priority questions
+            <span style="font-size:11px;font-weight:400;color:#475569;margin-left:2px">(optional)</span>
+            <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="context-box-body" id="context-box-body">
+            <p class="context-box-hint">Add anything that should shape the assessment — peer review comments, a specific FCV angle, or recent country developments. Click an example to insert:</p>
+            <div class="context-chips">
+              <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Peer reviewers have flagged that the FCV sensitivity analysis needs strengthening — please pay particular attention to Do No Harm risks and community exclusion dynamics in your assessment.">+ Focus on Do No Harm and community exclusion</button>
+              <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Conflict or security conditions have changed since the project was prepared. Please factor this into the assessment and flag where the current design may need updating to reflect the changed situation on the ground.">+ Security or conflict conditions changed since preparation</button>
+            </div>
+            <textarea id="user-context" class="context-textarea" aria-label="Additional context, focus areas, or priority questions" placeholder="Add any context, a theme or region to focus on, or specific questions you want answered — e.g.&#10;1. Does targeting reach conflict-affected or excluded groups?&#10;2. Focus on social cohesion in the north" oninput="onGuidanceInput()"></textarea>
+            <div id="pq-confirm" class="pq-confirm" style="display:none"></div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="upload-foot">
-      <p class="upload-hint">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        At least one project document required to begin
-      </p>
-      <button class="btn btn-primary" id="start-btn" onclick="startAnalysis()">
-        Begin FCV Analysis
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-      </button>
+      <div class="mode-inline">
+        <span class="mode-inline-lbl">Workflow:</span>
+        <div class="mode-seg-pill" role="radiogroup" aria-label="Analysis workflow">
+          <button type="button" class="mode-seg-opt selected" id="mode-express" role="radio" aria-checked="true" onclick="selectMode('express')">Express</button>
+          <button type="button" class="mode-seg-opt" id="mode-stepbystep" role="radio" aria-checked="false" onclick="selectMode('stepbystep')">Step-by-Step</button>
+        </div>
+        <span class="mode-eta" id="mode-eta">~10&ndash;12 min &middot; Runs all stages automatically</span>
+        <button type="button" class="info-tip" aria-label="Workflow mode details">?
+          <span class="tip-pop"><strong>Express (default):</strong> Runs all 3 stages automatically and delivers your full Recommendations Note in one go.<br><br><strong>Step-by-Step:</strong> Pauses after each stage so you can review findings, add local knowledge, and refine before proceeding.</span>
+        </button>
+      </div>
+      <div class="upload-foot-right">
+        <div id="debug-log" aria-live="polite"></div>
+        <button class="btn btn-primary" id="start-btn" onclick="startAnalysis()">
+          Begin Express Analysis
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
     </div>
 
   </div>
@@ -3147,14 +2964,56 @@
   // ── Mode selection ────────────────────────────────────────────────────────
   function selectMode(mode){
     analysisMode=mode;
-    document.getElementById('mode-express').classList.toggle('selected',mode==='express');
-    document.getElementById('mode-stepbystep').classList.toggle('selected',mode==='stepbystep');
+    const exp=document.getElementById('mode-express');
+    const sbs=document.getElementById('mode-stepbystep');
+    if(exp){exp.classList.toggle('selected',mode==='express');exp.setAttribute('aria-checked',String(mode==='express'));}
+    if(sbs){sbs.classList.toggle('selected',mode==='stepbystep');sbs.setAttribute('aria-checked',String(mode==='stepbystep'));}
+    const eta=document.getElementById('mode-eta');
+    if(eta) eta.textContent=(mode==='stepbystep')?'~10\u201315 min \u00b7 Pause & refine after each stage':'~10\u201312 min \u00b7 Runs all stages automatically';
+    const startBtn=document.getElementById('start-btn');
+    if(startBtn&&reviewMode!=='implementation'){
+      startBtn.innerHTML=(mode==='stepbystep'?'Begin Step-by-Step Review':'Begin Express Analysis')+
+        ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+    }
     localStorage.setItem('fcv_analysis_mode',mode);
+  }
+
+  // ── Optional settings drawer & live summary chips ────────────────────────
+  const REVIEW_STAGE_SHORT={td:'Technical Design',ir:'Impl. Readiness',one_review:'One Review',concept:'Concept',appraisal:'Appraisal',af_restructuring:'AF / Restructuring'};
+  function toggleOptionalSettings(){
+    const body=document.getElementById('optional-settings-body');
+    const btn=document.getElementById('optional-settings-toggle');
+    if(!body||!btn)return;
+    const opening=body.hidden;
+    body.hidden=!opening;
+    btn.setAttribute('aria-expanded',String(opening));
+  }
+  function updateOptionalSummaryChips(){
+    const sChip=document.getElementById('opt-chip-stage');
+    if(sChip){
+      const label=REVIEW_STAGE_SHORT[reviewStage]||'';
+      sChip.textContent=label?('Stage: '+label):'Stage: Auto-detect';
+      sChip.classList.toggle('is-set',!!label);
+    }
+    const iChip=document.getElementById('opt-chip-instrument');
+    if(iChip){
+      const hasInst=!!instrumentChoice;
+      iChip.textContent=hasInst?('Instrument: '+instrumentChoice+(instrumentChoiceTouched?'':' (assumed)')):'Instrument: Auto';
+      iChip.classList.toggle('is-set',hasInst);
+    }
+    const cChip=document.getElementById('opt-chip-context');
+    if(cChip){
+      const ta=document.getElementById('user-context');
+      const hasCtx=!!(ta&&ta.value.trim());
+      cChip.textContent=hasCtx?'Context: Added':'Context: None';
+      cChip.classList.toggle('is-set',hasCtx);
+    }
   }
 
   // ── Review stage (optional user assertion; '' = detect automatically) ────
   function selectReviewStage(value){
     reviewStage=(value==='auto')?'':String(value||'');
+    updateOptionalSummaryChips();
   }
 
   // ── Review type selection (Design vs Implementation) ─────────────────────
@@ -3262,6 +3121,7 @@
   function onGuidanceInput(){
     const ta=document.getElementById('user-context'); if(!ta) return;
     syncContextChips(ta.value);
+    if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
     clearTimeout(_pqDetectTimer);
     _pqDetectTimer=setTimeout(()=>{ renderPqConfirm(detectPriorityPoints(ta.value)); }, 250);
   }
@@ -3272,11 +3132,142 @@
     return detectPriorityPoints(ta?ta.value:'').slice(0, PQ_MAX);
   }
 
-  // ── Onboarding ──────────────────────────────────────────────────────────────
+  // ── Onboarding / How This Tool Works (Interactive Pipeline Explorer) ─────────
+  const HIW_ORDER = ['overview', 'intake', 'stage1', 'stage2', 'stage3', 'limits'];
+  const HIW_NODES = {
+    overview: {
+      tag: 'Overview',
+      title: 'What the FCV Project Screener Is & Why It Is Useful',
+      html: `
+        <p class="hiw-lead">The FCV Project Screener reads your World Bank project document, researches the current country fragility context, and produces a tailored, Word-ready <strong>FCV Recommendations Note</strong> grounded in core WBG FCV guidance materials and manuals. Instead of generic FCV checklists, every finding and suggested edit is anchored to specific sections of your operation.</p>
+        <div class="hiw-cards-3">
+          <div class="hiw-mini-card">
+            <h4>For Task Teams (TTLs)</h4>
+            <p>Stress-test project design early before Technical Design, Implementation Readiness, or Decision Review, with concrete actions and copy-ready wording calibrated to your lending instrument.</p>
+          </div>
+          <div class="hiw-mini-card s2">
+            <h4>For FCV Specialists</h4>
+            <p>Accelerate peer review with a structured first pass across OST standards, Do No Harm risks, and live country context, leaving more time for strategic judgement and team dialogue.</p>
+          </div>
+          <div class="hiw-mini-card s3">
+            <h4>Pre-loaded WBG Guidance</h4>
+            <p>Grounded automatically in the WBG FCV Strategy 2026-2030, OST Operational Manual, FCV Operational Playbook, and Good Practice Notes — no need to upload reference manuals.</p>
+          </div>
+        </div>
+        <div class="hiw-callout"><strong>Express is the default (~10&ndash;12 min):</strong> Upload your files and let the screener run all three stages automatically in one go. If you prefer to pause and steer between stages, switch to <strong>Step-by-Step</strong> in the footer before starting.</div>
+      `
+    },
+    intake: {
+      tag: 'Step 1 of 5',
+      title: 'Inputs, Upload Zones & Optional Controls',
+      html: `
+        <p class="hiw-lead">You only need one primary project document to start, but adding country context and optional scope settings makes the recommendations noticeably sharper.</p>
+        <ul class="hiw-bullets">
+          <li><strong>Primary Project Document (Required, max 1):</strong> Supports PCN, PID, PAD, Additional Financing, Restructuring Paper, DPF/DPO Program Document, PforR, MPA, and regional operations (PDF, DOCX, PPTX, TXT).</li>
+          <li><strong>Country Context (Encouraged, max 3):</strong> Upload the latest <strong>CPF</strong>, RRA, or SCD so the assessment reflects WBG country diagnostics. Live web research supplements where nothing is uploaded.</li>
+          <li><strong>Supporting Package (Optional, up to 10):</strong> Attach ESCP, ESRS, SEP, SORT, PPSD, DLI Matrix, Policy Matrix, or technical assessments. These are scanned for targeted operational signals rather than fully assessed.</li>
+          <li><strong>Optional Scope &amp; Lenses:</strong> Layer up to two specialist <strong>Sector Lenses</strong> (including Climate &amp; FCV), pin the <strong>Review Stage</strong> (New Operating Model: Technical Design, Implementation Readiness, One Review; or Legacy Concept/Appraisal and AF/Restructuring), confirm the <strong>Financing Instrument</strong> (auto-detected from datasheet grids), or enter custom framing and numbered <strong>Priority Points</strong>.</li>
+        </ul>
+      `
+    },
+    stage1: {
+      tag: 'Stage 1 of 3',
+      title: 'Stage 1 — Document Extraction & Country Research',
+      html: `
+        <p class="hiw-lead">Stage 1 builds a transparent evidence base before any judgements are made, keeping what your project document says strictly separate from external country context.</p>
+        <ul class="hiw-bullets">
+          <li><strong>Part A (Project Document Only):</strong> Extracts the PDO, components, targeting, implementation arrangements, lending instrument, and supporting package signals directly from your uploaded files. Oversized documents are distilled with explicit coverage notes.</li>
+          <li><strong>Part B (Country Context &amp; Live Web Research):</strong> Combines uploaded CPF/RRA material with parallel live web searches on current conflict, fragility drivers, and sector dynamics — automatically filtering out the screened project's own documents so external evidence stays independent.</li>
+          <li><strong>Three Clear Evidence Tiers:</strong> Uploaded project and package files carry highest weight (Tier 1); uploaded country context, evidence banks, and live web research add current context (Tier 2); general AI background fills minor gaps only and is never treated as verified project fact (Tier 3).</li>
+        </ul>
+        <div class="hiw-callout"><strong>Climate &amp; FCV Lens:</strong> Draws on a qualified <strong>146-country Climate-FCV evidence bank</strong> supplemented by targeted live web searches for recent updates.</div>
+      `
+    },
+    stage2: {
+      tag: 'Stage 2 of 3',
+      title: 'Stage 2 — WBG Standards & Do No Harm Assessment',
+      html: `
+        <p class="hiw-lead">Stage 2 evaluates your operation against WBG operational FCV frameworks, calibrated to the specific lending instrument and lifecycle stage.</p>
+        <ul class="hiw-bullets">
+          <li><strong>46 Structured Checks:</strong> Assesses the design against <strong>12 OST operational standards</strong>, <strong>25 diagnostic questions</strong>, and a <strong>9-point Do No Harm checklist</strong> covering resource flows, exclusion, elite capture, and security/access risks.</li>
+          <li><strong>Sensitivity vs. Responsiveness Kept Distinct:</strong> <em>FCV sensitivity</em> asks whether the project avoids doing harm and adapts to fragility risks; <em>FCV responsiveness</em> asks whether it actively addresses drivers of fragility. Responsiveness is framed as optional and context-dependent, so a strong Do No Harm operation is never penalised for focusing on core service delivery.</li>
+          <li><strong>Instrument-Appropriate Framing:</strong> Applies the right operational apparatus for each lending type (ESF and PAD sections for IPF; ESSA and Program Action Plan for PforR; PSIA and policy matrix for DPF).</li>
+        </ul>
+        <div class="hiw-callout"><strong>Full Analytical Transparency:</strong> Every standard, question, and risk check remains inspectable in the Detailed readout and standalone HTML annex.</div>
+      `
+    },
+    stage3: {
+      tag: 'Stage 3 of 3',
+      title: 'Stage 3 — Word-Aligned Recommendations Note & Exports',
+      html: `
+        <p class="hiw-lead">Stage 3 turns the diagnostic findings into a practical memo addressed to the Task Team Leader, with concrete edits tied directly to your document.</p>
+        <ul class="hiw-bullets">
+          <li><strong>Prioritised Actions &amp; Suggested Text:</strong> Generates up to 5 ranked priorities naming the target document section, timing (preparation, appraisal, board, or supervision), rationale, and copy-ready <em>Suggested Text</em>.</li>
+          <li><strong>Watch List &amp; Annex I Checklist:</strong> Highlights supervision risks to monitor and, for New Operating Model reviews (Technical Design, Implementation Readiness, One Review), includes a plain-language <strong>Annex I Due-Diligence Checklist</strong>.</li>
+          <li><strong>Verification Gate (Climate &amp; FCV):</strong> Dedicated Climate runs pass through an independent semantic and reader review that checks grounding against cited passages, surfacing verification notes or withholding unsupported drafting rather than inventing claims.</li>
+          <li><strong>Ready to Share &amp; Refine:</strong> Copy directly or download as a formatted <strong>Word (.docx)</strong> note or standalone <strong>HTML</strong> report. Use Stage 3 follow-on tools, or revisit Stage 1/2 via <em>Refine &amp; Re-run</em> to incorporate local team knowledge.</li>
+        </ul>
+      `
+    },
+    limits: {
+      tag: 'Responsible Use',
+      title: 'Advisory Boundaries, Verification & Prompt Controls',
+      html: `
+        <p class="hiw-lead">The screener is designed as a structured starting point for peer review conversations between TTLs and FCV specialists, with built-in transparency so teams stay in control.</p>
+        <ul class="hiw-bullets">
+          <li><strong>Advisory Only:</strong> Outputs do not constitute formal OPCS, ESF, or FCV Envelope eligibility, compliance, or clearance determinations.</li>
+          <li><strong>Human Review &amp; Fact-Checking:</strong> AI-generated prose can contain errors, omissions, or rely on dated external excerpts. Always check flagged verification notes and validate recommendations with an FCV specialist before operational circulation.</li>
+          <li><strong>Full Prompt Transparency:</strong> Every stage instruction sent to the model can be inspected or temporarily customized for your current session via <strong>View / Edit Stage Prompts</strong> below (or in the top utility bar); edits reset automatically on reload.</li>
+        </ul>
+        <div class="hiw-callout warn"><strong>Tip for strongest results:</strong> Upload the latest CPF alongside your primary document, select the relevant Review Stage in Optional Settings, and add any specific peer-review questions in the context box.</div>
+      `
+    }
+  };
+  let _hiwCurrentNode = 'overview';
+  function selectHiwNode(nodeKey){
+    if(!HIW_NODES[nodeKey]) return;
+    _hiwCurrentNode = nodeKey;
+    document.querySelectorAll('#onboarding-modal .hiw-node').forEach(btn=>{
+      const active = btn.dataset.hiwNode === nodeKey;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    const d = HIW_NODES[nodeKey];
+    const idx = HIW_ORDER.indexOf(nodeKey);
+    const prevKey = idx > 0 ? HIW_ORDER[idx - 1] : null;
+    const nextKey = idx < HIW_ORDER.length - 1 ? HIW_ORDER[idx + 1] : null;
+    const canvas = document.getElementById('hiw-canvas');
+    if(!canvas) return;
+    canvas.innerHTML = `
+      <div class="hiw-canvas-head">
+        <h3>${d.title}</h3>
+        <span class="hiw-step-tag">${d.tag}</span>
+      </div>
+      ${d.html}
+      <div class="hiw-nav-row">
+        <button type="button" class="hiw-nav-btn" ${prevKey ? `onclick="selectHiwNode('${prevKey}')"` : 'disabled'}>&larr; Previous</button>
+        <span style="font-size:11.5px;color:#64748B">${idx + 1} of ${HIW_ORDER.length}</span>
+        <button type="button" class="hiw-nav-btn" ${nextKey ? `onclick="selectHiwNode('${nextKey}')"` : 'disabled'}>Next &rarr;</button>
+      </div>
+    `;
+    canvas.scrollTop = 0;
+  }
+  function openOnboarding(isInitial){
+    const modal = document.getElementById('onboarding-modal');
+    if(!modal) return;
+    selectHiwNode('overview');
+    const done = !!localStorage.getItem('fcv-onboarding-done');
+    const wrap = document.getElementById('dont-show-wrap');
+    const cta = document.getElementById('onboarding-cta-btn');
+    if(wrap) wrap.style.display = (!isInitial && done) ? 'none' : 'inline-flex';
+    if(cta) cta.innerHTML = (!isInitial && (done || curS > 0)) ? 'Close' : 'Begin screening &rarr;';
+    modal.style.display = 'flex';
+  }
   function initOnboarding(){
     try {
+      selectHiwNode('overview');
       if(!localStorage.getItem('fcv-onboarding-done')){
-        document.getElementById('onboarding-modal').style.display='flex';
+        openOnboarding(true);
       }
     } catch(e) {
       // localStorage may be blocked in some corporate environments — ignore
@@ -3284,12 +3275,20 @@
   }
   function closeOnboarding(){
     try {
-      if(document.getElementById('dont-show-again').checked){
+      const cb = document.getElementById('dont-show-again');
+      if(cb && cb.checked){
         localStorage.setItem('fcv-onboarding-done','1');
       }
     } catch(e) {}
-    document.getElementById('onboarding-modal').style.display='none';
+    const modal = document.getElementById('onboarding-modal');
+    if(modal) modal.style.display='none';
   }
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      const modal = document.getElementById('onboarding-modal');
+      if(modal && modal.style.display !== 'none') closeOnboarding();
+    }
+  });
   initOnboarding();
   // Restore mode preference
   (function(){const m=localStorage.getItem('fcv_analysis_mode');if(m==='stepbystep')selectMode('stepbystep');})();
@@ -6512,6 +6511,7 @@ ${climatePrintDisclosureScript()}
   function selectInstrumentChoice(value, byUser){
     instrumentChoice=['IPF','PforR','DPF'].includes(value)?value:'';
     if(byUser)instrumentChoiceTouched=true;
+    if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
   }
   const INSTRUMENT_LABELS={IPF:'Investment Project Financing (IPF)',PforR:'Program-for-Results (PforR)',DPF:'Development Policy Financing (DPF)'};
   const INSTRUMENT_HINT_DEFAULT='Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.';
@@ -6520,6 +6520,7 @@ ${climatePrintDisclosureScript()}
     instrumentChoice='';instrumentChoiceTouched=false;instrumentDetectedFor='';
     const sel=document.getElementById('instrument-choice');if(sel)sel.value='';
     const hint=document.getElementById('instrument-choice-hint');if(hint)hint.textContent=INSTRUMENT_HINT_DEFAULT;
+    if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
   }
   function detectInstrumentForPrimary(){
     const f=(typeof pF!=='undefined'&&pF.length)?pF[0]:null;
@@ -7780,49 +7781,6 @@ ${climatePrintDisclosureScript()}
 </script>
 
 <script>
-/* ── How It Works — counter + bar animations, triggered when modal opens ── */
-(function () {
-  var _hiwDone = false;
-
-  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
-
-  function countUp(el) {
-    var target = parseInt(el.dataset.hiwTarget, 10);
-    var dur = 1100, start = performance.now();
-    function tick(now) {
-      var p = Math.min((now - start) / dur, 1);
-      el.textContent = Math.round(easeOut(p) * target);
-      if (p < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  function runHiwAnimations() {
-    if (_hiwDone) return;
-    _hiwDone = true;
-    document.querySelectorAll('[data-hiw-target]').forEach(function (el) {
-      setTimeout(function () { countUp(el); }, 80);
-    });
-    document.querySelectorAll('[data-hiw-width]').forEach(function (el) {
-      setTimeout(function () { el.style.width = el.dataset.hiwWidth + '%'; }, 350);
-    });
-  }
-
-  /* Watch for the onboarding modal becoming visible */
-  var modal = document.getElementById('onboarding-modal');
-  if (modal) {
-    new MutationObserver(function (mutations) {
-      mutations.forEach(function (m) {
-        if (m.attributeName === 'style' && modal.style.display !== 'none') {
-          setTimeout(runHiwAnimations, 120);
-        }
-      });
-    }).observe(modal, { attributes: true });
-
-    /* Also fire if the modal is already visible on load (e.g. first-visit auto-show) */
-    if (modal.style.display !== 'none') setTimeout(runHiwAnimations, 200);
-  }
-})();
   function renderPriorityProjectCycle(priority){
     const cycle=priority&&priority.project_cycle&&typeof priority.project_cycle==='object'?priority.project_cycle:{};
     const primaryLabel=typeof cycle.primary_label==='string'?cycle.primary_label.trim():'';
