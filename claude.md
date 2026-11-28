@@ -46,7 +46,10 @@ C:/WBG/Python313/python.exe -m flask --app app run
 - **Service:** `fcv-agent.onrender.com` (Render).
 - **Auto-deploy is OFF** on main after the 2026-10-18 climate incident. Production
   deploys are manual via Render dashboard trigger.
-- **Rollback reference:** commit `1168a8f` (pre-climate-pilot stable).
+- **Current production baseline (2026-11-28):** `b66f1f73e91e` (PRs #102–#106 merged;
+  `SECTOR_CARDS_ENABLED` off by default).
+- **Rollback references:** `38e890eb7adc` (pre-sector-cards: #102/#103/#105),
+  `f3acf548a7d4` (2026-11-18 release), `1168a8f` (pre-climate-pilot stable).
 - Preview environments use the normal Render PR preview flow.
 
 ## Hard constraints
