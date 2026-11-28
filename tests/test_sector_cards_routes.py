@@ -228,3 +228,28 @@ def test_word_priority_header_marks_sector_shaped_priorities():
     assert resp.status_code == 200
     text = _docx_text(Document(BytesIO(resp.data)))
     assert text.count("INFORMED BY") == 1 and text.count("Sector lens") == 1
+
+
+def test_sector_additional_page_ref_avoids_double_prefix_in_browser_and_word():
+    from io import BytesIO
+
+    from docx import Document
+
+    from tests.test_fcv_priority_advisory_exports import _docx_text
+    from tests.test_fcv_readout import normal
+
+    extra = [
+        {"card_id": "mc-09", "text": "Clarify local hiring.", "page_ref": "p.14", "sources": ["Road Sector (2011)"]},
+        {"card_id": "mc-04", "text": "Check extortion risk.", "page_ref": "PAD para 58", "sources": []},
+    ]
+    html = normal({"sectorProvenance": "Sector lens: Transport.", "sectorAdditional": extra})
+    assert "(p.p." not in html and "(p.14)" in html and "(PAD para 58)" in html
+
+    priority = {"title": "Priority 1 · Act", "the_gap": "Gap.", "why_it_matters": "Why.", "actions": []}
+    resp = app.app.test_client().post("/api/download-report", json={
+        "summary": "", "priorities": [priority], "metadata": {},
+        "sector_provenance": "Sector lens: Transport.", "sector_additional": extra,
+    })
+    assert resp.status_code == 200
+    text = _docx_text(Document(BytesIO(resp.data)))
+    assert "(p.p." not in text and "(p.14)" in text and "(PAD para 58)" in text

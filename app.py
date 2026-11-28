@@ -14616,7 +14616,7 @@ def download_report():
             if _sector_extra:
                 report.grey_box('Additional sector considerations', [
                     str(a['text']).strip()
-                    + (f" (p.{a.get('page_ref')})" if a.get('page_ref') else '')
+                    + (f" ({sector_cards_mod._format_page_ref(a.get('page_ref'))})" if a.get('page_ref') else '')
                     + (f" Guidance: {a['sources'][0]}" if isinstance(a.get('sources'), list) and a['sources'] else '')
                     for a in _sector_extra
                 ])
