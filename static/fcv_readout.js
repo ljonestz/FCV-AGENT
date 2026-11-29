@@ -401,8 +401,8 @@
       return `<section class="fr-section ${cls}">${innerHtml}</section>`;
     }
 
-    function closing() {
-      return `<p class="fr-note fr-closing">${esc(CLOSING_LINE)} ${esc(CONTACT_LINE)}</p>`;
+    function closing(contactOnly) {
+      return `<p class="fr-note fr-closing">${contactOnly ? esc(CONTACT_LINE) : `${esc(CLOSING_LINE)} ${esc(CONTACT_LINE)}`}</p>`;
     }
 
     function meter(steps, level) {
@@ -531,9 +531,9 @@
 
   const NORMAL_LIMITATION = 'Findings are based on the text of the project documents and may miss arrangements described elsewhere. Ratings and priorities are advisory and should be confirmed through project and country expertise.';
 
-  const SCORECARD_LEAD = 'The ratings below are a high-level AI assessment based on insights from the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the more detailed overview and assessment that follows.';
+  const SCORECARD_LEAD = 'The ratings below are a high-level AI assessment based on insights from the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
   const OVERVIEW_LEAD = 'This snapshot is a high-level AI reading of the project package. It does not reflect a formal WBG or FCV Group designation. The full sensitivity and responsiveness assessment follows below.';
-  const SUMMARY_CARD_LEAD = 'The summaries below are a high-level AI reading of the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the more detailed overview and assessment that follows.';
+  const SUMMARY_CARD_LEAD = 'The summaries below are a high-level AI reading of the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
 
   // One-sentence headline for a summary card: the first sentence of the full judgment.
   function headline(k, text) {
@@ -964,7 +964,7 @@
     const ddNote = ddClimate && !(Array.isArray(ddClimate.dd_checklist) && ddClimate.dd_checklist.length) ? String(ddClimate.dd_checklist_note || '') : '';
     html += k.section('fr-limits-sec', h('Limitations') + k.disclosure(LIMITS_SUMMARY, k.limitsBox([...provenanceLimits(o.fileNames, noLiveWeb ? '' : o.researchBrief, 'Where a document could not be read'), fallbackNote, ...withheldNotes, limitsText, ddNote, r.advisory_notice], verifyNotes)));
     const saysAlready = /does not constitute/i.test(`${limitsText} ${r.advisory_notice || ''}`);
-    return linkPriorities(`<article class="fr-readout fr-route-climate">${head}${k.toc(h.list)}${html}${saysAlready ? '' : k.closing()}</article>`, h.list);
+    return linkPriorities(`<article class="fr-readout fr-route-climate">${head}${k.toc(h.list)}${html}${k.closing(saysAlready)}</article>`, h.list);
   }
 
   const api = { FCV_SCALE, CLIMATE_SCALE, FOCUS_LABELS, DEFINITIONS, CLOSING_LINE, CHEVRON_SVG, PINNED_CLIMATE_GUIDANCE, NORMAL_GUIDANCE, parseStage3Sections, parseSupplementaryPoints, researchDate, provenanceLimits, shortenAtWord, researchSources, orderByLevel, stripTagNotes, extractVerifyNotes, cleanVerifyNote, displayFileName, create };

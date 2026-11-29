@@ -401,7 +401,8 @@ def test_closing_line_is_last_element_on_both_routes():
     assert normal({}).endswith(closing + "</article>")
     assert climate(CLIMATE_READER).endswith(closing + "</article>")
     already = climate(dict(CLIMATE_READER, advisory_notice="This note does not constitute a clearance."))
-    assert "fr-closing" not in already
+    assert "It is not a compliance" not in already
+    assert "contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group." in already
 
 
 def test_climate_fallback_overview_moves_to_limitations():
