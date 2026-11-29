@@ -108,3 +108,15 @@ def test_climate_executive_strengths_and_gaps_render_in_browser_and_word():
     _, body = _docx(model)
     assert "Strong siting paired with field verification limits." in body
     assert "Two material gaps need binding rules before works start." in body
+
+
+def test_climate_word_fallback_preserves_all_five_complete_summary_gaps():
+    from tests.test_climate_summary_completeness import GAP_TEXTS
+
+    model = build_reader_model({"executive_readout": "", "judgments": {}, "priorities": []})
+    model["summary_overview"] = ["A short summary is not shown for this run."]
+    model["summary_overview_status"] = "fallback"
+    model["summary_gaps"] = [{"gap_id": f"RG-00{i}", "text": text} for i, text in enumerate(GAP_TEXTS, start=1)]
+    _, body = _docx(model)
+    for text in GAP_TEXTS:
+        assert text in body

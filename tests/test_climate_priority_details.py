@@ -48,7 +48,7 @@ def test_html_and_word_details_keep_qualifications_without_the_field_dump():
     paragraphs = _docx_body_paragraphs(Document(output))
     normalized_paragraphs = [paragraph.casefold() for paragraph in paragraphs]
     start = next(i for i, paragraph in enumerate(normalized_paragraphs)
-                 if "practical considerations and suggested text" in paragraph)
+                 if "priority 1" in paragraph)
     end = next(i for i, paragraph in enumerate(normalized_paragraphs)
                if "points to check before the applicable review" in paragraph)
     word = '\n'.join(paragraphs[start:end])
@@ -63,8 +63,10 @@ def test_html_and_word_details_keep_qualifications_without_the_field_dump():
             assert label.casefold() not in normalized_text
         assert 'Suggested targeted text for the current project document.' in text
         assert 'PCN' in text and 'Project Description' in text
-        assert 'Suggested lead: Task team'.casefold() in normalized_text
-        assert 'Confidence: medium'.casefold() in normalized_text
+    assert 'Suggested lead: Task team'.casefold() in detail.casefold()
+    assert 'Confidence: medium'.casefold() in detail.casefold()
+    assert 'suggested lead' in word.casefold() and 'task team' in word.casefold()
+    assert 'confidence' in word.casefold() and 'medium' in word.casefold()
     assert '<p class="climate-priority-detail-prose">' + escape(priority['limitation']) + '</p>' in detail
     assert model == before
     assert assessment['priorities'][0]['completion_evidence_status'] == 'updated_section'

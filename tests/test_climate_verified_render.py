@@ -1418,8 +1418,8 @@ def test_docx_writer_accepts_an_in_memory_stream():
     document_text = _docx_text(Document(stream))
     # Concrete evidence status and overview remain visible without a generic draft banner.
     assert BE_AWARE[0] in document_text
-    assert document_text.index(BE_AWARE[0]) < document_text.index("Overview")
-    assert document_text.index(BE_AWARE[0]) < document_text.index("Candidate country evidence: preview; not approved.") < document_text.index("Overview")
+    assert document_text.index(BE_AWARE[0]) < document_text.index("Executive Summary")
+    assert document_text.index(BE_AWARE[0]) < document_text.index("Candidate country evidence: preview; not approved.") < document_text.index("Executive Summary")
     # 2026-11-16: judgments replace rating labels and the scale in the Word export.
     assert "Scale: Very limited" not in document_text
     assert HEADINGS[0] in document_text
@@ -1926,7 +1926,8 @@ def test_climate_detailed_exports_place_advisory_and_keep_review_signals():
         assert "During preparation" in output
         assert "Confirm the OIS date before the concept review." in output
         assert "Verify route details during preparation." in output
-        assert "Practical considerations and Suggested Text".casefold() in output.casefold()
+        assert ("Practical considerations and Suggested Text".casefold() in output.casefold()
+                if output is decoded_html else "Implementation notes".casefold() in output.casefold())
         assert "Practical considerations</summary>" not in output
         assert "Suggested Text for an operational instrument".casefold() in output.casefold()
         assert "Suggested drafting for the current document" not in output

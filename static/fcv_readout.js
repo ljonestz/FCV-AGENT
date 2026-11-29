@@ -829,13 +829,13 @@
     const execGaps = (Array.isArray(r.executive_gaps) ? r.executive_gaps : [])
       .map(t => String(t || '').trim()).filter(Boolean);
     const working = (Array.isArray(r.existing_responses) ? r.existing_responses : [])
-      .map(x => x && k.takeSentences(String(x.description || '').trim(), 1).head).filter(Boolean).slice(0, 3);
+      .map(x => x && String(x.description || '').trim()).filter(Boolean).slice(0, 4);
     const gaps = (Array.isArray(r.summary_gaps) ? r.summary_gaps : [])
-      .map(x => x && k.takeSentences(String(x.text || '').trim(), 1).head).filter(Boolean).slice(0, 4);
+      .map(x => x && String(x.text || '').trim()).filter(Boolean).slice(0, 5);
     const themeList = Array.isArray(r.assessment_themes) ? r.assessment_themes : [];
     const findingsId = 'fr-s02';
-    const strengthsParas = execStrengths.length ? execStrengths : (working.length ? [working.join(' ')] : []);
-    const gapsParas = execGaps.length ? execGaps : (gaps.length ? [gaps.join(' ')] : []);
+    const strengthsParas = execStrengths.length ? execStrengths : working;
+    const gapsParas = execGaps.length ? execGaps : gaps;
     let html = k.section('fr-exec', h('Executive Summary')
       + (snapshot && !overviewTop ? k.infoBox('Assessment snapshot', `<strong>${k.esc(snapshot)}</strong>`) : '')
       + contextHtml
@@ -881,6 +881,7 @@
         const opd = o.draftingAllowed && p.operational_instrument_drafting ? p.operational_instrument_drafting : null;
         const target = cur ? [titleKey(cur.target_document), titleKey(cur.target_section)].filter(Boolean).join(' - ') : '';
         const leadText = String(p.responsible_function || '').trim().replace(/\.+$/, '');
+        const cycle = p.project_cycle && typeof p.project_cycle === 'object' ? p.project_cycle : {};
         const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const visible = paras.map(norm).filter(Boolean);
         const visibleText = visible.join(' ');
@@ -909,6 +910,7 @@
             opd && { label: 'Suggested Text for an operational instrument', forText: [titleKey(opd.target_document), titleKey(opd.target_section)].filter(Boolean).join(' - '), text: opd.text }].filter(Boolean),
           moreLabel: 'Implementation notes and optional follow-up',
           moreHtml: moreParts.join(''),
+          cycle: { label: cycle.primary_label || 'When to address', text: cycle.primary_text || '' },
           extraHtml: typeof o.priorityExtras === 'function' ? o.priorityExtras(p, i) : '',
         });
       }).join('');

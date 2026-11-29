@@ -185,7 +185,7 @@ def test_climate_detail_keeps_route_gate_and_uses_requested_labels():
     assert "Draft - human review required" not in detailed
     assert "Preparation route:" not in detailed
     assert "Suggested document wording is not shown because the document type or financing route could not be confirmed reliably." in detailed
-    assert "'Practical considerations'" in module
+    assert "'Implementation notes and optional follow-up'" in module
     assert "'Suggested Text'" in module
     assert "'Suggested Text for an operational instrument'" in module
     assert "reader_review_notice" not in module

@@ -39,5 +39,5 @@ def test_browser_readout_retains_the_same_gap_findings_for_html_sharing():
     module=READOUT_MODULE.read_text(encoding="utf-8")
     assert "frApi().renderClimate(" in wrapper
     assert "r.summary_gaps" in module
-    assert "Key gaps at this stage" in module
+    assert "Potential gaps" in module
     assert "renderClimateVerifiedSummary" not in wrapper

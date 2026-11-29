@@ -315,3 +315,21 @@ def test_feature_reason_names_country_only_for_multi_country():
     multi = route(ProjectFacts(instrument="IPF", fcv_setting="active_conflict", features=(fe,), multi_country=True,
                                context=frozenset({"displacement", "insecurity"})), load_cards())
     assert any(r["reason"].endswith(", Chad") for r in multi.eligible if r["route"] == "feature")
+
+
+def test_sector_route_cards_are_not_crowded_out_by_lower_scoring_feature_cards():
+    feats = (
+        FeatureEvidence("nrm_landscape_forest", named=True, mechanism_evidence=True, country="Yemen", page="20"),
+        FeatureEvidence("local_funds_cdd", named=True, mechanism_evidence=True, country="Yemen", page="18"),
+        FeatureEvidence("civil_works_contracts", named=True, mechanism_evidence=True, country="Yemen", page="19"),
+        FeatureEvidence("agri_inputs_pastoral", named=True, mechanism_evidence=True, country="Yemen", page="18"),
+    )
+    res = route(ProjectFacts(
+        instrument="IPF", multi_country=True,
+        pa_lead_parsed="Environment, Natural Resources & the Blue Economy",
+        fcv_setting="active_conflict", context=frozenset({"displacement", "insecurity", "parallel_delivery"}),
+        features=feats,
+    ), CARDS)
+    assert {"mc-21", "mc-23", "mc-29"} <= set(res.eligible_ids)
+    assert "mc-12" not in res.eligible_ids
+    assert sum(1 for e in res.eligible if e["route"] == "sector") == 7

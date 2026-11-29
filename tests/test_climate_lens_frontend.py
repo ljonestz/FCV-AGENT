@@ -290,7 +290,7 @@ const withGaps=renderClimateVerifiedAssessment({
   priorities:[priorities[0]],
   priority_summary:{statement:bridge}
 });
-if (!(withGaps.indexOf('What the design already provides') < withGaps.indexOf('Key gaps at this stage') && withGaps.indexOf('Key gaps at this stage') < withGaps.indexOf('fr-h1-txt">Priority Actions for the Task Team'))) throw new Error('gap section order is incorrect');
+if (!(withGaps.indexOf('Strengths') < withGaps.indexOf('Potential gaps') && withGaps.indexOf('Potential gaps') < withGaps.indexOf('fr-h1-txt">Priority Actions for the Task Team'))) throw new Error('gap section order is incorrect');
 if (!withGaps.replace(/<[^>]+>/g,'').includes(gap)) throw new Error('gap finding missing');
 """
     result = _run_node(script)
@@ -1515,7 +1515,7 @@ for (const removed of ['How this analysis was produced', 'The analysis used proj
 }
 const headings = Array.from(html.matchAll(/<span class="fr-h1-num">([0-9]{2})<\/span><h2 class="fr-h1-txt">([^<]+)<\/h2>/g), m => [m[1], m[2]]);
 const expectedHeadings = [
-  ['01', 'Overview'],
+  ['01', 'Executive Summary'],
   ['02', 'Climate-FCV Sensitivity and Responsiveness'],
   ['03', 'Priority Actions for the Task Team'],
   ['04', 'Smaller Points to Check During Preparation'],
@@ -1550,7 +1550,7 @@ if (html.includes('Smaller Points to Check During Preparation')) {
 }
 const headings = Array.from(html.matchAll(/<span class="fr-h1-num">([0-9]{2})<\/span><h2 class="fr-h1-txt">([^<]+)<\/h2>/g), m => [m[1], m[2]]);
 const expectedHeadings = [
-  ['01', 'Overview'],
+  ['01', 'Executive Summary'],
   ['02', 'Climate-FCV Sensitivity and Responsiveness'],
   ['03', 'Priority Actions for the Task Team'],
   ['04', 'Relevant WBG Guidance'],

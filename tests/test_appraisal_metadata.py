@@ -73,3 +73,26 @@ def test_preparation_route_banner_is_removed_but_drafting_gate_remains():
     assert "withheld_unresolved_route" in renderer
     assert "Suggested document wording is not shown because the " in renderer
     assert "type or financing route could not be confirmed reliably." in renderer
+
+
+def test_verbose_country_extraction_is_sanitized_for_masthead():
+    verbose = (
+        "Multiple countries are not explicitly named in this excerpt, but the project covers the "
+        "Red Sea and Gulf of Aden region, and the excerpt references Yemen-related context. "
+        "The explicit country is not stated in the text provided"
+    )
+    client = SimpleNamespace(messages=SimpleNamespace(
+        create=lambda **_kw: SimpleNamespace(content=[SimpleNamespace(type="text", text=verbose)])
+    ))
+    assert app.extract_country_name("Regional Red Sea fisheries project", client) == "Multi-country"
+    meta = app._word_report_meta({"metadata": {
+        "project_file_names": ["ENRM_Yemen_RedSeaFisheries_P178143_PAD_2022.pdf"],
+        "country": verbose,
+        "document_type": "PAD",
+        "instrument": "IPF",
+    }})
+    assert meta["running_label"] == "Multi-country"
+    assert "not explicitly named" not in meta["project_line"]
+    unknown_meta = app._word_report_meta({"metadata": {"country": "Unknown", "document_type": "PAD"}})
+    assert unknown_meta["running_label"] == ""
+    assert "Unknown" not in unknown_meta["project_line"]

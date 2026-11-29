@@ -2254,7 +2254,7 @@ def test_reader_repairs_combined_precheck_issues_once():
     responses = _responses()
     responses[2]['reader_contract'] = 'final-reader-v1'
     invalid = deepcopy(_final_reader())
-    excess = ' Additional ' + 'supported access ' * 200 + 'remains.'
+    excess = ' Additional ' + 'supported access ' * 300 + 'remains.'
     invalid['summary_paragraphs'][0]['text'] += excess
     invalid['assessment_narratives'][2]['paragraphs'][0] += excess
     valid = _final_reader()
@@ -2343,14 +2343,14 @@ def test_native_reader_reports_actual_summary_word_count():
     result = run_verified_climate_pipeline(**_arguments(), clients=PipelineClients(
         FakeClient(responses + [_final_reader()], []), FakeClient([_native_pass_review] * 2, [])))
     final = _final_reader()
-    final['summary_paragraphs'][0]['text'] += ' The project supports traders.' * 100
+    final['summary_paragraphs'][0]['text'] += ' The project supports traders.' * 180
     count = sum(len(record['text'].split()) for record in final['summary_paragraphs'])
     issues = []
     assert validate_final_reader(final, result, issues=issues) == ([], [])
-    assert any(str(count) in issue['explanation'] and '160-230' in issue['explanation'] for issue in issues)
+    assert any(str(count) in issue['explanation'] and '290-355' in issue['explanation'] for issue in issues)
 
 
-@pytest.mark.parametrize('words', [20, 500, 501])
+@pytest.mark.parametrize('words', [20, 700, 701])
 def test_native_summary_advisory_target_and_hard_ceiling(words):
     from sector_lenses.climate_verified_schemas import validate_summary_overview
 
@@ -2360,8 +2360,8 @@ def test_native_summary_advisory_target_and_hard_ceiling(words):
     result = validate_summary_overview({'paragraphs': paragraphs},
                                       semantic_review_required=True,
                                       diagnostics=diagnostics)
-    assert bool(result) == (words <= 500)
-    if words > 500:
+    assert bool(result) == (words <= 700)
+    if words > 700:
         assert diagnostics['reason'] == 'SUMMARY_WORD_COUNT'
     assert not validate_summary_overview({'paragraphs': paragraphs})
 
@@ -2602,7 +2602,7 @@ def test_reader_combines_mechanical_and_meaning_issues_before_single_repair():
     responses = _responses()
     responses[2]['reader_contract'] = 'final-reader-v1'
     original = _final_reader()
-    excess = ' Additional ' + 'supported access ' * 200 + 'planned for July 2099.'
+    excess = ' Additional ' + 'supported access ' * 300 + 'planned for July 2099.'
     original['summary_paragraphs'][0]['text'] += excess
     valid = _final_reader()
     targets = {r['object_id'] for r in valid['summary_paragraphs']} | {'NARR-dividends'}
@@ -2621,7 +2621,7 @@ def test_reader_combines_mechanical_and_meaning_issues_before_single_repair():
     assert result['summary_overview_status'] == 'generated'
     correction = next(c['payload'] for c in assessment.calls if c['stage'] == 'reader_correction')
     assert {i['object_id'] for i in correction['bounded_correction']} == targets
-    assert sum(correction['summary_max_words_by_id'].values()) == 220
+    assert sum(correction['summary_max_words_by_id'].values()) == 355
     assert set(correction['summary_max_words_by_id']) == {r['object_id'] for r in valid['summary_paragraphs']}
     assert len(result['diagnostic_trace']['final_reader']['meaning_reviews']) == 2
     assert sum(c['stage'] == 'reader_correction' for c in assessment.calls) == 1
@@ -2664,7 +2664,7 @@ def test_reader_repair_never_admits_overlong_patch_or_unknown_evidence(defect):
     responses = _responses()
     responses[2]['reader_contract'] = 'final-reader-v1'
     original = _final_reader()
-    original['summary_paragraphs'][0]['text'] += ' Supported project access.' * 120
+    original['summary_paragraphs'][0]['text'] += ' Supported project access.' * 220
     if defect == 'unknown_evidence':
         original['assessment_narratives'][0]['evidence_ids'] = ['PF-not-admitted']
     patch = {'corrections': [{'object_id': r['object_id'], 'edits': []}

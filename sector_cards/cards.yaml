@@ -522,7 +522,6 @@ cards:
   features:
   - water_points_wash
   - bulk_water_irrigation
-  - agri_inputs_pastoral
   sr_type: S
   core_mappings:
   - dnh:2

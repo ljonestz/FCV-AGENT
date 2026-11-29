@@ -8208,6 +8208,26 @@ def _check_extraction(text: str, name: str):
     return None
 
 
+_COUNTRY_META_RE = re.compile(
+    r"\b(?:not explicitly|not stated|text provided|this excerpt|the excerpt|the document|"
+    r"explicit country|references|however|cannot be determined|not named)\b",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_country_label(raw: object, *, empty_fallback: str = "Unknown") -> str:
+    """Reject verbose LLM explanations so mastheads and headers stay concise."""
+    text = " ".join(str(raw or "").split()).strip(" .\"'")
+    if not text:
+        return empty_fallback
+    if len(text) > 80 or len(text.split()) > 10 or _COUNTRY_META_RE.search(text):
+        low = text.lower()
+        if any(tok in low for tok in ("multiple countries", "multi-country", "regional")):
+            return "Multi-country"
+        return empty_fallback
+    return text
+
+
 def extract_country_name(project_doc_text: str, api_client) -> str:
     """Extract the country name from the first portion of a project document.
     Uses Haiku (trivial classification task). Timeout handled by httpx client.
@@ -8226,12 +8246,13 @@ def extract_country_name(project_doc_text: str, api_client) -> str:
                 "content": (
                     f"This is the beginning of a World Bank project document (PAD, PCN, or PID):\n\n{snippet}\n\n"
                     "What country is this project in? Reply with ONLY the country name — no explanation, "
-                    "no punctuation, no extra words. If there are multiple countries, list them separated by commas."
+                    "no punctuation, no extra words. If multiple countries are named, list them separated by "
+                    "semicolons. If regional or no single country is named, reply ONLY 'Multi-country' or 'Unknown'."
                 )
             }]
         )
-        country = " ".join(getattr(block, "text", "") for block in resp.content).strip().strip('.').strip('"').strip("'")
-        return country if country else "Unknown"
+        raw = " ".join(getattr(block, "text", "") for block in resp.content)
+        return _sanitize_country_label(raw, empty_fallback="Unknown")
     except Exception:
         return "Unknown"
 
@@ -13516,9 +13537,13 @@ def _word_report_meta(data, title='FCV Recommendations Note'):
     if project_id:
         project_label = f'{project_label} ({project_id})' if project_label else project_id
 
+    country_label = _sanitize_country_label(supplied_text(metadata.get('country')), empty_fallback='')
+    if country_label.casefold() == 'unknown':
+        country_label = ''
+
     project_parts = [
         project_label,
-        supplied_text(metadata.get('country')),
+        country_label,
         supplied_text(metadata.get('document_type')),
         supplied_text(metadata.get('instrument')),
     ]
@@ -13532,7 +13557,7 @@ def _word_report_meta(data, title='FCV Recommendations Note'):
     report_meta = {
         'title': title,
         'project_line': project_line,
-        'running_label': supplied_text(metadata.get('country')),
+        'running_label': country_label,
         'classification': '',
     }
     review_mode = supplied_text(metadata.get('review_mode'))

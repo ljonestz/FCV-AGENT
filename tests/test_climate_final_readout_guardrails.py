@@ -77,7 +77,7 @@ def test_dividend_gap_list_keeps_scope_relative_optional_message():
     script=_readout_harness()+"\nconsole.log(renderClimateVerifiedAssessment("+json.dumps({"summary_gaps":[{"text":text} for text in GAP_TEXTS]})+"));"
     result=_run_node(script)
     assert result.returncode==0,result.stderr
-    start=result.stdout.index("Key gaps at this stage")
+    start=result.stdout.index("Potential gaps")
     block=result.stdout[start:result.stdout.index("</section>",start)]
     assert block.count('<p dir="auto" class="fr-p">')==5
     text=block.replace("<strong>","").replace("</strong>","")

@@ -138,7 +138,7 @@ def test_gap_findings_are_full_qualified_and_independent_of_action_count():
     script = _readout_harness() + "\nconsole.log(renderClimateVerifiedAssessment(" + json.dumps(reader) + "));"
     rendered = _run_node(script)
     assert rendered.returncode == 0, rendered.stderr
-    start = rendered.stdout.index("Key gaps at this stage")
+    start = rendered.stdout.index("Potential gaps")
     block = rendered.stdout[start:rendered.stdout.index("</section>", start)]
     assert block.count('<p dir="auto" class="fr-p">') == 5
     text = html.unescape(block).replace('<strong>', '').replace('</strong>', '')

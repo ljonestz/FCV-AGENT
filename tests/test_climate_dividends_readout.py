@@ -64,12 +64,12 @@ def test_compiler_keeps_gap_language_short_and_qualified():
 
 
 def _render_gaps(gaps):
-    """Render the verified readout and return only its 'Key gaps at this stage' block."""
+    """Render the verified readout and return only its 'Potential gaps' block."""
     script = _readout_harness() + "\nconsole.log(renderClimateVerifiedAssessment({summary_gaps:" + json.dumps(gaps) + "}));"
     result = _run_node(script)
     assert result.returncode == 0, result.stderr
     html = result.stdout
-    start = html.find("Key gaps at this stage")
+    start = html.find("Potential gaps")
     if start < 0:
         return ""
     return html[start:html.index("</section>", start)]
@@ -86,7 +86,7 @@ def test_readout_gaps_show_up_to_five_complete_findings():
         {"text": "Fifth finding."},
         {"text": "Sixth finding must not appear."},
     ])
-    assert "Key gaps at this stage" in html
+    assert "Potential gaps" in html
     assert "upkeep arrangements are not documented." in html
     assert "optional opportunity" in html
     assert "distinct operational limitation" in html
@@ -114,8 +114,8 @@ def test_readout_gap_section_uses_reader_findings_without_candidate_diagnostics(
     body = module[start:]
     assert "r.summary_gaps" in body
     assert "diagnostic_trace" not in body and "recommendation_candidates" not in body
-    assert body.index("What the design already provides") < body.index("Key gaps at this stage")
-    assert body.index("Key gaps at this stage") < body.index("Priority Actions for the Task Team")
+    assert body.index("k.sub('Strengths')") < body.index("k.sub('Potential gaps')")
+    assert body.index("k.sub('Potential gaps')") < body.index("Priority Actions for the Task Team")
 
 
 def test_shared_caveat_respects_project_scope():

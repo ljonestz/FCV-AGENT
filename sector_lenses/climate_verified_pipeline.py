@@ -2159,7 +2159,7 @@ def run_verified_climate_pipeline(
                     summary_ids = [record['object_id'] for record in final_reader['summary_paragraphs']
                                    if record['object_id'] in issue_ids]
                     # Leave room below the admission ceiling; unchanged prose counts.
-                    budget = max(0, 220 - correction_input['untargeted_summary_words'])
+                    budget = max(0, 355 - correction_input['untargeted_summary_words'])
                     ceiling, remainder = divmod(budget, len(summary_ids))
                     correction_input['summary_max_words_by_id'] = {
                         identifier: ceiling + (index < remainder)

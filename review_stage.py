@@ -330,9 +330,9 @@ def checklist_column(review_stage, regime_context: dict | None, review_mode: str
         column = REVIEW_STAGES[stage]["column"] or "key"
         return column, ""
     dt = str(doc_type or (regime_context or {}).get("document_type", "") or "").strip().lower()
-    if any(tok in dt for tok in ("pcn", "concept", "pid")):
+    if re.search(r"\b(?:pcn|concept|pid|td|technical\s+design)\b", dt):
         return "td", ""
-    if any(tok in dt for tok in ("restructur", "additional financing", "af", "isr", "mtr")):
+    if re.search(r"\b(?:restructur\w*|additional\s+financing|af|isr|mtr)\b", dt):
         return "impl", ""
     return "key", ""
 

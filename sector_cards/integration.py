@@ -55,8 +55,8 @@ features:
 SECTOR_FACTS rules: enrm = environment, natural resources, forests, fisheries or landscapes. List at most 8 features, only
 from: rural_feeder_roads (roads, bridges, corridors), civil_works_contracts (large works contracts), water_points_wash
 (water points, boreholes, piped supply, WASH), bulk_water_irrigation (dams, abstraction, irrigation, groundwater
-pumping), agri_inputs_pastoral (inputs, matching grants, livestock, pastoral or value-chain support),
-food_security_reserves (food reserves, food-crisis monitoring), nrm_landscape_forest (protected areas, forests,
+pumping), agri_inputs_pastoral (crop inputs, seeds/fertilizer, livestock, pastoralism, or agricultural value-chain
+support; not fisheries or non-farm micro-grants), food_security_reserves (food reserves, food-crisis monitoring), nrm_landscape_forest (protected areas, forests,
 landscapes, fisheries, restoration, mining areas), land_acquisition_tenure (land take, titling, resettlement, tenure
 reform), local_funds_cdd (community or local-government grants and funds), ews_hydromet (early warning, hydromet,
 hazard or conflict data systems), tariff_reform (tariff increases, metering, subsidy or cost-recovery reform financed
