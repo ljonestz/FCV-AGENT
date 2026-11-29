@@ -113,7 +113,11 @@ _READER_ADDITION = """
 
 READER REGISTER AND WORDING:
 - SUM-001, SUM-002, and SUM-003 follow the SNAPSHOT AND OPENING RULES below, not the
-  next two points.
+  next two points. Keep Operational Context (SUM-002 and SUM-003) narrative- and
+  trend-driven rather than stat-heavy (use at most 2 to 3 anchor figures across both
+  paragraphs), and give balanced weight to FCV dynamics (conflict, insecurity,
+  displacement, governance, social/resource tensions) and their interaction with
+  climate shocks rather than focusing mainly on climate statistics.
 - Write EXEC-strengths and EXEC-gaps in the same smooth World Bank technical-report
   voice as the Normal FCV Executive Summary: connected prose paragraphs (no bullets, no
   em dashes), each opening with a clear thesis sentence (the display bolds the first

@@ -202,11 +202,12 @@ Use project documents only. Keep existence, scope, timing, authority, status,
 location, beneficiary, activity, indicator, and decision gate as separate facts.
 Prioritize every material risk-response table row and each distinct documented
 control over administrative names and generic boilerplate. Also extract 5 to 8
-atomic country-context, institutional-baseline, and social-context facts from
-the document's Strategic/Country Context section (subnational footprint,
-historical climate/hazard record, conflict, displacement or tenure pressures,
-macro or service-access baselines, and institutional capacity constraints) so
-the downstream executive summary can ground the operational setting accurately.
+atomic country-context, FCV-dynamics, and institutional-baseline facts from
+the document's Strategic/Country Context section (balancing conflict, security,
+displacement, governance/institutional capacity, and land/resource contestation
+alongside climate-hazard trends and subnational footprint) so the downstream
+executive summary can ground both FCV and climate-FCV interactions in narrative
+prose without relying on climate statistics alone.
 Extract material selection, siting and sequencing criteria and documented decision
 rationales as atomic facts, preserving the named site/component and any conditional
 scope. Do not omit existing criteria merely because a climate or distributional
