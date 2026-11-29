@@ -49,8 +49,8 @@ CALL_BUDGETS = {
     "recommendation_compiler": CallBudget(16_000, 9_000, 240),
     "conditional_review": CallBudget(12_000, 4_000, 120),
     "drafting_compiler": CallBudget(16_000, 5_000, 240),
-    "reader_compiler": CallBudget(18_000, 4_000, 180),
-    "reader_review": CallBudget(18_000, 2_500, 120),
+    "reader_compiler": CallBudget(18_000, 6_500, 180),
+    "reader_review": CallBudget(18_000, 3_500, 120),
 }
 CALL_BUDGETS['reader_correction'] = CALL_BUDGETS['reader_compiler']
 

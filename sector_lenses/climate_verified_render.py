@@ -13,7 +13,12 @@ from fcv_docx_style import BE_AWARE, CONTENT_W, RESPONSIVENESS_INTRO, Report, fi
 
 from fcv_presentation import priority_advisory_text
 
-from sector_lenses.climate_final_reader import reviewed_final_reader, reader_review_notice, review_display_text
+from sector_lenses.climate_final_reader import (
+    reviewed_executive_sections,
+    reviewed_final_reader,
+    reader_review_notice,
+    review_display_text,
+)
 
 from climate_question_bank import CLIMATE_LITERATURE_REFERENCES
 from sector_lenses.climate_judgments import ALLOWED
@@ -769,8 +774,11 @@ LEGACY_FALLBACK_SUMMARY_OVERVIEWS = (
 def build_reader_model(assessment: dict[str, object]) -> dict[str, object]:
     """Project a verified assessment into the only reader-facing structure."""
 
+    executive_sections = {"strengths": [], "gaps": []}
     if assessment.get('reader_contract') == 'final-reader-v1':
         _, reviewed_narratives = reviewed_final_reader(
+            assessment.get('final_reader'), assessment.get('reader_review'), assessment)
+        executive_sections = reviewed_executive_sections(
             assessment.get('final_reader'), assessment.get('reader_review'), assessment)
         assessment = {**assessment, 'assessment_narratives': reviewed_narratives}
     analysis = _mapping(assessment.get("analysis"))
@@ -1069,6 +1077,8 @@ def build_reader_model(assessment: dict[str, object]) -> dict[str, object]:
         "judgments": judgments,
         "summary_overview": summary_overview,
         "summary_overview_status": summary_overview_status,
+        "executive_strengths": executive_sections["strengths"],
+        "executive_gaps": executive_sections["gaps"],
         "reader_review_notice": reader_review_notice(assessment.get("final_reader"), assessment.get("reader_review"), assessment) if assessment.get("reader_contract") == "final-reader-v1" else "",
         "climate_sensitivity_rating": climate_sensitivity_rating,
         "core_questions": core_questions,
@@ -1910,14 +1920,45 @@ def write_reader_docx(
     if _text(dd.get("review_stage_notice")):
         report.small(_text(dd.get("review_stage_notice")))
 
-    # The Overview opens with the approved assessment text. Generic reader,
-    # review, preparation-route, and draft-introduction notices stay out of it.
-    report.h1("Overview")
+    # Executive Summary: Operational context + smooth prose Strengths & Potential gaps (matching Normal route).
+    report.h1("Executive Summary")
     if remaining_risk:
-        report.h2_caps("Where the design is least settled")
+        report.h2_caps("Operational context")
     for paragraph in overview:
         if _text(paragraph):
             report.body(_text(paragraph))
+    exec_strengths = [
+        _text(p) for p in (model.get("executive_strengths") or []) if _text(p)
+    ]
+    if exec_strengths:
+        report.h2_caps("Strengths")
+        for paragraph in exec_strengths:
+            report.body(paragraph)
+    else:
+        working_items = [
+            first_sentence(_text(item.get("description")))
+            for item in _records(model.get("existing_responses"))
+            if _text(item.get("description"))
+        ][:3]
+        if working_items:
+            report.h2_caps("Strengths")
+            report.body(" ".join(working_items))
+    exec_gaps = [
+        _text(p) for p in (model.get("executive_gaps") or []) if _text(p)
+    ]
+    if exec_gaps:
+        report.h2_caps("Potential gaps")
+        for paragraph in exec_gaps:
+            report.body(paragraph)
+    else:
+        gap_headlines = [
+            first_sentence(_text(item.get("text")))
+            for item in _records(model.get("summary_gaps"))
+            if _text(item.get("text"))
+        ][:4]
+        if gap_headlines:
+            report.h2_caps("Potential gaps")
+            report.body(" ".join(gap_headlines))
     if model.get("reader_contract") != "final-reader-v1":
         legacy_readout = [
             paragraph.strip()
@@ -2043,16 +2084,6 @@ def write_reader_docx(
                     for paragraph in paragraphs:
                         report.body(paragraph)
 
-            detail_paragraphs, followup, notes = _priority_detail_content(priority)
-            timing = _priority_detail_timing(priority)
-            practical: list[str | tuple[str, str]] = list(detail_paragraphs)
-            if followup:
-                practical.append(("Optional further work:", followup))
-            practical.extend((label + ":", value) for label, value in timing)
-            practical.extend((label + ":", value) for label, value in notes)
-            if practical:
-                report.grey_box("Practical considerations and Suggested Text", practical)
-
             current_drafting = (
                 priority.get("current_document_drafting")
                 if _drafting_route_gate(operation_context, priority)["can_render"]
@@ -2069,6 +2100,15 @@ def write_reader_docx(
                 "Suggested Text for an operational instrument",
                 operational_drafting,
             )
+
+            detail_paragraphs, followup, _notes = _priority_detail_content(priority)
+            timing = _priority_detail_timing(priority)
+            practical: list[str | tuple[str, str]] = list(detail_paragraphs)
+            if followup:
+                practical.append(("Optional further work:", followup))
+            practical.extend((label + ":", value) for label, value in timing)
+            if practical:
+                report.grey_box("Implementation notes", practical)
     else:
         report.body(_no_priority_message(model))
 
@@ -2115,29 +2155,6 @@ def write_reader_docx(
                 ]
             )
 
-    # Due-diligence checklist (2026-11-17): same table as the normal route.
-    import review_stage as review_stage_mod
-    dd_rows = review_stage_mod.normalize_dd_checklist(dd.get("dd_checklist"))
-    if dd_rows:
-        column_label = _text(dd.get("dd_checklist_column"))
-        report.h1("Due-Diligence Checklist")
-        report.info_box(
-            "The questions follow the FCV due-diligence review"
-            + (f" ({column_label})" if column_label else "")
-            + ". The notes say what the package shows on each question and where to look; "
-            "they are not ratings.",
-            size=9.5, keep=True,
-        )
-        report.data_table(
-            ["#", "Question", "Notes"],
-            [0.35, 2.75, CONTENT_W - 3.1],
-            [[str(i), f"{row['element']}: {row['question']}", row["note"]]
-             for i, row in enumerate(dd_rows, start=1)],
-            keep_together=False,
-        )
-    elif _text(dd.get("dd_checklist_note")):
-        report.small(_text(dd.get("dd_checklist_note")))
-
     guidance_items = [
         {
             "title": _text(item.get("title")),
@@ -2174,10 +2191,33 @@ def write_reader_docx(
         else:
             report.body(_DEFAULT_LIMITATIONS)
 
+    # Due-diligence checklist (2026-11-29): placed as a dedicated Annex at the end of the Word report.
+    import review_stage as review_stage_mod
+    dd_rows = review_stage_mod.normalize_dd_checklist(dd.get("dd_checklist"))
+    if dd_rows:
+        column_label = _text(dd.get("dd_checklist_column"))
+        cal_note = _text(dd.get("dd_checklist_calibration"))
+        report.doc.add_page_break()
+        report.h1("Annex: FCV Due-Diligence Checklist")
+        intro_text = (
+            (cal_note + " " if cal_note else "")
+            + "The questions follow the FCV due-diligence review"
+            + (f" ({column_label})" if column_label else "")
+            + ". The notes say what the package shows on each question and where to look; "
+            "they are not ratings."
+        )
+        report.info_box(intro_text, size=9.5, keep=True)
+        report.data_table(
+            ["#", "Question", "Notes"],
+            [0.35, 2.75, CONTENT_W - 3.1],
+            [[str(i), f"{row['element']}: {row['question']}", row["note"]]
+             for i, row in enumerate(dd_rows, start=1)],
+            keep_together=False,
+        )
+
     if snapshot_sha256:
         report.small("Review snapshot: " + snapshot_sha256)
-    if _text(model.get("advisory_notice")):
-        report.closing(_text(model.get("advisory_notice")))
+    report.closing(_text(model.get("advisory_notice")) or "This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision.")
     report.save(output)
     return output
 

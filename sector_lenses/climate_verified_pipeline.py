@@ -1106,6 +1106,7 @@ def run_verified_climate_pipeline(
         "judgment_review",
         {
             "facts": [asdict(item) for item in facts],
+            "context_evidence": [asdict(item) for item in context_evidence],
             "source_passages": source_passages,
             "analysis": analysis_record,
             "core_questions_to_answer": posed_core_questions,

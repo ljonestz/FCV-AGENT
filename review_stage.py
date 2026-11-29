@@ -52,14 +52,14 @@ REVIEW_STAGES: dict[str, dict] = {
     "concept": {
         "label": "Concept stage (PCN / PID, legacy process)",
         "group": "legacy",
-        "column": None,
+        "column": "td",
         "regime": "legacy_transitional",
         "processing_model": None,
     },
     "appraisal": {
         "label": "Appraisal / Decision Review (PAD, legacy process)",
         "group": "legacy",
-        "column": None,
+        "column": "key",
         "regime": "legacy_transitional",
         "processing_model": None,
     },
@@ -154,10 +154,35 @@ CHECKLIST_QUESTIONS: dict[str, dict[str, str]] = {
 }
 
 COLUMN_LABELS = {
-    "td": "Technical Design review",
-    "ir": "Implementation Readiness review",
-    "impl": "During implementation",
-    "key": "Key questions",
+    "td": "Concept / Technical Design - light upstream framing",
+    "ir": "Implementation Readiness - full operational check",
+    "impl": "Mid-cycle / Implementation - adaptation check",
+    "key": "Appraisal / One Review - full operational check",
+}
+
+CALIBRATION_NOTES = {
+    "td": (
+        "Light upstream check (Concept / Technical Design). Covers FCV context, theory of change, "
+        "targeting and exclusion logic, draft E&S/PPSD signals, and PDO indicators; finished "
+        "operational manuals, TPM/UN contracts, detailed triggers, and M&E baselines or targets "
+        "are not expected at this stage."
+    ),
+    "ir": (
+        "Full operational check (Implementation Readiness). Tests final targeting, SORT residual "
+        "risks, approved E&S/PPSD packages (respecting Paragraph 12 deferrals where ESCP timelines "
+        "apply), draft POM and CERC/reallocation triggers, and a full Results Framework."
+    ),
+    "key": (
+        "Full operational check (Appraisal / One Review). Tests implementation readiness across "
+        "targeting, SORT residual risks, E&S/PPSD packages (respecting Paragraph 12 deferrals), "
+        "draft POM and CERC/reallocation triggers, and Results Framework baselines and monitoring."
+    ),
+    "impl": (
+        "Mid-cycle adaptation check (AF / Restructuring / Implementation). Tests how shifting FCV, "
+        "security, or displacement conditions are reflected in CPF/PDO alignment, E&S risk updates, "
+        "adapted POM triggers, and third-party delivery performance; a full redo of the original "
+        "FCV diagnostic is not expected."
+    ),
 }
 
 LEGACY_CHECKLIST_NOTE = (
@@ -288,26 +313,32 @@ def review_stage_prompt_block(review_stage) -> str:
     return nl.join(lines) + nl + nl
 
 
-def checklist_column(review_stage, regime_context: dict | None, review_mode: str = "design"):
-    """Return ("td"|"ir"|"impl"|"key", None) or (None, note) for the checklist.
+def checklist_column(review_stage, regime_context: dict | None, review_mode: str = "design", doc_type: str = ""):
+    """Return ("td"|"ir"|"impl"|"key", "") for every screening, calibrated to appraisal stage.
 
-    Implementation reviews (MTR/ISR) use the during-implementation questions.
-    A selected stage decides the column. Without a selection, a detected new
-    model run gets the key questions; a detected legacy run gets the short
-    "not needed" note; an unresolved run gets neither.
+    Every screening now generates a stage-tailored due-diligence checklist by default:
+    - Implementation reviews (MTR/ISR) or AF/Restructuring -> "impl" (mid-cycle adaptation).
+    - Selected review stage -> uses that stage's calibrated column ("td" for Concept/TD light
+      upstream framing; "ir" for IR; "key" for One Review / Appraisal; "impl" for AF/Restructuring).
+    - Auto-detect (blank) -> calibrates from doc_type / regime_context: Concept/PCN/PID get "td"
+      (light upstream); AF/Restructuring/ISR/MTR get "impl"; PAD/Project Paper/DPF/PforR get "key".
     """
     if str(review_mode or "").strip().lower() == "implementation":
         return "impl", ""
     stage = normalize_review_stage(review_stage)
     if stage != AUTO:
-        column = REVIEW_STAGES[stage]["column"]
-        return (column, "") if column else (None, LEGACY_CHECKLIST_NOTE)
-    regime = str((regime_context or {}).get("preparation_regime", "") or "").lower()
-    if regime == "new_model":
-        return "key", ""
-    if regime == "legacy_transitional":
-        return None, LEGACY_CHECKLIST_NOTE
-    return None, ""
+        column = REVIEW_STAGES[stage]["column"] or "key"
+        return column, ""
+    dt = str(doc_type or (regime_context or {}).get("document_type", "") or "").strip().lower()
+    if any(tok in dt for tok in ("pcn", "concept", "pid")):
+        return "td", ""
+    if any(tok in dt for tok in ("restructur", "additional financing", "af", "isr", "mtr")):
+        return "impl", ""
+    return "key", ""
+
+
+def checklist_calibration_note(column: str) -> str:
+    return CALIBRATION_NOTES.get(str(column or "").strip().lower(), "")
 
 
 def question_id(element: str, column: str) -> str:
@@ -323,8 +354,8 @@ def question_text(qid: str) -> tuple[str, str]:
     return "", ""
 
 
-def checklist_prompt_block(column) -> str:
-    """Stage 3 instruction asking for the optional ``dd_checklist`` JSON field."""
+def checklist_prompt_block(column, is_climate: bool = False) -> str:
+    """Stage 3 instruction asking for the ``dd_checklist`` JSON field, calibrated by stage."""
     if not column:
         return ""
     nl = chr(10)
@@ -332,13 +363,65 @@ def checklist_prompt_block(column) -> str:
         f'- "{question_id(element, column)}" ({label}): {CHECKLIST_QUESTIONS[element][column]}'
         for element, label in CHECKLIST_ELEMENTS
     ]
+    if column == "td":
+        count_rule = "an array of 3 to 4 objects (light upstream check)"
+        stage_rule = (
+            "CALIBRATION (EARLY / UPSTREAM STAGE - TD / CONCEPT / PCN): Keep expectations light and "
+            "proportionate to an early review. Check FCV context and risks, theory of change, "
+            "beneficiary and geographic targeting/exclusion logic, draft E&S (ESRS/ESCP/SEP) and "
+            "PPSD signals, preliminary implementation arrangements, and PDO indicators. Do NOT "
+            "fault the document for lacking a finished Project Operations Manual (POM), full economic "
+            "analysis, detailed operational triggers, TPM or UN agency contracts, or M&E baselines "
+            "and targets that are not expected until IR/Appraisal." + nl
+        )
+    elif column in ("ir", "key"):
+        count_rule = f"an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects"
+        stage_rule = (
+            "CALIBRATION (PRE-APPROVAL READINESS - IR / ONE REVIEW / APPRAISAL / PAD): Test "
+            "implementation readiness across final targeting/exclusion logic, SORT residual risks, "
+            "approved E&S and PPSD packages, draft POM and CERC/reallocation triggers, and a full "
+            "Results Framework with baselines, targets, and verification arrangements. Respect "
+            "legitimate Paragraph 12 E&S deferrals (where the ESCP sets timelines and field works "
+            "wait until instruments and the GRM are operational), simplified PPSDs, unidentified "
+            "subproject site instruments, and unsigned TPM contracts; do not penalize those as gaps." + nl
+        )
+    elif column == "impl":
+        count_rule = f"an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects"
+        stage_rule = (
+            "CALIBRATION (MID-CYCLE - AF / RESTRUCTURING / IMPLEMENTATION): Focus on how FCV, "
+            "security, displacement, or governance shifts affect CPF/PDO alignment, E&S risk "
+            "classification, targeting, POM or Results Framework triggers, and TPM or third-party "
+            "delivery performance. Do NOT expect a full redo of the original FCV diagnostic." + nl
+        )
+    else:
+        count_rule = f"an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects"
+        stage_rule = ""
+    climate_rule = ""
+    if is_climate:
+        if column == "td":
+            climate_rule = (
+                "CLIMATE-FCV EMPHASIS (UPSTREAM): Within these elements, note climate-hazard-to-conflict "
+                "compounding pathways, early climate screening signals, and pastoralist/land/water "
+                "exclusion risks where present in the assessment. Do not frame FCV responsiveness as "
+                "a mandatory policy requirement." + nl
+            )
+        else:
+            climate_rule = (
+                "CLIMATE-FCV EMPHASIS: Within these elements, note climate-hazard-to-conflict "
+                "compounding pathways, maladaptation or land/water/resource-capture mitigation, "
+                "pastoralist or mobility inclusion, residual climate risk in Key Risks, climate or "
+                "resilience indicators, and CERC/Rapid Response Option coordination where present in "
+                "the assessment. Do not frame FCV responsiveness as a mandatory policy requirement." + nl
+            )
     return (
         nl + nl + "DUE-DILIGENCE CHECKLIST (one extra top-level field in the same JSON block)" + nl
-        + f'Add "dd_checklist": an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects, one for '
+        + f'Add "dd_checklist": {count_rule}, one for '
         + "each of the most relevant questions below, in the order listed. Leave out a question when the "
         + "analysis has nothing material to say on it (for example, no interface with security or "
         + 'non-state actors). Each object is {"question_id": "<id below>", "note": "<one or two plain '
         + 'sentences>"}.' + nl
+        + stage_rule
+        + climate_rule
         + "The note says what the package shows on that question and where to look (a section of this "
         + "note, a priority, or a named section of the project document). Do not restate the analysis; "
         + "point to it. Where the question repeats one of the FCV Operational Manual's key questions, say "
@@ -391,8 +474,8 @@ def climate_checklist_prompt(column, reader) -> str:
     return (
         "You are preparing the due-diligence checklist for a completed Climate-FCV review of a "
         "World Bank operation. Use only the assessment below; do not add facts, figures or sources."
-        + checklist_prompt_block(column)
-        + nl + "In each note, point to the Overview, an assessment finding, a priority or a "
+        + checklist_prompt_block(column, is_climate=True)
+        + nl + "In each note, point to the Executive Summary, an assessment finding, a priority or a "
         "document point by its title where possible." + nl
         + 'Return only a JSON object: {"dd_checklist": [...]}. No other text.' + nl + nl
         + "ASSESSMENT (JSON):" + nl + _reader_digest(reader)

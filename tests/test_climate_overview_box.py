@@ -20,7 +20,7 @@ def test_climate_browser_overview_box_when_summary_generated():
     assert "fr-sc-tile-summary" not in top and "Assessment snapshot" not in html
     section = html[html.index("fr-exec"):]
     assert "First sentence here." not in section and "Third explains." not in section
-    assert section.index("Where the design is least settled") < section.index("The most consequential remaining risk is X.")
+    assert section.index("Operational context") < section.index("The most consequential remaining risk is X.")
 
 
 def test_climate_browser_keeps_tiles_for_fallback_summary():
@@ -45,7 +45,7 @@ def test_climate_word_overview_box_when_summary_generated():
     box = next(t for t in tables if t.startswith("SNAPSHOT"))
     assert "Alpha one. Beta two. Gamma three." in box
     assert "Alpha one." not in body and "Gamma three." not in body
-    assert body.upper().index("WHERE THE DESIGN IS LEAST SETTLED") < body.index("Next paragraph.")
+    assert body.upper().index("OPERATIONAL CONTEXT") < body.index("Next paragraph.")
 
 
 def test_climate_word_keeps_tiles_for_fallback_summary():
@@ -74,10 +74,37 @@ def test_climate_word_box_keeps_verify_note_highlighted():
 
 
 def test_reader_compiler_prompt_keeps_sum001_and_sum002_to_one_role_each():
-    # SUM-001 fills the overview box on its own; delivery risks belong to SUM-002 (owner, 2026-11-27).
+    # SUM-001 fills the snapshot box; SUM-002 + SUM-003 carry Operational Context (owner, 2026-11-29).
     from sector_lenses.climate_verified_prompts import build_verified_stage_prompt
     prompt = " ".join(build_verified_stage_prompt("reader_compiler", {}).split())
-    # 2026-11-27: the shared SNAPSHOT AND OPENING RULES replace the earlier SUM-001/SUM-002 wording.
     assert "write summary paragraph SUM-001 as the SNAPSHOT" in prompt
-    assert "SUM-002 consists of the segue and the opening paragraph and nothing more" in prompt
+    assert "Write SUM-002 and SUM-003 as the two connected Operational Context paragraphs" in prompt
+    assert "EXEC-strengths" in prompt and "EXEC-gaps" in prompt
     assert "references to the priority actions" in prompt and "caveats" in prompt
+
+
+def test_climate_executive_strengths_and_gaps_render_in_browser_and_word():
+    reader = dict(
+        CLIMATE_READER,
+        summary_overview=[
+            "Snapshot lead. Second sentence.",
+            "Country context paragraph one.",
+            "Delivery chain paragraph two.",
+        ],
+        executive_strengths=["Strong siting paired with field verification limits."],
+        executive_gaps=["Two material gaps need binding rules before works start."],
+    )
+    html = climate(reader)
+    assert "Strong siting paired with field verification limits." in html
+    assert "Two material gaps need binding rules before works start." in html
+    assert "Country context paragraph one." in html
+    assert "Delivery chain paragraph two." in html
+
+    model = build_reader_model({"executive_readout": "", "judgments": {}, "priorities": []})
+    model["summary_overview"] = reader["summary_overview"]
+    model["summary_overview_status"] = "generated"
+    model["executive_strengths"] = reader["executive_strengths"]
+    model["executive_gaps"] = reader["executive_gaps"]
+    _, body = _docx(model)
+    assert "Strong siting paired with field verification limits." in body
+    assert "Two material gaps need binding rules before works start." in body

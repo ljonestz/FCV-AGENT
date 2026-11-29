@@ -215,22 +215,22 @@ def climate(reader: dict, opts: dict | None = None) -> str:
 
 def test_climate_readout_structure():
     html = climate(CLIMATE_READER)
-    # 2026-11-27: the generated snapshot sits in the top overview box, before the Overview section.
-    order = ["id=cn", "fr-sc-overview", "Snapshot sentence from overview.", 'fr-h1-txt">Overview<', "What the design already provides",
+    # 2026-11-29 (owner): Executive Summary with prose Strengths & Potential gaps, collapsed Supporting dimensions.
+    order = ["id=cn", "fr-sc-overview", "Snapshot sentence from overview.", 'fr-h1-txt">Executive Summary<', "Strengths",
              'fr-h1-txt">Assessment Findings<', 'fr-h1-txt">Climate-FCV Sensitivity and Responsiveness<',
              'fr-h1-txt">Priority Actions for the Task Team<', 'id="fr-priority-1"', 'fr-h1-txt">Smaller Points to Check During Preparation<',
              'fr-h1-txt">Relevant WBG Guidance<', 'fr-h1-txt">Limitations<']
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
     assert html.count('class="fr-ms fr-c') == 0 and 'fr-sc-summary' not in html
-    assert "Not expected" in html
-    assert html.count("Response ") == 4
+    assert "Not required for every project." in html
+    assert html.count("Response ") == 3
     assert html.index('id="fr-priority-1"') < html.index('id="fr-priority-2"')
-    assert "Draft one." in html and "In the PID:" in html
-    assert "Operationalizing climate and FCV: Early." in html and "Climate relevance: High." in html
+    assert "Draft one." in html
+    assert "Operational readiness (Early):" in html and "Climate relevance (High):" in html
     assert 'href="https://example.org/a"' in html and "javascript:" not in html
     assert "Concept stage only." in html and "Supports judgment." in html
-    assert "Lead: Team" in html and "<strong>Suggested lead:</strong> Team</p>" in html and "fr-ptable" not in html
+    assert "<strong>Suggested lead:</strong> Team" in html and "Lead: Team" not in html and "fr-ptable" not in html
     assert "2 priority actions are identified by the FCV Screener." in html
 
 
@@ -308,9 +308,10 @@ def test_climate_card_practical_considerations_dedup():
         "rank": 1, "title": "A", "narrative": "Why. Reason.\n\nDo this.", "limitation": "Do this.",
         "caution": "Beware <x>.", "enhanced_action": "Extra.", "enhanced_activation": "When ready."}])
     html = climate(reader)
-    assert "Practical considerations" in html and "Beware &lt;x&gt;." in html
+    assert "Implementation notes and optional follow-up" in html
+    assert "Practical considerations:" in html and "Beware &lt;x&gt;." in html
     assert html.count("Do this.") == 1
-    assert "<strong>Extra.</strong> When ready." in html
+    assert "Optional further work:" in html and "Extra. When ready." in html
 
 
 ADVISORY = "The following priorities are suggestions <to> strengthen the project's design."
@@ -377,12 +378,12 @@ def test_lead_rest_renders_after_snapshot_before_context():
 
 def test_dimension_definitions_identical_on_tile_and_row():
     html = normal({})
-    for d in ["How well does the project design fit its FCV context, avoiding harm and accounting for conflict and fragility dynamics?",
-              "Does the project actively contribute to addressing FCV drivers? Not expected for every project."]:
-        assert html.count(d) == 1, d  # 2026-11-27: rating rows only; the top tiles became the overview box
+    for d in ["Does the design fit its FCV context and avoid harm?",
+              "Does the project actively address FCV drivers?"]:
+        assert html.count(d) == 1, d
     chtml = climate(CLIMATE_READER)
-    for d in ["How well does the design recognize and manage interacting climate and FCV risks, and avoid doing harm?",
-              "Does the project use relevant opportunities to generate wider peace and social dividends? Not expected for every project."]:
+    for d in ["Does the design manage climate-FCV risks and avoid harm?",
+              "Could the design generate wider peace and social dividends?"]:
         assert chtml.count(d) == 1, d
     fallback = climate(dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback"))
     assert ">Climate-FCV sensitivity<" in fallback and ">Climate-FCV responsiveness<" in fallback
@@ -392,24 +393,25 @@ def test_ratings_section_has_no_advisory_note_and_ops_note_is_labelled():
     assert "Advisory judgments" not in normal({})
     chtml = climate(CLIMATE_READER)
     assert "Advisory judgments" not in chtml
-    assert chtml.index("Supporting judgments (not shown in the summary)") < chtml.index("Climate relevance: High.")
+    assert chtml.index("Supporting dimensions: climate relevance and operational readiness") < chtml.index("Climate relevance (High):")
 
 
 def test_closing_line_is_last_element_on_both_routes():
-    closing = '<p class="fr-note fr-closing">This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision.</p>'
+    closing = '<p class="fr-note fr-closing">This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision. For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>'
     assert normal({}).endswith(closing + "</article>")
     assert climate(CLIMATE_READER).endswith(closing + "</article>")
     already = climate(dict(CLIMATE_READER, advisory_notice="This note does not constitute a clearance."))
-    assert "fr-closing" not in already
+    assert "It is not a compliance" not in already
+    assert "contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group." in already
 
 
 def test_climate_fallback_overview_moves_to_limitations():
     reader = dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
                   summary_overview=["A short summary is not shown for this run.", "Use the priorities."])
     html = climate(reader)
-    overview = html[html.index('fr-h1-txt">Overview<'):html.index('fr-h1-txt">Assessment Findings<')]
+    overview = html[html.index('fr-h1-txt">Executive Summary<'):html.index('fr-h1-txt">Assessment Findings<')]
     assert "A short summary" not in overview and "Assessment snapshot" not in overview
-    assert "What the design already provides" in overview and "Key gaps at this stage" not in overview
+    assert "Strengths" in overview and "Potential gaps" in overview
     limits = html[html.index('class="fr-limits"'):]
     # Limitations sits at the end of the note, so the note points to what is above it.
     assert limits.index("No short summary is shown for this run because it could not be checked against the project documents.</strong> The findings and priority actions above are unaffected.") < limits.index("Concept stage only.")
@@ -423,7 +425,7 @@ def test_confidence_pill_title_and_climate_target_casing():
         current_document_drafting={"target_document": "pad", "target_section": "project description", "text": "Draft."})])
     html = climate(reader)
     assert 'title="How well the documents support this priority"' in html
-    assert "PAD - Project Description" in html and "Lead: Task team" in html and "Task team." not in html
+    assert "PAD - Project Description" in html and "<strong>Suggested lead:</strong> Task team" in html and "Task team." not in html
 
 
 def test_priority_card_header_two_rows_with_title_and_chevron():
@@ -631,21 +633,21 @@ def test_card_meta_segments_mark_dimension_and_timing_for_mobile():
     assert '<span class="fr-meta-seg fr-meta-time"> &middot; Address before Decision Review (DM/ROC)</span>' in card
 
 
-def test_climate_key_gaps_only_as_fallback_without_findings():
+def test_climate_key_gaps_render_as_prose_in_executive_summary():
     html = climate(CLIMATE_READER)
-    overview = html[html.index('fr-h1-txt">Overview<'):html.index('fr-h1-txt">Assessment Findings<')]
-    assert "Key gaps at this stage" not in overview and "Gap one" not in html and "See section 02" not in html
+    overview = html[html.index('fr-h1-txt">Executive Summary<'):html.index('fr-h1-txt">Assessment Findings<')]
+    assert "Potential gaps" in overview and "Gap one." in overview
     assert 'id="fr-s02"><span class="fr-h1-num">02</span><h2 class="fr-h1-txt">Assessment Findings<' in html
     plain = climate(dict(CLIMATE_READER, assessment_themes=[]))
-    assert "Key gaps at this stage" in plain and "Assessment Findings" not in plain
-    assert "Gap one. Detail." in plain.replace("<strong>", "").replace("</strong>", "") and "See section 02" not in plain
+    assert "Potential gaps" in plain and "Assessment Findings" not in plain
+    assert "Gap one." in plain.replace("<strong>", "").replace("</strong>", "")
 
 
-def test_climate_practical_considerations_bold_first_sentence_only():
+def test_climate_practical_considerations_in_collapsed_implementation_notes():
     pri = dict(CLIMATE_READER["priorities"][1], limitation="Rules are not shown.", caution="Test with partners.")
     html = climate(dict(CLIMATE_READER, priorities=[pri]))
-    zone = html[html.index(">Practical considerations<"):]
-    assert "<strong>Rules are not shown.</strong> Test with partners." in zone
+    assert "Implementation notes and optional follow-up" in html
+    assert "Practical considerations:" in html and "Test with partners. Rules are not shown." in html
 
 
 PINNED = ["Maximizing the Peace and Social Dividends of Climate Action", "FCV-Sensitive Climate Action Framework", "Defueling Conflict"]
@@ -757,7 +759,7 @@ def test_climate_drafts_follow_what_the_team_could_do():
     pri = dict(CLIMATE_READER["priorities"][1], caution="A separate caution.", enhanced_action="Extra step.")
     html = climate(dict(CLIMATE_READER, priorities=[pri]))
     card = html[html.index('id="fr-priority-1"'):]
-    assert card.index(">What the team could do<") < card.index('class="fr-draft"') < card.index(">Practical considerations<") < card.index(">Optional further work<")
+    assert card.index(">What the team could do<") < card.index('class="fr-draft"') < card.index("Implementation notes and optional follow-up") < card.index("Practical considerations:") < card.index("Optional further work:")
 
 
 def test_research_briefing_lists_sources_from_paid_session():
@@ -812,7 +814,7 @@ def test_withheld_climate_summary_leaves_overview_without_a_substitute():
     reader = dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
                   summary_overview=["x"])
     html = climate(reader)
-    overview = html[html.index('fr-h1-txt">Overview<'):html.index('fr-h1-txt">Assessment Findings<')]
+    overview = html[html.index('fr-h1-txt">Executive Summary<'):html.index('fr-h1-txt">Assessment Findings<')]
     assert "Assessment snapshot" not in overview and "No verified summary" not in overview
     assert "No short summary is shown for this run" in html[html.index('class="fr-limits"'):]
     n = html.count('class="fr-theme"')
@@ -898,16 +900,15 @@ def test_collapsed_disclosures_show_item_counts_on_both_routes():
     assert "(0)" not in run_js("process.stdout.write(api.disclosure('Empty', '<p></p>', 0));")
 
 
-def test_climate_lead_meta_is_shortened_and_full_lead_sits_in_card_body():
+def test_climate_lead_meta_is_not_duplicated_and_full_lead_sits_in_card_top_strip():
     long_lead = "Task Team Leader with the implementing agency safeguards and M&E specialists."
     reader = dict(CLIMATE_READER, priorities=[dict(CLIMATE_READER["priorities"][1], responsible_function=long_lead)])
     html = climate(reader)
     summary = html[html.index('id="fr-priority-1"'):]
     body = summary[summary.index("</summary>"):]
     summary = summary[:summary.index("</summary>")]
-    assert "Lead: Task Team Leader with the implementing\u2026" in summary
-    assert "safeguards" not in summary
-    assert "<strong>Suggested lead:</strong> Task Team Leader with the implementing agency safeguards and M&amp;E specialists</p>" in body
+    assert "Lead:" not in summary
+    assert "<strong>Suggested lead:</strong> Task Team Leader with the implementing agency safeguards and M&amp;E specialists" in body
     shorten = lambda t: json.loads(run_js(f"process.stdout.write(JSON.stringify(FR.shortenAtWord({json.dumps(t)}, 40)));"))
     assert shorten("Task team") == "Task team"
     assert shorten("Implementing agency, with the ministry of water resources") == "Implementing agency, with the ministry\u2026"

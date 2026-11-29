@@ -245,17 +245,17 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
     blocks = list(_body_blocks(document))
     body = _all_body_text(blocks)
     advisory_index = _contains_index(blocks, BE_AWARE[0])
-    overview_index = _heading_index(blocks, "Overview")
+    overview_index = _heading_index(blocks, "Executive Summary")
     overview_text_index = _contains_index(blocks, model["summary_overview"][0])
     findings_index = _heading_index(blocks, "Assessment findings")
     ratings_heading_index = _heading_index(
         blocks, "Climate and FCV Sensitivity and Responsiveness"
     )
     sensitivity_heading_index = _rating_heading_index(
-        blocks, "sensitivity", ratings_heading_index
+        blocks, "interacting climate and fcv risks", ratings_heading_index
     )
     responsiveness_heading_index = _rating_heading_index(
-        blocks, "responsiveness", ratings_heading_index
+        blocks, "peace and social dividends", ratings_heading_index
     )
     scorecard_index = _scorecard_table_index(blocks)
     status_indices = [

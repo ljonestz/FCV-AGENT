@@ -3345,19 +3345,19 @@ HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
 # Section specifications aligned with the target style.
 _STAGE3_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25-35 words)\nA single bolded sentence summarising the project's overall FCV integration status.",
-     "### Opening Assessment (SNAPSHOT: three or four short sentences, about 75-95 words in total, not bold)\nThe snapshot shown at the top of the note; follow the SNAPSHOT AND OPENING RULES."),
+     "### Opening Assessment (SNAPSHOT: four or five natural sentences, about 80-100 words in total, not bold)\nThe snapshot shown at the top of the note; follow the SNAPSHOT AND OPENING RULES."),
     ("### Operational Context (150-200 words, ONE PARAGRAPH)\nSynthesise 3-4 converging FCV risks creating a uniquely challenging operating environment for THIS project.",
      "### Operational Context (a bold segue sentence and a short opening paragraph, then one further paragraph of 100-160 words)\nOpen with the segue and opening paragraph set out in the SNAPSHOT AND OPENING RULES. Then synthesise the remaining converging FCV risks for THIS project and explain how they compound one another and the design's assumptions."),
-    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 75-95 words, three or four short sentences (snapshot rules)\n"),
+    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 80-100 words, four or five natural sentences (snapshot rules)\n"),
     ("- Operational Context: 150-200 words\n", "- Operational Context: segue and opening paragraph (about 95-120 words), then 100-160 words\n"),
     ("### Strengths (80-150 words, prose)", "### Strengths (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
     ("### Gaps (100-130 words, prose)", "### Gaps (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
 ]
 
-# Implementation-review template (en-dash ranges): same snapshot shape (2026-11-27; revised 2026-11-28).
+# Implementation-review template (en-dash ranges): same snapshot shape (2026-11-27; revised 2026-11-29).
 _STAGE3_IMPL_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25–35 words)\nSummarise the project's current FCV integration status during implementation.",
-     "### Opening Assessment (SNAPSHOT: three or four short sentences, about 75-95 words in total, not bold)\nThe snapshot of the project's current FCV integration status during implementation; follow the SNAPSHOT AND OPENING RULES."),
+     "### Opening Assessment (SNAPSHOT: four or five natural sentences, about 80-100 words in total, not bold)\nThe snapshot of the project's current FCV integration status during implementation; follow the SNAPSHOT AND OPENING RULES."),
     ("### Implementation Context (150–200 words, ONE PARAGRAPH)\nSynthesise the 3–4 key FCV dynamics that have shaped implementation to date and that the remaining period must navigate.",
      "### Implementation Context (a bold segue sentence and a short opening paragraph, then one further paragraph of 100-160 words)\nOpen with the segue and opening paragraph set out in the SNAPSHOT AND OPENING RULES. Then synthesise the remaining key FCV dynamics that have shaped implementation to date and that the remaining period must navigate."),
 ]
@@ -4334,22 +4334,23 @@ def build_regime_header(preparation_regime, processing_model, es_regime, instrum
     )
 
 
-def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context, review_mode):
+def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context, review_mode, doc_type=""):
     """Append the user-selected review-stage framing (Stage 2/3) and, at Stage 3,
-    the due-diligence checklist instruction. Returns the prompt unchanged when no
-    stage was selected and no checklist applies (legacy / unresolved runs)."""
+    the due-diligence checklist instruction calibrated to appraisal stage."""
     block = review_stage_mod.review_stage_prompt_block(review_stage)
     if block:
         stage_prompt = stage_prompt + "\n\n" + block
     if stage == 3:
-        column, _note = review_stage_mod.checklist_column(review_stage, regime_context, review_mode)
+        column, _note = review_stage_mod.checklist_column(
+            review_stage, regime_context, review_mode, doc_type=doc_type
+        )
         stage_prompt = stage_prompt + review_stage_mod.checklist_prompt_block(column)
     return stage_prompt
 
 
-def review_stage_done_fields(parsed, review_stage, regime_context, review_mode):
+def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, doc_type=""):
     """Stage 3 done-event fields for the review stage and checklist."""
-    column, note = review_stage_mod.checklist_column(review_stage, regime_context, review_mode)
+    column, note = review_stage_mod.checklist_column(review_stage, regime_context, review_mode, doc_type=doc_type)
     rows = (review_stage_mod.normalize_dd_checklist((parsed or {}).get('dd_checklist'), column)
             if column else [])
     stage = review_stage_mod.normalize_review_stage(review_stage)
@@ -4359,6 +4360,7 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode):
         'review_stage_notice': review_stage_mod.stage_conflict_notice(regime_context, review_stage),
         'dd_checklist': rows,
         'dd_checklist_column': review_stage_mod.COLUMN_LABELS.get(column, '') if column else '',
+        'dd_checklist_calibration': review_stage_mod.checklist_calibration_note(column) if column else '',
         'dd_checklist_note': note,
     }
 
@@ -10388,7 +10390,8 @@ def run_stage():
                     lens_context['active_lenses'],
                 )
                 stage_prompt = append_review_stage_blocks(
-                    stage_prompt, 3, review_stage, data.get('regime_context') or {}, review_mode
+                    stage_prompt, 3, review_stage, data.get('regime_context') or {}, review_mode,
+                    doc_type=stage3_document_type,
                 )
             if _native_climate_stage3:
                 messages = [{"role": "user", "content": stage_prompt}]
@@ -11034,7 +11037,8 @@ def run_stage():
                         done_data['lens_diagnostic'] = _native_climate_stage3_diagnostic
                     else:
                         done_data.update(review_stage_done_fields(
-                            parsed, review_stage, data.get('regime_context') or {}, review_mode
+                            parsed, review_stage, data.get('regime_context') or {}, review_mode,
+                            doc_type=stage3_document_type,
                         ))
 
                 yield f"data: {json.dumps(done_data)}\n\n"
@@ -12507,7 +12511,8 @@ def run_express():
                         lens_context_s3['active_lenses'],
                     )
                     stage3_prompt = append_review_stage_blocks(
-                        stage3_prompt, 3, review_stage, regime_context or {}, review_mode
+                        stage3_prompt, 3, review_stage, regime_context or {}, review_mode,
+                        doc_type=doc_type,
                     )
                 stage3_messages = (
                     [{"role": "user", "content": stage3_prompt}]
@@ -12652,7 +12657,8 @@ def run_express():
                     _stage3_done['lens_diagnostic'] = lens_diagnostic
                 else:
                     _stage3_done.update(review_stage_done_fields(
-                        parsed, review_stage, regime_context or {}, review_mode
+                        parsed, review_stage, regime_context or {}, review_mode,
+                        doc_type=doc_type,
                     ))
                 yield f"data: {json.dumps(_stage3_done)}\n\n"
 
@@ -13589,7 +13595,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_note')},
+                'review_stage_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note')},
         )
         verified_buf.seek(0)
         from flask import send_file
@@ -14621,30 +14627,6 @@ def download_report():
                     for a in _sector_extra
                 ])
 
-        # ── Due-diligence checklist (2026-11-16) ──
-        if not climate_valid:
-            dd_rows = review_stage_mod.normalize_dd_checklist(data.get('dd_checklist'))
-            dd_note = str(data.get('dd_checklist_note') or '').strip()
-            if dd_rows:
-                column_label = str(data.get('dd_checklist_column') or '').strip()
-                _add_section_heading('Due-Diligence Checklist')
-                report.info_box(
-                    'The questions follow the FCV due-diligence review'
-                    + (f' ({column_label})' if column_label else '')
-                    + '. The notes say what the package shows on each question and where to look; '
-                    'they are not ratings.',
-                    size=9.5, keep=True,
-                )
-                report.data_table(
-                    ['#', 'Question', 'Notes'],
-                    [0.35, 2.75, CONTENT_W - 3.1],
-                    [[str(i), f"{row['element']}: {row['question']}", row['note']]
-                     for i, row in enumerate(dd_rows, start=1)],
-                    keep_together=False,
-                )
-            elif dd_note:
-                _add_single_para(dd_note, size=9, color=WB_GRAY)
-
         # ── Watch List for Supervision ──
         if mid_cycle_watch:
             _add_section_heading('Mid-Cycle FCV Watch')
@@ -14690,6 +14672,30 @@ def download_report():
                     add_field('Linked recommendations', 'insights above connect to ' + joined)
                 if r.get('confidence_gap_note'):
                     _add_single_para('Note: ' + r['confidence_gap_note'], size=9, color=WB_LGRAY, italic=True, space_after=4)
+
+        # ── Annex: FCV Due-Diligence Checklist (2026-11-29) ──
+        if not climate_valid:
+            dd_rows = review_stage_mod.normalize_dd_checklist(data.get('dd_checklist'))
+            if dd_rows:
+                column_label = str(data.get('dd_checklist_column') or '').strip()
+                cal_note = str(data.get('dd_checklist_calibration') or '').strip()
+                doc.add_page_break()
+                _add_section_heading('Annex: FCV Due-Diligence Checklist')
+                report.info_box(
+                    (cal_note + ' ' if cal_note else '')
+                    + 'The questions follow the FCV due-diligence review'
+                    + (f' ({column_label})' if column_label else '')
+                    + '. The notes say what the package shows on each question and where to look; '
+                    'they are not ratings.',
+                    size=9.5, keep=True,
+                )
+                report.data_table(
+                    ['#', 'Question', 'Notes'],
+                    [0.35, 2.75, CONTENT_W - 3.1],
+                    [[str(i), f"{row['element']}: {row['question']}", row['note']]
+                     for i, row in enumerate(dd_rows, start=1)],
+                    keep_together=False,
+                )
 
         # ── Annex: Stage 2 Assessment Tables ──
         recs_table = under_hood.get('recs_table', '')
@@ -14797,6 +14803,11 @@ def download_report():
                         _add_single_para(str(evidence), size=9, space_before=0, space_after=1)
                     if sources:
                         _add_single_para(f'Source IDs: {sources}', size=8.5, color=WB_LGRAY, italic=True, space_after=5)
+
+        report.closing(
+            'This automated screening supports task-team judgment. '
+            'It is not a compliance, eligibility or clearance decision.'
+        )
 
         buf = io.BytesIO()
         doc.save(buf)
