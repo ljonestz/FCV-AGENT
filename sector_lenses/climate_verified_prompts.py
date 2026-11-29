@@ -201,7 +201,12 @@ def _fact_prompt(payload: dict[str, object]) -> str:
 Use project documents only. Keep existence, scope, timing, authority, status,
 location, beneficiary, activity, indicator, and decision gate as separate facts.
 Prioritize every material risk-response table row and each distinct documented
-control over administrative names and generic background.
+control over administrative names and generic boilerplate. Also extract 5 to 8
+atomic country-context, institutional-baseline, and social-context facts from
+the document's Strategic/Country Context section (subnational footprint,
+historical climate/hazard record, conflict, displacement or tenure pressures,
+macro or service-access baselines, and institutional capacity constraints) so
+the downstream executive summary can ground the operational setting accurately.
 Extract material selection, siting and sequencing criteria and documented decision
 rationales as atomic facts, preserving the named site/component and any conditional
 scope. Do not omit existing criteria merely because a climate or distributional
@@ -353,8 +358,8 @@ not_evidenced, must cite at least one ID from the supplied verified registers.
 Write an executive_readout of 180 to 260 words giving concise operational context for a task-team reader. Do not
 reopen it with the one-sentence project identification and financing figure that
 the overview_summary already states; assume the reader has just read the
-overview and start instead with what the project already does on climate and
-FCV. Then distinguish residual gaps from items merely
+overview and start with the country/operating tension shaping delivery before
+explaining what the project already does on climate and FCV. Then distinguish residual gaps from items merely
 not yet specified, explaining their practical significance in connected prose.
 Do not recap the rating categories or refer to four dimensions or judgments.
 Avoid semicolons and label-and-colon verdicts such as 'Sensitivity is moderate:'.
@@ -768,7 +773,8 @@ Return exactly one object and no other prose: {"verdict":"pass|revise|block","co
 def _reader_prompt(payload: dict[str, object]) -> str:
     return _common(
         """Write a standalone brief from the admitted support_records and FINAL accepted
-recommendations. Return summary_paragraphs and assessment_narratives only.
+recommendations. Return summary_paragraphs, executive_sections, and
+assessment_narratives only.
 Read each project fact as subject, predicate and object_value together;
 supporting_excerpt is a provenance anchor, not the exhaustive assertion. A faithful
 weaker paraphrase is allowed when it preserves entity, event, population, scope and
@@ -784,11 +790,21 @@ help locate support but do not replace direct factual citations in the reader.
 An accepted action, residual gap or derived assertion cannot confirm its own premise.
 Summary: prefer two connected paragraphs of about 90-100 words each, targeting 190 words overall (editorial target 160-230); use a third only if essential. Use sequential object_id
 SUM-001/SUM-002/SUM-003. Length targets are advisory; preserve necessary qualifications.
-The hard size ceiling is 500 Summary words. Do not pad text to approach this ceiling.
+The hard size ceiling is 700 Summary words. Do not pad text to approach this ceiling.
 Begin with a clear overall assessment of what the project already recognizes and
 addresses. Explain the material remaining challenge and
 bridge to categories of accepted priorities without enumerating every action. Refer to proposed actions only when supported by
 accepted_recommendation_ids. Never mention a withheld action as a recommendation.
+Executive sections (executive_sections array with two items: object_id EXEC-strengths
+with section "strengths", and object_id EXEC-gaps with section "gaps"):
+write 1 to 2 connected prose paragraphs for EXEC-strengths (target 150-210 words, hard
+ceiling 350 words) and 2 connected prose paragraphs for EXEC-gaps (target 160-220 words,
+hard ceiling 350 words). For EXEC-strengths, rank the top concrete design mechanisms and
+pair each strength with its condition, prerequisite, or limiting factor in the same or
+next sentence. For EXEC-gaps, state the count and decision timing upfront, rank gaps by
+practical consequence, trace how each gap causes harm or stalls delivery on named
+components, and name the closing instrument (such as POM, ESCP, monitoring protocol, or
+service-provider contract). Write smooth prose paragraphs, never bullet lists.
 Assessment narratives: three short question-led answers, theme design, dividends,
 inclusion; object_id NARR-design/NARR-dividends/NARR-inclusion. The renderer supplies
 the question headings, so answer directly without repeating questions in prose. Keep design to
@@ -859,8 +875,8 @@ For shortening, delete or shorten individual uniquely anchored sentences. Preser
 unaffected wording, spacing and paragraph boundaries; the application merges edits.
 A finding retains up to three paragraphs, targeting 180-240 words when supported. Length targets
 are advisory: preserve necessary qualifications, without padding sparse evidence.
-Hard size ceilings are 400 words per finding and 500 for the combined Summary.
-The combined Summary should target 160-230 words, including
+Hard size ceilings are 400 words per finding, 350 words each for EXEC-strengths and EXEC-gaps, and 700 for the combined Summary.
+The combined Summary should target 290-360 words across SUM-001..SUM-003, including
 untargeted_summary_words. Use the supplied actual
 word counts and bounded_correction explanations. When summary_max_words_by_id is
 supplied, obey each exact record ceiling: these ceilings include a safety margin
@@ -917,7 +933,7 @@ Check that benefits and fairness claims have a project-specific causal explanati
 credit existing measures and distinguish unseen instrument content from failed
 protection. Do not require impacts to be proven for a qualified potential benefit.
 Check all paragraphs; no broad editorial rewriting.
-Assess each SUM/NARR record as a whole, including qualifications in its other
+Assess each SUM/EXEC/NARR record as a whole, including qualifications in its other
 paragraphs, before deciding what a sentence asserts. An explicit qualification
 about the same activity applies across that record when its scope is clear;
 do not treat the sentence as an unconditional commitment by reading it in isolation.
@@ -952,7 +968,7 @@ named actors, numbers, dates, locations, commitments or action anchors, even whe
 other supplied evidence mentions them. Reject expansion beyond the original claim
 scope. Untargeted records, themes and evidence IDs are application-owned.
 Every issue must include quoted_text: an exact unique substring from that affected
-current final_reader SUM/NARR record, including on re-review. correction_originals
+current final_reader SUM/EXEC/NARR record, including on re-review. correction_originals
 is comparison context only; never quote a removed defect as if it remains.
 Quote the smallest complete assertion needed to identify
 the defect, with enough surrounding words to resolve its scope. In explanation,

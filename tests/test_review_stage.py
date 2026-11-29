@@ -84,17 +84,22 @@ def test_checklist_column_rules():
     assert rs.checklist_column("td", UNRESOLVED) == ("td", "")
     assert rs.checklist_column("one_review", UNRESOLVED) == ("key", "")
     assert rs.checklist_column("af_restructuring", LEGACY) == ("impl", "")
-    assert rs.checklist_column("concept", NEW_TWO_STEP) == (None, rs.LEGACY_CHECKLIST_NOTE)
+    # 2026-11-29 (owner): every screening gets a stage-calibrated checklist by default.
+    assert rs.checklist_column("concept", NEW_TWO_STEP) == ("td", "")
+    assert rs.checklist_column("appraisal", LEGACY) == ("key", "")
     assert rs.checklist_column("", NEW_TWO_STEP) == ("key", "")
-    assert rs.checklist_column("", LEGACY) == (None, rs.LEGACY_CHECKLIST_NOTE)
-    assert rs.checklist_column("", UNRESOLVED) == (None, "")
+    assert rs.checklist_column("", LEGACY) == ("key", "")
+    assert rs.checklist_column("", UNRESOLVED) == ("key", "")
+    assert rs.checklist_column("", LEGACY, "design", doc_type="PCN") == ("td", "")
+    assert rs.checklist_column("", LEGACY, "design", doc_type="Additional Financing") == ("impl", "")
 
 
-def test_prompts_unchanged_without_selection_on_legacy_and_unresolved():
+def test_prompts_unchanged_in_stage2_and_calibrated_in_stage3_without_selection():
     base = "STAGE PROMPT"
     for regime in (LEGACY, UNRESOLVED):
-        for stage in (2, 3):
-            assert append_review_stage_blocks(base, stage, "", regime, "design") == base
+        assert append_review_stage_blocks(base, 2, "", regime, "design") == base
+        stage3 = append_review_stage_blocks(base, 3, "", regime, "design")
+        assert '"dd_checklist"' in stage3
 
 
 def test_checklist_prompt_lists_column_ids_and_forbids_labels():
@@ -127,12 +132,12 @@ def test_extract_priorities_passes_checklist_and_done_fields():
     regime = rs.apply_review_stage(LEGACY, "ir")
     done = review_stage_done_fields(parsed, "ir", regime, "design")
     assert [r["question_id"] for r in done["dd_checklist"]] == ["context_ir", "results_ir"]
-    assert done["dd_checklist_column"] == "Implementation Readiness review"
+    assert done["dd_checklist_column"] == rs.COLUMN_LABELS["ir"]
+    assert done["dd_checklist_calibration"] == rs.CALIBRATION_NOTES["ir"]
     assert done["review_stage_label"] == "Implementation Readiness review"
     assert "legacy-process" in done["review_stage_notice"]
     legacy_done = review_stage_done_fields(parsed, "", LEGACY, "design")
-    assert legacy_done["dd_checklist"] == []
-    assert legacy_done["dd_checklist_note"] == rs.LEGACY_CHECKLIST_NOTE
+    assert legacy_done["dd_checklist_column"] == rs.COLUMN_LABELS["key"]
     assert extract_priorities("no json")["dd_checklist"] == []
 
 
@@ -177,18 +182,16 @@ def _download(extra):
                      + [c.text for t in document.tables for r in t.rows for c in r.cells])
 
 
-def test_word_export_carries_checklist_rows_and_legacy_note():
+def test_word_export_carries_checklist_rows_in_annex():
     body = _download(_dd_state())
-    assert "Due-Diligence Checklist" in body
+    assert "Annex: FCV Due-Diligence Checklist" in body
     assert "Have teams validated the FCV analysis" in body
     assert "see Section II" in body
     assert "Partial:" not in body
     assert "legacy-process operation" in body
-    legacy = _download({"dd_checklist": [], "dd_checklist_note": rs.LEGACY_CHECKLIST_NOTE})
-    assert "Due-Diligence Checklist" not in legacy
-    assert "not needed for this operation" in legacy
+    assert "Lindsey Jones" in body
     plain = _download({})
-    assert "Due-Diligence Checklist" not in plain and "not needed for this operation" not in plain
+    assert "Due-Diligence Checklist" not in plain
 
 
 def test_selector_has_no_default_and_offers_legacy_and_af_or_restructuring():
@@ -215,7 +218,7 @@ def test_climate_checklist_prompt_lists_column_ids_and_reader_digest():
     assert rs.climate_checklist_prompt(None, reader) == ""
 
 
-def test_climate_done_fields_call_once_for_new_model_and_skip_legacy():
+def test_climate_done_fields_call_for_td_and_concept_light_check():
     from app import climate_review_stage_done_fields
     calls = []
 
@@ -227,11 +230,12 @@ def test_climate_done_fields_call_once_for_new_model_and_skip_legacy():
     assert len(calls) == 1
     assert [r["question_id"] for r in done["dd_checklist"]] == ["context_td"]
     assert done["dd_checklist"][0]["note"] == "The Overview flags no RRA."
-    assert done["dd_checklist_column"] == "Technical Design review"
+    assert done["dd_checklist_column"] == rs.COLUMN_LABELS["td"]
+    assert "Light upstream check" in done["dd_checklist_calibration"]
 
-    legacy = climate_review_stage_done_fields({}, "concept", {}, "design", call=fake)
-    assert len(calls) == 1 and legacy["dd_checklist"] == []
-    assert legacy["dd_checklist_note"] == rs.LEGACY_CHECKLIST_NOTE
+    concept = climate_review_stage_done_fields({}, "concept", {}, "design", call=fake)
+    assert len(calls) == 2 and [r["question_id"] for r in concept["dd_checklist"]] == ["context_td"]
+    assert concept["dd_checklist_column"] == rs.COLUMN_LABELS["td"]
 
 
 def test_climate_done_fields_omit_checklist_when_the_call_fails():
@@ -250,7 +254,7 @@ def test_climate_readout_renders_checklist_snapshot_and_responsiveness_note():
     html = climate(CLIMATE_READER, {"draftingAllowed": True, "noticesHtml": "", "ddChecklist": state})
     assert "Due-Diligence Checklist" in html and "Have teams validated the FCV analysis" in html
     assert 'class="fr-sc-overview"' in html  # 2026-11-27: overview box replaces the snapshot tiles
-    assert "Responsiveness is not required of every project." in html
+    assert "Not required for every project." in html
     plain = climate(CLIMATE_READER)
     assert "Due-Diligence Checklist" not in plain
 

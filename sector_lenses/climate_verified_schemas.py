@@ -155,8 +155,8 @@ def validate_summary_overview(
     paragraphs = [_summary_normalize(item) for item in raw]
     # Native prose uses editorial targets, with a separate runaway-output ceiling.
     # Strict callers retain their existing length contract.
-    # 2026-11-27: the snapshot rules shorten the summary (about 170-190 words); allow 100-230.
-    minimum_words, maximum_words = (1, 500) if semantic_review_required else (100, 230)
+    # 2026-11-29: SUM-001 (snapshot 80-100w) + SUM-002/SUM-003 (2-para Operational Context 200-255w).
+    minimum_words, maximum_words = (1, 700) if semantic_review_required else (100, 230)
     if not minimum_words <= sum(len(item.split()) for item in paragraphs) <= maximum_words:
         return reject("SUMMARY_WORD_COUNT")
     if any(_SUMMARY_MARKUP_RE.search(item) for item in paragraphs):
@@ -784,9 +784,15 @@ _conditional_issue['required'].extend(['quoted_text', 'disposition', 'verificati
 # Final prose is compiled against the decisions that survived semantic review.
 STAGE_OUTPUT_SCHEMAS['reader_compiler'] = _object({
     'summary_paragraphs': {'type': 'array', 'items': _object({
-        'object_id': _string('Sequential SUM-001, SUM-002, optionally SUM-003.'),
-        'text': _string('Plain prose, two or three paragraphs targeting 160-230 words; up to 260 permitted to preserve meaning.'),
+        'object_id': _string('Sequential SUM-001, SUM-002, SUM-003.'),
+        'text': _string('Plain prose: SUM-001 snapshot (80-100w) and SUM-002/SUM-003 Operational Context (200-255w combined); hard ceiling 700 words.'),
         'evidence_ids': _strings('Exact supplied support IDs, including accepted REC IDs for proposed actions.'),
+    })},
+    'executive_sections': {'type': 'array', 'items': _object({
+        'object_id': _string('EXEC-strengths or EXEC-gaps.'),
+        'section': _enum(('strengths', 'gaps')),
+        'paragraphs': _strings('One or two connected prose paragraphs (150-220 words target, hard ceiling 350 words); never bullet lists.'),
+        'evidence_ids': _strings('Exact supplied support IDs.'),
     })},
     'assessment_narratives': {'type': 'array', 'items': _object({
         'object_id': _string('NARR-design, NARR-dividends or NARR-inclusion.'),
@@ -811,7 +817,7 @@ _reader_issue['required'].extend(['severity', 'decision_impact'])
 
 STAGE_OUTPUT_SCHEMAS['reader_correction'] = _object({
     'corrections': {'type': 'array', 'items': _object({
-        'object_id': _string('Exact requested SUM or NARR ID; no other records.'),
+        'object_id': _string('Exact requested SUM, EXEC or NARR ID; no other records.'),
         'edits': {'type': 'array', 'items': _object({
             # Native provider schemas reject numeric bounds; the patch merger
             # checks integer type and bounds before touching any paragraph.
@@ -836,7 +842,7 @@ def stage_output_schema(stage: str, payload: dict | None = None) -> dict[str, ob
                 or any(not isinstance(key, str) or not key for key in support)):
             raise ValueError('Reader requires a nonempty support registry')
         # Decode against this assessment only; semantic support still needs review.
-        for key in ('summary_paragraphs', 'assessment_narratives'):
+        for key in ('summary_paragraphs', 'executive_sections', 'assessment_narratives'):
             refs = schema['properties'][key]['items']['properties']['evidence_ids']
             refs['items'] = _enum(sorted(support))
     return schema

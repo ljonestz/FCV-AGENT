@@ -22,9 +22,9 @@ _REPLACEMENTS: dict[str, list[tuple[str, str]]] = {
             "Begin with a clear overall assessment of what the project already recognizes and\n"
             "addresses. Explain the material remaining challenge and\n"
             "bridge to categories of accepted priorities without enumerating every action.",
-            # 2026-11-27 (owner): SUM-001 fills the readout's snapshot box; SUM-002 opens the main text.
-            "Write SUM-001 and SUM-002 following the SNAPSHOT AND OPENING RULES at the end of\n"
-            "these instructions.",
+            # 2026-11-29 (owner): SUM-001 fills the snapshot box; SUM-002 + SUM-003 carry Operational Context.
+            "Write SUM-001 (Snapshot) and SUM-002 plus SUM-003 (Operational Context) following\n"
+            "the SNAPSHOT AND OPENING RULES at the end of these instructions.",
         ),
         (
             "Explain the causal connection in ordinary words.",
@@ -38,10 +38,11 @@ _REPLACEMENTS: dict[str, list[tuple[str, str]]] = {
         # 2026-11-16 paragraph shape: fewer, fuller paragraphs (same hard ceilings).
         (
             "Summary: prefer two connected paragraphs of about 90-100 words each, targeting 190 words overall (editorial target 160-230); use a third only if essential.",
-            # 2026-11-28 (owner): assessment-verdict snapshot (75-95w) + segue/opening (95-115w), shared with normal route.
-            "Summary: write SUM-001 as the snapshot and SUM-002 as the segue plus opening paragraph,\n"
-            "following the SNAPSHOT AND OPENING RULES at the end of these instructions; about\n"
-            "175-210 words overall. Do not add a third paragraph.",
+            # 2026-11-29 (owner): Snapshot (80-100w) + 2-para Operational Context (200-255w), Normal parity.
+            "Summary: write SUM-001 as the snapshot (80-100 words, 4-5 connected sentences) and\n"
+            "SUM-002 plus SUM-003 as the two connected Operational Context paragraphs (200-255\n"
+            "words combined), following the SNAPSHOT AND OPENING RULES at the end of these\n"
+            "instructions; about 290-355 words overall across SUM-001..SUM-003.",
         ),
         (
             "Assessment narratives: three short question-led answers,",
@@ -60,7 +61,7 @@ _REPLACEMENTS: dict[str, list[tuple[str, str]]] = {
         ),
         (
             "Aim for about 190 summary words.",
-            "Aim for about 195 summary words.",
+            "Aim for about 320 combined summary words across SUM-001..SUM-003.",
         ),
     ],
     "bounded_analysis": [
@@ -111,10 +112,24 @@ _REPLACEMENTS: dict[str, list[tuple[str, str]]] = {
 _READER_ADDITION = """
 
 READER REGISTER AND WORDING:
-- SUM-001 and SUM-002 follow the SNAPSHOT AND OPENING RULES below, not the next two
-  points.
+- SUM-001, SUM-002, and SUM-003 follow the SNAPSHOT AND OPENING RULES below, not the
+  next two points.
+- Write EXEC-strengths and EXEC-gaps in the same smooth World Bank technical-report
+  voice as the Normal FCV Executive Summary: connected prose paragraphs (no bullets, no
+  em dashes), each opening with a clear thesis sentence (the display bolds the first
+  sentence). In EXEC-strengths, apply the paired-risk rule: rank the top concrete design
+  mechanisms and pair each with its condition or limiting factor in the same or next
+  sentence. In EXEC-gaps, state the count and decision timing upfront, rank by practical
+  consequence, trace how each gap harms delivery or exposed groups on named components,
+  and name the closing instrument.
+- Keep a clean division of labor between Section 01 Executive Summary (SUM-001..003,
+  EXEC-strengths, EXEC-gaps: macro operating trajectory, design resilience with paired
+  limits, and ranked consequence/instrument routing) and Section 02 Assessment Findings
+  (NARR-design, NARR-dividends, NARR-inclusion: analytical deep dive into design
+  architecture, peace/climate dividends, and inclusion pathways). Do not copy-paste
+  between Section 01 and Section 02.
 - Write for an experienced FCV and operations reader in the register of a senior peer
-  reviewer: connected sentences that carry cause and consequence, typically 25 to 40
+  reviewer: connected sentences that carry cause and consequence, typically 18 to 30
   words, with no list-like run of one-fact sentences.
 - Build each paragraph around one line of reasoning carried across four to six
   sentences. Do not split one argument across separate short paragraphs, and do not

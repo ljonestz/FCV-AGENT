@@ -14,10 +14,10 @@ _READER_NUMBER_RE = re.compile(r"\b\d+(?:[.,]\d+)?%?\b")
 
 
 def reader_records(payload: object) -> list[dict]:
-    """Summary and finding records that are objects; malformed containers yield none."""
+    """Summary, executive section, and finding records that are objects."""
     if not isinstance(payload, dict):
         return []
-    return [record for key in ('summary_paragraphs', 'assessment_narratives')
+    return [record for key in ('summary_paragraphs', 'executive_sections', 'assessment_narratives')
             for record in (payload.get(key) if isinstance(payload.get(key), list) else [])
             if isinstance(record, dict)]
 
@@ -86,13 +86,14 @@ def reader_support_records(assessment: dict[str, object]) -> dict[str, dict]:
 def normalize_reader_paragraphs(payload: dict) -> dict:
     """Remove empty punctuation fragments and fold paragraph breaks, never claims."""
     normalized = deepcopy(payload)
-    records = normalized.get('assessment_narratives', [])
-    for record in records if isinstance(records, list) else []:
-        texts = record.get('paragraphs') if isinstance(record, dict) else None
-        if not isinstance(texts, list) or not all(isinstance(text, str) for text in texts):
-            continue
-        texts = [text for text in texts if not re.fullmatch(r'[\s.,;:!?…]*', text)]
-        record['paragraphs'] = texts if len(texts) <= 3 else [texts[0], texts[1], ' '.join(texts[2:])]
+    for key in ('assessment_narratives', 'executive_sections'):
+        records = normalized.get(key, [])
+        for record in records if isinstance(records, list) else []:
+            texts = record.get('paragraphs') if isinstance(record, dict) else None
+            if not isinstance(texts, list) or not all(isinstance(text, str) for text in texts):
+                continue
+            texts = [text for text in texts if not re.fullmatch(r'[\s.,;:!?…]*', text)]
+            record['paragraphs'] = texts if len(texts) <= 3 else [texts[0], texts[1], ' '.join(texts[2:])]
     return normalized
 
 
@@ -170,6 +171,9 @@ def bind_same_summary_number_references(payload: dict, assessment: dict) -> tupl
         fact['claim_id']: _fact_prose_numbers(fact) for fact in assessment.get('facts', [])
         if isinstance(fact, dict) and fact.get('claim_id') in support
     }
+    for ctx in assessment.get('context_evidence', []):
+        if isinstance(ctx, dict) and ctx.get('evidence_id') in support and ctx['evidence_id'] not in facts:
+            facts[ctx['evidence_id']] = _fact_prose_numbers(ctx)
     records = reader_records(repaired)
     judgments = assessment.get('judgments', {})
     added = 0
@@ -230,9 +234,11 @@ def validate_final_reader_records(payload: object, assessment: dict[str, object]
     record_status: dict[str, bool] = {}
 
     def result(summary: list[str] | None = None, passing: list[dict] | None = None,
-               structure_valid: bool = True) -> dict[str, object]:
+               structure_valid: bool = True,
+               executive_sections: list[dict] | None = None) -> dict[str, object]:
         return {'structure_valid': structure_valid, 'record_status': record_status,
-                'summary': summary or [], 'narratives': passing or []}
+                'summary': summary or [], 'narratives': passing or [],
+                'executive_sections': executive_sections or []}
 
     def rejected(identifier: object, explanation: str, code: str = 'READER_FORMAT_INVALID') -> bool:
         if issues is not None and isinstance(identifier, str):
@@ -290,11 +296,38 @@ def validate_final_reader_records(payload: object, assessment: dict[str, object]
     if not summary:
         for record in paragraphs:
             count = sum(len(record['text'].split()) for record in paragraphs if isinstance(record.get('text'), str))
-            explanation = (f'Summary has {count} words; hard ceiling is 500 across all Summary paragraphs (editorial target 160-230).'
+            explanation = (f'Summary has {count} words; hard ceiling is 700 across all Summary paragraphs (editorial target 290-355).'
                            if summary_diagnostics.get('reason') == 'SUMMARY_WORD_COUNT'
                            else str(summary_diagnostics))
             rejected(record['object_id'], explanation, summary_diagnostics.get('reason', 'READER_FORMAT_INVALID'))
             record_status[record['object_id']] = False
+    passing_exec: list[dict] = []
+    exec_seen: set[str] = set()
+    raw_exec = payload.get("executive_sections", [])
+    if isinstance(raw_exec, list):
+        for position, record in enumerate(raw_exec):
+            if not isinstance(record, dict):
+                continue
+            section, texts = record.get("section"), record.get("paragraphs")
+            identifier = record.get("object_id")
+            status_key = identifier if isinstance(identifier, str) and identifier not in record_status else f'reader-exec-{position}'
+            if (not isinstance(section, str) or section not in {"strengths", "gaps"} or section in exec_seen
+                    or identifier != f"EXEC-{section}"
+                    or not isinstance(texts, list) or not 1 <= len(texts) <= 3
+                    or any(not isinstance(text, str) for text in texts)):
+                rejected(identifier, 'Use EXEC-strengths / EXEC-gaps with one to three text paragraphs.', 'READER_STRUCTURE_INVALID')
+                valid_exec = False
+            else:
+                valid_exec = grounded(record, texts)
+                count = sum(len(text.split()) for text in texts)
+                if not 1 <= count <= 350:
+                    rejected(identifier, f'Executive section has {count} words; hard ceiling is 350.', 'READER_WORD_COUNT')
+                    valid_exec = False
+            record_status[status_key] = valid_exec
+            if valid_exec:
+                passing_exec.append(record)
+            if isinstance(section, str):
+                exec_seen.add(section)
     themes: set[str] = set()
     passing: list[dict] = []
     for position, record in enumerate(narratives):
@@ -320,7 +353,7 @@ def validate_final_reader_records(payload: object, assessment: dict[str, object]
         if isinstance(theme, str):
             themes.add(theme)
     summary_passes = bool(summary) and all(record_status[record['object_id']] for record in paragraphs)
-    return result(summary if summary_passes else [], passing)
+    return result(summary if summary_passes else [], passing, executive_sections=passing_exec)
 
 
 def _corrected_paragraphs(original: dict, edits: object, canonical: list[object],
@@ -424,7 +457,7 @@ def apply_reader_corrections(payload: dict, response: object, targets: set[str],
     if not patches:
         return None
     corrected = deepcopy(payload)
-    for key in ('summary_paragraphs', 'assessment_narratives'):
+    for key in ('summary_paragraphs', 'executive_sections', 'assessment_narratives'):
         for record in corrected[key] if isinstance(corrected.get(key), list) else []:
             if isinstance(record, dict) and record.get('object_id') in patches:
                 if key == 'summary_paragraphs':
@@ -523,7 +556,10 @@ def valid_reader_revision(review: dict, final_reader: object) -> bool:
     return set(identifiers) <= set(issue_ids) and issue_codes <= set(codes)
 
 
-_NARRATIVE_IDS = frozenset({'NARR-design', 'NARR-dividends', 'NARR-inclusion'})
+_NARRATIVE_IDS = frozenset({
+    'NARR-design', 'NARR-dividends', 'NARR-inclusion',
+    'EXEC-strengths', 'EXEC-gaps',
+})
 
 
 def narrative_only_block(review: object) -> set[str] | None:
@@ -589,10 +625,54 @@ def reviewed_final_reader(payload: object, review: object, assessment: dict[str,
                 record['paragraphs'] = changed
             elif issue.get('severity') != 'minor' or 'disposition' in issue:
                 withheld.add(identifier)
-    # Preserve the opening's balance when an entire argument cannot stand alone.
+    # Isolate SUM-001 (Snapshot) from withholding defects on SUM-002/SUM-003.
     if any(identifier.startswith('SUM-') for identifier in withheld):
-        summary = []
+        kept_summary = [
+            text for idx, text in enumerate(summary)
+            if idx < len(payload['summary_paragraphs'])
+            and payload['summary_paragraphs'][idx]['object_id'] not in withheld
+        ]
+        summary = kept_summary if 'SUM-001' not in withheld else []
     return summary, [record for record in narratives if record['object_id'] not in withheld]
+
+
+def reviewed_executive_sections(
+    payload: object, review: object, assessment: dict[str, object]
+) -> dict[str, list[str]]:
+    """Return admitted Executive Summary prose sections {'strengths': [...], 'gaps': [...]}."""
+    checked = validate_final_reader_records(payload, assessment)
+    sections = deepcopy(checked.get('executive_sections') or [])
+    if not checked['structure_valid'] or not sections or not isinstance(review, dict):
+        return {'strengths': [], 'gaps': []}
+    blocked = narrative_only_block(review)
+    if blocked is not None:
+        sections = [r for r in sections if r['object_id'] not in blocked]
+    elif review.get('verdict') == 'pass':
+        if not all(review.get(k) == [] for k in ('object_ids', 'reason_codes', 'issues')):
+            return {'strengths': [], 'gaps': []}
+    elif valid_reader_revision(review, payload):
+        withheld: set[str] = set()
+        for issue in review['issues']:
+            identifier = issue['object_id']
+            if not identifier.startswith('EXEC-'):
+                continue
+            record = next((r for r in sections if r['object_id'] == identifier), None)
+            if record is None:
+                continue
+            changed = review_display_text(record['paragraphs'], issue)
+            if changed is not None:
+                record['paragraphs'] = changed
+            elif issue.get('severity') != 'minor' or 'disposition' in issue:
+                withheld.add(identifier)
+        sections = [r for r in sections if r['object_id'] not in withheld]
+    else:
+        return {'strengths': [], 'gaps': []}
+    out: dict[str, list[str]] = {'strengths': [], 'gaps': []}
+    for record in sections:
+        sec = record.get('section')
+        if sec in out and isinstance(record.get('paragraphs'), list):
+            out[sec] = list(record['paragraphs'])
+    return out
 
 
 def reader_review_notice(payload: object, review: object, assessment: dict[str, object]) -> str:
@@ -604,7 +684,9 @@ def reader_review_notice(payload: object, review: object, assessment: dict[str, 
     summary, narratives = reviewed_final_reader(payload, review, assessment)
     if not summary and not narratives:
         return 'Automated narrative review did not establish usable prose. Source-based findings are shown where available; human review is required.'
-    labels = {'SUM': 'opening', 'NARR-design': 'climate risks and delivery',
+    labels = {'SUM': 'opening', 'EXEC-strengths': 'executive strengths',
+              'EXEC-gaps': 'executive potential gaps',
+              'NARR-design': 'climate risks and delivery',
               'NARR-dividends': 'peace and social dividends', 'NARR-inclusion': 'fair benefits'}
     minor, consequential, marked = [], [], []
     blocked = narrative_only_block(review) or set()

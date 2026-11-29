@@ -59,6 +59,16 @@ _OPERATIONAL_TERMS = (
     "drought",
     "displacement",
     "cerc",
+    "pastoral",
+    "poverty",
+    "irrigation",
+    "subnational",
+    "livelihood",
+    "governance",
+    "security",
+    "institution",
+    "province",
+    "federal",
 )
 
 
@@ -672,14 +682,32 @@ def _bounded_blocks(
     if sum(len(item.text) for item in blocks) <= maximum_chars:
         return tuple(blocks), False
 
+    # Reserve ~15% of the character budget for early document blocks (Part I
+    # Strategic / Country Context) so macro, conflict, climate-history, and
+    # institutional baseline paragraphs are not evicted on large PADs.
+    context_reserve = int(maximum_chars * 0.15)
     selected: list[SourceBlock] = []
+    selected_ids: set[str] = set()
     remaining = maximum_chars
+    context_used = 0
+    for block in blocks:
+        length = len(block.text)
+        if context_used + length <= context_reserve and length <= remaining:
+            selected.append(block)
+            selected_ids.add(block.block_id)
+            remaining -= length
+            context_used += length
+        elif context_used > 0:
+            break
+
     for block in sorted(blocks, key=_priority):
+        if block.block_id in selected_ids:
+            continue
         length = len(block.text)
         if length <= remaining:
             selected.append(block)
+            selected_ids.add(block.block_id)
             remaining -= length
-    selected_ids = {item.block_id for item in selected}
     ordered = tuple(item for item in blocks if item.block_id in selected_ids)
     return ordered, True
 

@@ -840,16 +840,30 @@ class Report:
                        intro=""):
         """Compact rating write-up for the body (no scale graphic - that lives in the page-1 scorecard).
 
-        An empty value omits the rating pill, leaving the label and the judgment. ``intro`` is a short
-        framing note set directly under the sub-heading (e.g. that responsiveness is not required)."""
-        p = self.doc.add_paragraph(style="Heading 2")
-        pfmt(p, before=4 if first else 12, after=4, keep_next=True)
-        if not first:
-            p_border(p, "top", 4, GREY_LIGHT, space=10)
-        add_run(p, label.upper(), 8.5, True, color=GREY_TXT, spacing=0.8)
-        if value:
-            add_run(p, "   ")
-            add_run(p, f" {value} ", 9.5, True, color="FFFFFF", shade=NAVY)
+        Promotes the plain-English guiding question to the bold navy heading when supplied, with
+        the taxonomy label as a muted eyebrow above it. ``intro`` is a short framing note set
+        directly under the sub-heading (e.g. that responsiveness is not required)."""
+        if question:
+            eb = self.doc.add_paragraph()
+            pfmt(eb, before=4 if first else 12, after=1, keep_next=True)
+            if not first:
+                p_border(eb, "top", 4, GREY_LIGHT, space=10)
+            add_run(eb, label.upper(), 7.5, True, color=GREY_TXT, spacing=0.8)
+            if value:
+                add_run(eb, "   ")
+                add_run(eb, f" {value} ", 9, True, color="FFFFFF", shade=NAVY)
+            p = self.doc.add_paragraph(style="Heading 2")
+            pfmt(p, before=0, after=4, keep_next=True)
+            add_run(p, question, 10.5, True, color=NAVY)
+        else:
+            p = self.doc.add_paragraph(style="Heading 2")
+            pfmt(p, before=4 if first else 12, after=4, keep_next=True)
+            if not first:
+                p_border(p, "top", 4, GREY_LIGHT, space=10)
+            add_run(p, label.upper(), 8.5, True, color=GREY_TXT, spacing=0.8)
+            if value:
+                add_run(p, "   ")
+                add_run(p, f" {value} ", 9.5, True, color="FFFFFF", shade=NAVY)
         if intro:
             q = self.doc.add_paragraph(); pfmt(q, after=4, keep_next=True)
             add_run(q, intro, 9, italic=True, color=GREY_TXT)
@@ -860,13 +874,9 @@ class Report:
             self.body(w_, after=4)
         for nt in notes:
             self.body(nt, after=4, size=8.5, color=GREY_TXT, italic=True)
-        if question or scale:
+        if scale:
             q = self.doc.add_paragraph(); pfmt(q, after=6)
-            if question:
-                add_run(q, "Question assessed: ", 7.5, True, color=GREY_TXT)
-                add_run(q, question + "  ", 7.5, color=GREY_TXT)
-            if scale:
-                add_run(q, scale, 7.5, italic=True, color=GREY_TXT)
+            add_run(q, scale, 7.5, italic=True, color=GREY_TXT)
 
     def rating_block(self, label, value, n, idx, lo, hi, meaning=(), why=(), notes=(), question="", scale=""):
         t = self.doc.add_table(rows=1, cols=2)
@@ -1077,9 +1087,22 @@ class Report:
             self.spacer(4)
 
     def closing(self, text):
-        p = self.doc.add_paragraph(); pfmt(p, before=10)
+        contact = "For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group."
+        p = self.doc.add_paragraph(); pfmt(p, before=10, after=3)
         p_border(p, "top", 4, GREY_LIGHT, space=6)
         add_run(p, text, 8, italic=True, color=GREY_TXT)
+        if contact not in (text or ""):
+            pc = self.doc.add_paragraph(); pfmt(pc, before=0, after=0)
+            add_run(pc, contact, 8, color=GREY_TXT)
+
+    def bullet(self, text, after=3):
+        p = self.doc.add_paragraph()
+        pfmt(p, before=0, after=after)
+        p.paragraph_format.left_indent = Inches(0.22)
+        p.paragraph_format.first_line_indent = Inches(-0.14)
+        add_run(p, "•  ", BODY_SIZE, True, color=BLUE)
+        self._runs_with_verify(p, text, size=BODY_SIZE)
+        return p
 
     def save(self, path):
         self.doc.save(path)
