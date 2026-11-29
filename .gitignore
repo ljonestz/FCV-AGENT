@@ -27,7 +27,8 @@ desktop.ini
 docs/superpowers/
 app_feedback/
 .superpowers/
-.claude/
+.claude/*
+!.claude/skills/
 
 # Internal session documents
 docs/*SESSION_HANDOFF*
