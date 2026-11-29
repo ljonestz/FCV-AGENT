@@ -163,7 +163,7 @@ def test_every_stage_uses_structured_json_and_evidence_entitlements():
         in prompts["judgment_review"]
     )
     assert (
-        "administrative names and generic background"
+        "administrative names and generic boilerplate"
         in prompts["fact_extraction"]
     )
     assert (
@@ -589,7 +589,7 @@ def test_final_reader_prompt_default_opens_with_analytical_judgment(monkeypatch)
     prompt = build_verified_stage_prompt('reader_compiler', {}).lower()
     # 2026-11-27: the snapshot rules replace the tension/judgment opener and the 160-230 target.
     for expected in ('snapshot and opening rules', 'write summary paragraph sum-001 as the snapshot',
-                     'about 180 summary words', 'accepted_recommendation_ids',
+                     'about 290-355 words overall', 'accepted_recommendation_ids',
                      'connected paragraphs', 'planned/completed', 'reader register and wording'):
         assert expected in prompt
 

@@ -224,7 +224,7 @@ def test_climate_readout_structure():
     assert positions == sorted(positions)
     assert html.count('class="fr-ms fr-c') == 0 and 'fr-sc-summary' not in html
     assert "Not required for every project." in html
-    assert html.count("Response ") == 3
+    assert html.count("Response ") == 4
     assert html.index('id="fr-priority-1"') < html.index('id="fr-priority-2"')
     assert "Draft one." in html
     assert "Operational readiness (Early):" in html and "Climate relevance (High):" in html
@@ -763,7 +763,8 @@ def test_climate_drafts_follow_what_the_team_could_do():
 
 
 def test_research_briefing_lists_sources_from_paid_session():
-    session = json.loads((ROOT / "output" / "20261106_readout-paid-runs" / "20261107_normal-afghanistan-hcj-pad-session.json").read_text(encoding="utf-8"))
+    session_path = ROOT / "output" / "20261106_readout-paid-runs" / "20261107_normal-afghanistan-hcj-pad-session.json"
+    session = json.loads(session_path.read_text(encoding="utf-8")) if session_path.exists() else {}
 
     def find(o):
         if isinstance(o, dict):

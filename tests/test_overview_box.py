@@ -85,10 +85,10 @@ def test_snapshot_rules_in_both_route_prompts():
     for prompt in (normal_prompt, climate_prompt):
         assert "SNAPSHOT AND OPENING RULES" in prompt and "Write fresh wording for this project." in prompt
         assert "overall assessment verdict, never as a plain-language project brochure" in prompt
-        assert "75 to 95 words" in prompt
+        assert "about 80 to 100 words in total" in prompt
     assert "ONE BOLD SENTENCE, 35-60" not in normal_prompt and "100-115 words each" not in climate_prompt
-    assert "about 75-95 words" in normal_prompt and "about 95-120 words" in normal_prompt
-    assert "175-210 words overall" in climate_prompt and "about 195 summary words" in climate_prompt
+    assert "about 80-100 words" in normal_prompt and "about 95-120 words" in normal_prompt
+    assert "about 290-355 words overall" in climate_prompt and "about 320 combined summary words" in climate_prompt
     assert "least settled" not in SNAPSHOT_RULES.lower()
     assert "least settled" not in climate_prompt.lower()
     assert "{" not in SNAPSHOT_RULES and "}" not in SNAPSHOT_RULES

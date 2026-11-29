@@ -282,3 +282,15 @@ def test_normal_word_scorecard_and_responsiveness_intro():
                       "responsiveness_summary": "It engages two drivers. More detail."})
     assert "Snapshot: Design fits the context." in body
     assert "Responsiveness is not required of every project." in body
+
+
+def test_checklist_column_auto_handles_draft_pad_and_td_labels():
+    assert rs.checklist_column("", {}, doc_type="PAD")[0] == "key"
+    assert rs.checklist_column("", {}, doc_type="Draft PAD")[0] == "key"
+    assert rs.checklist_column("", {}, doc_type="TD")[0] == "td"
+    assert rs.checklist_column("", {}, doc_type="Technical Design")[0] == "td"
+    assert rs.checklist_column("", {}, doc_type="PCN")[0] == "td"
+    assert rs.checklist_column("", {}, doc_type="PID")[0] == "td"
+    assert rs.checklist_column("", {}, doc_type="AF")[0] == "impl"
+    assert rs.checklist_column("", {}, doc_type="Additional Financing")[0] == "impl"
+    assert rs.checklist_column("", {}, doc_type="Restructuring Paper")[0] == "impl"

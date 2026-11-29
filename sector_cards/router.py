@@ -180,15 +180,22 @@ def route(facts: ProjectFacts, cards: CardSet) -> RoutingResult:
             res.rejected.append(decision)
 
     candidates.sort(key=lambda d: (-d["score"], d["card_id"]))
-    chosen, per_feature = [], {}
-    for d in candidates:  # first pass: variety across triggering features
-        key = d.get("feature", d["route"])
-        if len(chosen) < MAX_ELIGIBLE and per_feature.get(key, 0) < MAX_PER_FEATURE:
-            chosen.append(d)
-            per_feature[key] = per_feature.get(key, 0) + 1
-    for d in candidates:  # second pass: fill remaining slots by score
-        if len(chosen) < MAX_ELIGIBLE and d not in chosen:
-            chosen.append(d)
+    chosen: list[dict] = []
+    # Fired-sector cards outrank cross-sector feature cards, so fill sector-route cards
+    # (diversity pass then remaining sector cards) before admitting feature-route cards.
+    for tier in (
+        [d for d in candidates if d["route"] == "sector"],
+        [d for d in candidates if d["route"] != "sector"],
+    ):
+        per_feature: dict[str, int] = {}
+        for d in tier:  # first pass: variety across triggering features within the tier
+            key = d.get("feature", d["route"])
+            if len(chosen) < MAX_ELIGIBLE and per_feature.get(key, 0) < MAX_PER_FEATURE:
+                chosen.append(d)
+                per_feature[key] = per_feature.get(key, 0) + 1
+        for d in tier:  # second pass: fill remaining slots in the tier by score
+            if len(chosen) < MAX_ELIGIBLE and d not in chosen:
+                chosen.append(d)
     res.eligible = chosen
     for d in [c for c in candidates if c not in chosen]:
         res.rejected.append({"card_id": d["card_id"], "reason": f"over the {MAX_ELIGIBLE}-card budget (score {d['score']:.2f})"})

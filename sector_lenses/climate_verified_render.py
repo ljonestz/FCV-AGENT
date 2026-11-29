@@ -1936,13 +1936,14 @@ def write_reader_docx(
             report.body(paragraph)
     else:
         working_items = [
-            first_sentence(_text(item.get("description")))
+            _text(item.get("description"))
             for item in _records(model.get("existing_responses"))
             if _text(item.get("description"))
-        ][:3]
+        ][:4]
         if working_items:
             report.h2_caps("Strengths")
-            report.body(" ".join(working_items))
+            for paragraph in working_items:
+                report.body(paragraph)
     exec_gaps = [
         _text(p) for p in (model.get("executive_gaps") or []) if _text(p)
     ]
@@ -1951,14 +1952,15 @@ def write_reader_docx(
         for paragraph in exec_gaps:
             report.body(paragraph)
     else:
-        gap_headlines = [
-            first_sentence(_text(item.get("text")))
+        gap_items = [
+            _text(item.get("text"))
             for item in _records(model.get("summary_gaps"))
             if _text(item.get("text"))
-        ][:4]
-        if gap_headlines:
+        ][:5]
+        if gap_items:
             report.h2_caps("Potential gaps")
-            report.body(" ".join(gap_headlines))
+            for paragraph in gap_items:
+                report.body(paragraph)
     if model.get("reader_contract") != "final-reader-v1":
         legacy_readout = [
             paragraph.strip()
