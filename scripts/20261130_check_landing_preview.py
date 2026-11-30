@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output" / "20261130_landing-page-preview"
-url = (OUT / "20261130_fcv-landing-page-preview.html").as_uri()
+url = (OUT / "20261130_fcv-landing-page-preview-v2.html").as_uri()
 with sync_playwright() as p:
     print("Driver ready", flush=True)
     browser = p.chromium.launch(channel="msedge", headless=False, timeout=180000)
@@ -19,8 +19,8 @@ with sync_playwright() as p:
     assert page.locator("#start-btn").is_disabled()
     assert page.locator(".zone-lbl").all_text_contents() == ["Primary project document", "Supporting project package", "Wider country and FCV context"]
     page.get_by_role("button", name="How this tool works").click()
-    assert page.locator("dialog").is_visible()
-    page.get_by_role("button", name="Close", exact=True).click()
+    assert page.locator("#onboarding-modal").is_visible()
+    page.locator("#onboarding-cta-btn").click()
     page.locator("#climate-lens").click()
     assert page.locator("#climate-lens").get_attribute("aria-pressed") == "true"
     page.locator("#climate-lens").click()
@@ -44,10 +44,10 @@ with sync_playwright() as p:
         page.evaluate("window.scrollTo(0,0)")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"Overflow at {width}"
         measurements.append({"width":width,"scroll_width":page.evaluate("document.documentElement.scrollWidth")})
-        page.screenshot(path=str(OUT / f"preview-{width}.png"), full_page=True)
+        page.screenshot(path=str(OUT / f"preview-{width}-v2.png"), full_page=True)
     assert not errors, errors
     assert not any(u.startswith(("https:","http:")) for u in requests), requests
     result = {"verdict":"PASS", "viewports":measurements, "javascript_errors":errors,"remote_requests":0,"checks":["single title","upload order","disabled assessment","guide dialog","lens toggle","keyboard workflow","optional settings","context disclosure","local file selection"]}
-    (OUT / "browser-checks.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
+    (OUT / "browser-checks-v2.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps(result),flush=True)
     browser.close()
