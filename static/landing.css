@@ -47,3 +47,6 @@ body,h1,h2,h3,.btn,.lens-option{font-family:'Open Sans',sans-serif}
   #upload-panel .info-tip .tip-pop{position:fixed;left:20px;right:20px;bottom:80px;width:auto;transform:none}
   #upload-panel .info-tip:hover .tip-pop,#upload-panel .info-tip:focus .tip-pop{transform:none}
 }
+
+/* The revised header scrolls normally; keep its utility bar flush when sticky. */
+.session-bar{top:0}
