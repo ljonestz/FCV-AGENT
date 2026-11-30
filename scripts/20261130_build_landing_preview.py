@@ -6,13 +6,18 @@ from pathlib import Path
 import re
 import base64
 import os
+import subprocess
 
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output" / "20261130_landing-page-preview"
 OUT.mkdir(parents=True, exist_ok=True)
-source_text = (ROOT / "index.html").read_text(encoding="utf-8")
+# Preserve this historical preview after the live landing page is integrated.
+source_text = subprocess.run(
+    ["git", "show", "99c4321:index.html"], cwd=ROOT, check=True,
+    capture_output=True, encoding="utf-8",
+).stdout
 source = BeautifulSoup(source_text, "html.parser")
 
 

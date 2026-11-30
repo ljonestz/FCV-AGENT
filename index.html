@@ -2089,6 +2089,7 @@
 @media(min-width:1024px){.fr-readout,.fr-readout .fr-p,.fr-readout .fr-md,.fr-readout .fr-info,.fr-readout .fr-actions{font-size:15px;line-height:1.6}}
 @media print{.fr-readout *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fr-readout .fr-pc-hdr,.fr-readout .fr-zone,.fr-readout .fr-check,.fr-readout .fr-rating-row{break-inside:avoid}.fr-readout details.fr-pc::details-content,.fr-readout details.fr-disc::details-content{content-visibility:visible;display:block}.fr-readout details.fr-pc:not([open]) > :not(summary),.fr-readout details.fr-disc:not([open]) > :not(summary){display:block}.fr-readout .fr-toc,.fr-readout .fr-cards-tools,.fr-readout .fr-copy,.fr-readout .fr-expand{display:none!important}}
 </style>
+  <link rel="stylesheet" href="/static/landing.css">
 </head>
 <body>
 
@@ -2096,22 +2097,20 @@
 
 <!-- ══ TOP BAR ══ -->
 <div class="top-bar" role="banner">
-  <div class="top-bar-left">
-    <!-- WBG Globe SVG (simplified) -->
-    <svg class="wbg-globe" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="World Bank Group">
-      <circle cx="16" cy="16" r="14" stroke="#009FDA" stroke-width="1.5" fill="none"/>
-      <ellipse cx="16" cy="16" rx="6" ry="14" stroke="#009FDA" stroke-width="1.5" fill="none"/>
-      <line x1="2" y1="16" x2="30" y2="16" stroke="#009FDA" stroke-width="1.5"/>
-      <line x1="4" y1="10" x2="28" y2="10" stroke="#009FDA" stroke-width="1"/>
-      <line x1="4" y1="22" x2="28" y2="22" stroke="#009FDA" stroke-width="1"/>
-    </svg>
-    <span class="top-bar-wordmark">FCV Project Screener</span>
-    <span class="top-bar-divider"></span>
-    <span class="top-bar-unit">A product of the WBG FCV Group's RED team</span>
-  </div>
-  <span class="top-bar-badge">Pilot</span>
+<div class="top-bar-left">
+<!-- WBG Globe SVG (simplified) -->
+<svg aria-label="World Bank Group" class="wbg-globe" fill="none" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+<circle cx="16" cy="16" fill="none" r="14" stroke="#009FDA" stroke-width="1.5"></circle>
+<ellipse cx="16" cy="16" fill="none" rx="6" ry="14" stroke="#009FDA" stroke-width="1.5"></ellipse>
+<line stroke="#009FDA" stroke-width="1.5" x1="2" x2="30" y1="16" y2="16"></line>
+<line stroke="#009FDA" stroke-width="1" x1="4" x2="28" y1="10" y2="10"></line>
+<line stroke="#009FDA" stroke-width="1" x1="4" x2="28" y1="22" y2="22"></line>
+</svg>
+<div class="brand-copy"><h1>FCV <strong>Project Screener</strong></h1>
+<p>A product of the WBG FCV Group's Research, Evidence, and Diagnostics (RED) team</p></div>
 </div>
-
+<span class="top-bar-badge">Pilot</span>
+</div>
 
 <!-- Prompt viewer/editor modal -->
 <div id="prompt-modal" class="prompt-modal-bg" style="display:none" role="dialog" aria-modal="true" aria-label="View and edit analysis prompts">
@@ -2238,30 +2237,28 @@
 </div>
 
 <!-- ══ LANDING HERO ══ -->
-<div id="landing-hero" class="hero">
-  <div class="hero-inner">
-    <div class="hero-top-row">
-      <div>
-        <h1>FCV <strong>Project Screener</strong></h1>
-        <p style="font-size:11.5px;color:rgba(186,230,253,.88);margin:0 0 6px;letter-spacing:.01em">A product of the WBG FCV Group's Research, Evidence, and Diagnostics (RED) team</p>
-        <p class="hero-sub">Screen WBG appraisal and design-stage documents for FCV dynamics, grounded in core WBG FCV guidance materials and manuals, to generate tailored recommendations for FCV sensitivity and responsiveness.</p>
-      </div>
-      <button type="button" class="hero-hiw-btn" onclick="openOnboarding()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+<div class="hero" id="landing-hero">
+<div class="hero-inner">
+<div class="hero-top-row">
+<div>
+<p class="hero-sub">The FCV Project Screener reviews World Bank project preparation documents for fragility, conflict, and violence (FCV) dynamics. It draws on core WBG guidance to offer tailored recommendations to strengthen FCV sensitivity and responsiveness.</p>
+</div>
+<button class="hero-hiw-btn" onclick="openOnboarding()" type="button">
+<svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="13"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
         How this tool works
       </button>
-    </div>
-    <div class="hero-trust-strip">
-      <span class="hero-trust-item">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#47C4EB" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-        <span><strong>Pre-loaded:</strong> WBG FCV Strategy 2026-2030, OST Manual, FCV Playbook &amp; Good Practice Notes</span>
-      </span>
-      <span class="hero-trust-item">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>LLM-assisted advisory — supplementary input only, not a replacement for expert analysis</span>
-      </span>
-    </div>
-  </div>
+</div>
+<div class="hero-trust-strip">
+<span class="hero-trust-item">
+<svg aria-hidden="true" fill="none" height="13" stroke="#47C4EB" stroke-width="2.5" viewBox="0 0 24 24" width="13"><polyline points="20 6 9 17 4 12"></polyline></svg>
+<span><strong>Pre-loaded:</strong> WBG FCV Strategy 2026–2030, OST Manual, FCV Playbook &amp; Good Practice Notes</span>
+</span>
+<span class="hero-trust-item">
+<svg aria-hidden="true" fill="none" height="13" stroke="#FCD34D" stroke-width="2" viewBox="0 0 24 24" width="13"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
+<span>LLM-assisted and advisory only: a first pass to supplement, not replace, expert FCV review.</span>
+</span>
+</div>
+</div>
 </div>
 
 <!-- ══ STEPPER ══ -->
@@ -2339,9 +2336,10 @@
   <div id="upload-panel" class="card ani" style="overflow:visible">
 
     <div class="card-scope-bar">
-      <div class="card-scope-text"><strong>Supported documents:</strong> PCN &middot; PID &middot; PAD &middot; AF &middot; Restructuring &middot; DPF/DPO &middot; PforR &middot; MPA &middot; Regional</div>
-      <span class="card-soon-pill">MTR &amp; ISR coming soon</span>
-    </div>
+<div class="card-scope-text"><h2>Supported documents</h2>
+<p>Concept, design, and readiness documents under legacy and new operating models, across World Bank financing instruments (IPF, DPF, PforR), including Multiphase Programmatic Approach (MPA) and regional operations. Also supports Additional Financing and Restructuring.</p></div>
+<span class="card-soon-pill">Coming soon: Review of Implementation and Completion documents</span>
+</div>
 
     <form id="upload-form" onsubmit="return false">
     <div class="upload-zones">
@@ -2350,38 +2348,14 @@
       <div class="zone-wrap zone-p">
         <div class="zone-inner">
           <div class="zone-head">
-            <div class="zone-lbl">Project Document
-              <button type="button" class="info-tip" aria-label="Project document details">?
-                <span class="tip-pop">Upload one primary appraisal or design-stage document (PCN, PID, PAD, AF, Restructuring Paper, DPF/DPO, PforR, MPA, or regional operation). Anchors all three stages of the analysis.</span>
-              </button>
-            </div>
+            <div class="zone-lbl">Primary project document</div>
             <span class="zone-status-badge required">Required</span>
           </div>
-          <p class="zone-hint" id="zone-hint-primary">Main appraisal or design document (max 1). Anchors the assessment.</p>
+          <p class="zone-hint" id="zone-hint-primary">Upload one main document (PCN, PID, Project/Program Appraisal Document, Project/Program Paper, Program Document, or Restructuring Paper). New model: Technical Design, Implementation Readiness, or One Review.</p>
           <div class="drop-zone" id="dp">
             <p>Drag &amp; drop, or</p>
-            <button type="button" class="browse-btn" onclick="document.getElementById('ip').click()">Browse file</button>
-            <input type="file" id="ip" name="project_doc" accept=".pdf,.txt,.docx,.pptx,.md">
-          </div>
-        </div>
-      </div>
-
-      <!-- Zone 2: Country Context — Encouraged -->
-      <div class="zone-wrap zone-c">
-        <div class="zone-inner">
-          <div class="zone-head">
-            <div class="zone-lbl">Country Context
-              <button type="button" class="info-tip" aria-label="Country context details">?
-                <span class="tip-pop">Upload the latest CPF, RRA, SCD, or other country risk documents (max 3 total). Live web search supplements where nothing is uploaded.</span>
-              </button>
-            </div>
-            <span class="zone-status-badge encouraged">Encouraged</span>
-          </div>
-          <p class="zone-hint" id="zone-hint-context"><strong>Upload the latest CPF</strong>, RRA or SCD (max 3). Web search supplements if omitted.</p>
-          <div class="drop-zone" id="dc">
-            <p>Drag &amp; drop, or</p>
-            <button type="button" class="browse-btn subtle" onclick="document.getElementById('ic').click()">Browse files</button>
-            <input type="file" id="ic" name="context_doc" multiple accept=".pdf,.txt,.docx,.pptx,.md">
+            <button type="button" class="browse-btn" aria-label="Browse primary project document" onclick="document.getElementById('ip').click()">Browse file</button>
+            <input type="file" id="ip" name="project_doc" aria-label="Primary project document" aria-describedby="zone-hint-primary" accept=".pdf,.txt,.docx,.pptx,.md">
           </div>
         </div>
       </div>
@@ -2390,20 +2364,32 @@
       <div class="zone-wrap">
         <div class="zone-inner">
           <div class="zone-head">
-            <div class="zone-lbl">Supporting Package
-              <button type="button" class="info-tip" aria-label="Supporting package details">?
-                <span class="tip-pop">Add up to 10 supporting documents (ESRS, ESCP, SEP, PPSD, SORT, DLI Matrix, Policy Matrix, technical assessments). Read for key signals, not fully assessed.</span>
-              </button>
-            </div>
+            <div class="zone-lbl">Supporting project package</div>
             <span class="zone-status-badge optional">Optional</span>
           </div>
-          <p class="zone-hint" id="zone-hint-package">ESCP, SORT, policy/DLI matrix, technical notes (up to 10).</p>
+          <p class="zone-hint" id="zone-hint-package">Add related documents to ground the assessment. IPF: ESRS, ESCP, SEP, PPSD. PforR: ESSA, Fiduciary Systems Assessment, Technical Assessment. Also: DLI/policy matrices or technical annexes. Up to 10, read for key signals.</p>
           <div class="drop-zone" id="dpack">
             <p>Drag &amp; drop, or</p>
-            <button type="button" class="browse-btn subtle" onclick="document.getElementById('ipack').click()">Browse files</button>
-            <input type="file" id="ipack" name="package_doc" multiple accept=".pdf,.txt,.docx,.pptx,.md">
+            <button type="button" class="browse-btn subtle" aria-label="Browse supporting project package" onclick="document.getElementById('ipack').click()">Browse files</button>
+            <input type="file" id="ipack" name="package_doc" aria-label="Supporting project package" aria-describedby="zone-hint-package" multiple accept=".pdf,.txt,.docx,.pptx,.md">
           </div>
           <p class="zone-hint" id="zone-hint-package-empty" style="display:none"></p>
+        </div>
+      </div>
+
+      <!-- Zone 2: Country Context — Encouraged -->
+      <div class="zone-wrap zone-c">
+        <div class="zone-inner">
+          <div class="zone-head">
+            <div class="zone-lbl">Wider country and FCV context</div>
+            <span class="zone-status-badge encouraged">Encouraged</span>
+          </div>
+          <p class="zone-hint" id="zone-hint-context">Where available, add the latest CPF/CEN, RRA, country diagnostic (including SCD), CCDR, RPBA, or other relevant background (up to 3). Web research supplements uploaded context in all cases.</p>
+          <div class="drop-zone" id="dc">
+            <p>Drag &amp; drop, or</p>
+            <button type="button" class="browse-btn subtle" aria-label="Browse wider country and fcv context" onclick="document.getElementById('ic').click()">Browse files</button>
+            <input type="file" id="ic" name="context_doc" aria-label="Wider country and FCV context" aria-describedby="zone-hint-context" multiple accept=".pdf,.txt,.docx,.pptx,.md">
+          </div>
         </div>
       </div>
 
@@ -2417,15 +2403,11 @@
     </div>
 
     <section id="lens-selector" class="lens-selector" style="display:none" aria-label="Sector lenses">
-      <div class="lens-selector-head">
-        <div class="lens-selector-title">Sector lens <span style="font-weight:400;color:#64748b">(optional)</span>
-          <button type="button" class="info-tip" aria-label="Sector lens details">?
-            <span class="tip-pop">Select up to two specialist lenses before analysis. Some lenses may be suggested from the uploaded document; Climate is not selected automatically.</span>
-          </button>
-        </div>
-        <span id="lens-count" class="lens-selector-help">0 of 2</span>
-      </div>
-      <div id="lens-options" class="lens-options"></div>
+      <div class="lens-intro"><h2>Sector and thematic lenses <span>(optional)</span></h2>
+        <p>Add a dedicated analysis of a selected sector or theme.</p></div>
+      <div class="landing-lens-row"><div id="lens-options" class="lens-options"></div>
+        <span class="card-soon-pill">More lenses coming soon</span>
+        <span id="lens-count" class="lens-selector-help">0 of 2</span></div>
       <div id="lens-warning" class="lens-warning" style="display:none"></div>
     </section>
 
@@ -2438,7 +2420,7 @@
         </div>
         <div class="opt-summary-chips">
           <span class="opt-sum-chip" id="opt-chip-stage">Stage: Auto-detect</span>
-          <span class="opt-sum-chip" id="opt-chip-instrument">Instrument: Auto</span>
+          <span class="opt-sum-chip" id="opt-chip-instrument">Instrument: Auto-detect</span>
           <span class="opt-sum-chip" id="opt-chip-context">Context: None</span>
           <svg class="opt-drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
@@ -2478,7 +2460,7 @@
                 </button>
               </label>
               <select id="instrument-choice" class="review-stage-select" onchange="selectInstrumentChoice(this.value, true)">
-                <option value="" selected>Not stated: use what the document says</option>
+                <option value="" selected>Auto-detect from the document</option>
                 <option value="IPF">Investment Project Financing (IPF)</option>
                 <option value="PforR">Program-for-Results (PforR)</option>
                 <option value="DPF">Development Policy Financing (DPF)</option>
@@ -2516,7 +2498,7 @@
           <button type="button" class="mode-seg-opt selected" id="mode-express" role="radio" aria-checked="true" onclick="selectMode('express')">Express</button>
           <button type="button" class="mode-seg-opt" id="mode-stepbystep" role="radio" aria-checked="false" onclick="selectMode('stepbystep')">Step-by-Step</button>
         </div>
-        <span class="mode-eta" id="mode-eta">~10&ndash;12 min &middot; Runs all stages automatically</span>
+        <span class="mode-eta" id="mode-eta">~10&ndash;12 min &middot; Runs all analysis steps automatically</span>
         <button type="button" class="info-tip" aria-label="Workflow mode details">?
           <span class="tip-pop"><strong>Express (default):</strong> Runs all 3 stages automatically and delivers your full Recommendations Note in one go.<br><br><strong>Step-by-Step:</strong> Pauses after each stage so you can review findings, add local knowledge, and refine before proceeding.</span>
         </button>
@@ -2543,8 +2525,9 @@
 </main>
 
 <footer class="page-footer">
-  WBG FCV Group &middot; A product of the Research, Evidence, and Diagnostics (RED) team &middot; Internal Use Only &middot; LLM-Assisted Review Pilot<br>
-  <span style="opacity:.85">For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</span>
+<p><strong>WBG FCV Group</strong> · For WBG staff use · LLM-Assisted Review Pilot</p>
+<p>For inquiries, contact <strong>Lindsey Jones</strong>, Senior Climate Change Specialist, WBG FCV Group.<br/>
+<a href="mailto:ljones12@worldbankgroup.org">ljones12@worldbankgroup.org</a></p>
 </footer>
 
 <script src="/static/fcv_storage.js"></script>
@@ -2969,7 +2952,7 @@
     if(exp){exp.classList.toggle('selected',mode==='express');exp.setAttribute('aria-checked',String(mode==='express'));}
     if(sbs){sbs.classList.toggle('selected',mode==='stepbystep');sbs.setAttribute('aria-checked',String(mode==='stepbystep'));}
     const eta=document.getElementById('mode-eta');
-    if(eta) eta.textContent=(mode==='stepbystep')?'~10\u201315 min \u00b7 Pause & refine after each stage':'~10\u201312 min \u00b7 Runs all stages automatically';
+    if(eta) eta.textContent=(mode==='stepbystep')?'~10\u201315 min \u00b7 Review and adjust each analysis step before continuing':'~10\u201312 min \u00b7 Runs all analysis steps automatically';
     const startBtn=document.getElementById('start-btn');
     if(startBtn&&reviewMode!=='implementation'){
       startBtn.innerHTML=(mode==='stepbystep'?'Begin Step-by-Step Review':'Begin Express Analysis')+
@@ -2998,7 +2981,7 @@
     const iChip=document.getElementById('opt-chip-instrument');
     if(iChip){
       const hasInst=!!instrumentChoice;
-      iChip.textContent=hasInst?('Instrument: '+instrumentChoice+(instrumentChoiceTouched?'':' (assumed)')):'Instrument: Auto';
+      iChip.textContent=hasInst?('Instrument: '+instrumentChoice+(instrumentChoiceTouched?'':' (assumed)')):'Instrument: Auto-detect';
       iChip.classList.toggle('is-set',hasInst);
     }
     const cChip=document.getElementById('opt-chip-context');
@@ -3029,12 +3012,12 @@
     if(ph1){
       ph1.textContent=mode==='implementation'
         ? 'Upload the MTR or ISR document to be reviewed. The tool will detect whether this is an MTR or ISR and apply the appropriate review framework. Documents over 150k characters will be automatically condensed.'
-        : 'Upload your primary appraisal or design-stage document (PCN, PID, PAD, AF, Restructuring Paper, DPF/DPO, PforR, MPA, or regional operation). For a stronger assessment, also upload supporting documents such as the RRA, Country Partnership Framework (CPF), technical studies, PPSD, policy matrix, DLI matrix, or stakeholder analysis as contextual documents below. The tool works best with 1\u20133 documents. Documents over 150k characters will be automatically condensed.';
+        : 'Upload one main document (PCN, PID, Project/Program Appraisal Document, Project/Program Paper, Program Document, or Restructuring Paper). New model: Technical Design, Implementation Readiness, or One Review.';
     }
     if(ph2){
       ph2.textContent=mode==='implementation'
         ? 'Upload 1\u20132 documents providing implementation context (e.g., previous ISR, stakeholder feedback, progress reports, or country risk updates). The more context provided, the more grounded the course-correction recommendations.'
-        : 'Upload 1\u20132 documents with FCV context for the country or region (e.g., RRA, country risk assessment, conflict analysis). If none uploaded, the tool will search trusted online sources to supplement. The more context provided, the more specific the assessment.';
+        : 'Where available, add the latest CPF/CEN, RRA, country diagnostic (including SCD), CCDR, RPBA, or other relevant background (up to 3). Web research supplements uploaded context in all cases.';
     }
     if(startBtn){
       startBtn.innerHTML=(mode==='implementation'
@@ -3755,7 +3738,7 @@
       const hint = document.getElementById('zone-hint-package');
       if (hint && pkF.length < MAX_PACK) {
         hint.style.color = '';
-        hint.textContent = 'Add up to 10 supporting package documents (policy matrix, DLI matrix, SORT, ESCP, SEP, technical assessments). These are read for key signals, not fully assessed.';
+        hint.textContent = 'Add related documents to ground the assessment. IPF: ESRS, ESCP, SEP, PPSD. PforR: ESSA, Fiduciary Systems Assessment, Technical Assessment. Also: DLI/policy matrices or technical annexes. Up to 10, read for key signals.';
       }
     } else {
       cF = cF.filter(f => f.name !== name);
