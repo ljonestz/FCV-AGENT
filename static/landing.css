@@ -1,0 +1,52 @@
+/* Approved compact landing-page presentation. Open Sans matches the existing site. */
+
+body,h1,h2,h3,.btn,.lens-option{font-family:'Open Sans',sans-serif}
+.top-bar{height:auto;min-height:78px;padding:12px 32px;position:relative}
+.top-bar-left{min-width:0;gap:16px}.wbg-globe{width:40px;height:40px}
+.brand-copy h1{font-size:28px;font-weight:400;color:white;line-height:1.18;letter-spacing:-.02em}
+.brand-copy h1 strong{color:#47C4EB;font-weight:600}
+.brand-copy p{font-size:12px;color:#d4e8f5;margin-top:5px;line-height:1.5}
+.top-bar-badge{flex-shrink:0;margin-left:15px}
+.hero{padding:20px 32px 17px}.hero-inner{max-width:1100px}
+.hero-top-row{align-items:center;gap:26px}.hero-sub{font-size:15px;line-height:1.65;max-width:780px;color:#edf6fd;margin:0}
+.hero-trust-strip{margin-top:12px;padding-top:10px}.hero-trust-item{font-size:12px;color:#e2edf8}
+.main:has(>#upload-panel:not([style*="display: none"])){max-width:1150px;padding-bottom:24px}
+.card-scope-bar{display:block;padding:15px 24px;background:#f7fafc}
+.card-scope-text{font-size:13px;color:#475569;line-height:1.6;max-width:100%}
+.card-scope-text h2{font-size:14px;color:#002244;margin-bottom:5px}
+.card-scope-bar>.card-soon-pill{margin-top:8px}
+.card-soon-pill{display:inline-flex;font-size:11.5px;line-height:1.5;white-space:normal;color:#854d0e;background:#fff7d6;border:1px solid #eaca72;padding:4px 10px;border-radius:6px}
+.upload-zones{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px 24px}
+.zone-inner{padding:14px;gap:9px}.zone-head{align-items:flex-start;flex-direction:column;gap:8px}
+.zone-lbl{font-size:14px;line-height:1.4}.zone-hint{font-size:12px;line-height:1.6;color:#475569}
+.zone-status-badge{font-size:10.5px}.drop-zone{padding:18px 12px;margin-top:0}
+.drop-zone p{color:#64748b}.browse-btn{font-size:12px}.zone-inner input[type=file]{display:none}
+.zone-p .browse-btn{background:#0072aa;border-color:#0072aa}
+.lens-selector{display:block;padding:13px 24px}.lens-intro h2{font-size:14px;color:#002244}
+.lens-intro h2 span{font-weight:400;color:#64748b}.lens-intro p{font-size:12.5px;color:#475569;margin:4px 0 12px}
+.lens-options{align-items:center;gap:10px}.lens-option{padding:7px 13px;font-size:12.5px;min-height:36px}
+.opt-drawer-btn{flex-wrap:wrap;gap:12px}.upload-foot{flex-wrap:wrap;gap:16px}.upload-foot-right{margin-left:auto}
+.page-footer{background:#002244;color:#e4eff8;font-size:12px;line-height:1.75;padding:18px;margin-top:20px;border-top:3px solid #009fda}
+.page-footer p+p{margin-top:10px}.page-footer strong{color:white}.page-footer a{color:#88def6;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:860px){.upload-zones{grid-template-columns:1fr}.zone-head{flex-direction:row}.zone-inner{gap:10px}.hero-top-row{align-items:flex-start}.hero-hiw-btn{align-self:flex-start}.hero-sub{max-width:none}.brand-copy h1{font-size:25px}}
+@media(max-width:600px){.top-bar{padding:16px;align-items:flex-start}.wbg-globe{width:30px;height:30px;margin-top:3px}.top-bar-left{gap:10px}.brand-copy h1{font-size:23px}.brand-copy p{font-size:11px}.top-bar-badge{font-size:9px;margin-left:8px}.hero{padding:22px 20px}.hero-top-row{flex-direction:column;gap:16px}.hero-trust-strip{align-items:flex-start}.main:has(>#upload-panel:not([style*="display: none"])){padding:18px 12px 0}.card-scope-bar{padding:18px}.upload-zones{padding:18px;gap:14px}.lens-selector{padding:18px}.zone-head{flex-direction:column}.upload-foot{padding:18px}.upload-foot-right{width:100%;margin:0}.upload-foot-right .btn{width:100%}.mode-inline{flex-wrap:wrap}.opt-drawer-btn{padding:16px 18px}.opt-summary-chips{flex-wrap:wrap}.opt-drawer-left{font-size:12px}.page-footer{padding:22px 20px;font-size:12px}.page-footer a{overflow-wrap:anywhere}}
+.landing-lens-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.landing-lens-row .lens-options{flex:0 1 auto}
+
+
+/* Share a compact row on desktop; allow readable wrapping on narrow screens. */
+.hero-trust-strip{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:18px;margin-top:10px;padding-top:8px}
+.hero-trust-item{flex:0 1 auto;font-size:11px;line-height:1.5}
+.hero-trust-item:first-child{flex:1 1 auto}
+@media(max-width:1000px){.hero-trust-strip{flex-wrap:wrap}.hero-trust-item{flex:1 1 350px}}
+
+/* An empty package note must not reserve a flex gap after file removal. */
+#zone-hint-package-empty:empty{display:none!important}
+
+/* Keep upload-help text within the phone viewport, including while hidden. */
+@media(max-width:600px){
+  #upload-panel .info-tip .tip-pop{position:fixed;left:20px;right:20px;bottom:80px;width:auto;transform:none}
+  #upload-panel .info-tip:hover .tip-pop,#upload-panel .info-tip:focus .tip-pop{transform:none}
+}
+
+/* The revised header scrolls normally; keep its utility bar flush when sticky. */
+.session-bar{top:0}
