@@ -1,3 +1,30 @@
+### 2026-11-30 Compact landing page release
+
+User approved main integration and production deployment through PR111. The page
+consolidates branding, clarifies World Bank document scope, reorders uploads as
+primary/package/country, adds sector and thematic lens guidance, and strengthens
+contact/footer contrast. The desktop guidance/advisory share one compact row.
+The future label is exactly "Coming soon: Review of Implementation and Completion
+documents". Formats and preview-marker rows are removed. Open Sans and the original
+How this tool works markup/copy/navigation are preserved. Assessment behavior,
+APIs, prompts, bank pin, retrieval, exports and hosted settings are unchanged by
+this landing delta. Earlier merged PR110 is also in main and must be considered
+separately when comparing against the previous production build d69f16419326.
+
+Full offline suite: 2,512 passed, two skipped, four documented Windows headless
+hangs excluded. Two landing markup contracts failed initially, were restored,
+and passed with six related upload checks (eight passed in 53.84s). Actual Edge
+checks at 1440/768/390/320 passed, including aligned drop areas after file removal,
+guide navigation, lens/workflow/settings and viewport containment. Upload-detection
+POSTs were blocked during UI testing; no paid assessment ran. Independent visual
+review passed. JavaScript syntax and diff checks passed.
+
+Evidence folder: `output/20261130_landing-page-preview/` in the preserved
+`.worktrees/landing-preview-20261130` worktree. Final build/deploy records and the
+ITS DOCX are saved there after rollout; this pre-merge entry alone does not
+confirm deployment. Production is service srv-d6de99jh46gs73d0jjrg on main,
+auto-deploy off, with live research/Quality. Preserve its settings and the branch.
+
 ### 2026-10-28 Full approved Word template restored before production
 
 Continue from `docs/20261028_climate-word-layout.md`, the ITS handover
