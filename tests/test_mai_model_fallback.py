@@ -11,6 +11,26 @@ def _rate_limit():
     return anthropic.RateLimitError("rate limited", response=resp, body=None)
 
 
+def _quota_403():
+    req = httpx.Request("POST", "https://example.invalid/v1/messages")
+    resp = httpx.Response(403, request=req)
+    return anthropic.PermissionDeniedError(
+        "Error code: 403 - {'statusCode': 403, 'message': 'Token quota is exceeded.'}",
+        response=resp,
+        body=None,
+    )
+
+
+def _forbidden_403():
+    req = httpx.Request("POST", "https://example.invalid/v1/messages")
+    resp = httpx.Response(403, request=req)
+    return anthropic.PermissionDeniedError(
+        "Error code: 403 - {'statusCode': 403, 'message': 'Team access forbidden.'}",
+        response=resp,
+        body=None,
+    )
+
+
 class _Ctx:
     def __init__(self, model, fail):
         self.model, self.fail, self.exited = model, fail, False
@@ -100,6 +120,44 @@ def test_create_fallback_on_mai(monkeypatch):
     client = _Client({OPUS})
     resp, used = app_module.create_with_model_fallback(client, model=OPUS, max_tokens=1)
     assert (resp, used) == (f"resp:{SONNET}", SONNET)
+
+
+def test_mai_403_quota_exceeded_falls_back_but_non_quota_403_propagates(monkeypatch):
+    monkeypatch.setenv("FCV_LLM_PROVIDER", "mai")
+
+    class _QuotaClient:
+        def __init__(self, exc_factory):
+            self.calls = []
+            self._exc = exc_factory
+            self.messages = self
+
+        def stream(self, model, **kw):
+            self.calls.append(model)
+            if model == OPUS:
+                raise self._exc()
+            return _Ctx(model, False)
+
+        def create(self, model, **kw):
+            self.calls.append(model)
+            if model == OPUS:
+                raise self._exc()
+            return f"resp:{model}"
+
+    qc = _QuotaClient(_quota_403)
+    ctx, used = app_module.stream_with_model_fallback(qc, model=OPUS)
+    assert used == SONNET and qc.calls == [OPUS, SONNET]
+    with ctx as s:
+        assert s == f"stream:{SONNET}"
+
+    qc2 = _QuotaClient(_quota_403)
+    resp, used2 = app_module.create_with_model_fallback(qc2, model=OPUS)
+    assert (resp, used2) == (f"resp:{SONNET}", SONNET) and qc2.calls == [OPUS, SONNET]
+
+    fc = _QuotaClient(_forbidden_403)
+    with pytest.raises(anthropic.PermissionDeniedError):
+        app_module.stream_with_model_fallback(fc, model=OPUS)
+    with pytest.raises(anthropic.PermissionDeniedError):
+        app_module.create_with_model_fallback(fc, model=OPUS)
 
 
 def test_stream_stage_surfaces_notice(monkeypatch):
