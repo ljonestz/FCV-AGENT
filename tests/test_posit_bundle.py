@@ -217,6 +217,7 @@ def test_deploy_creates_configures_and_activates(tmp_path):
         "CLIMATE_RESEARCH_MODE": "live",
         "FCV_APP_ENV": "posit-qa",
         "FCV_FEEDBACK_ENABLED": "1",
+        "SECTOR_CARDS_ENABLED": "1",
         "FCV_BUILD_COMMIT": SHA,
     }
     settings = next(c for c in t.calls if c[0] == "PATCH" and c[1] == "/v1/content/new-guid")
