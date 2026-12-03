@@ -15,7 +15,7 @@ from typing import Any
 from flask import Flask, request, jsonify, send_from_directory, Response, stream_with_context
 from werkzeug.exceptions import RequestEntityTooLarge
 import anthropic
-from fcv_feedback import FeedbackError, build_record as build_feedback_record
+from fcv_feedback import PUBLIC_ERRORS as FEEDBACK_PUBLIC_ERRORS, FeedbackError, build_record as build_feedback_record
 from feedback_store import default_store as default_feedback_store
 from pilot_spend_guard import pilot_http_client
 from mai_client import MaiUnavailable, make_anthropic_client, llm_provider, mai_token_provider
@@ -9864,7 +9864,10 @@ def feedback_submit():
     try:
         record = build_feedback_record(payload, user=user, build=BUILD_MARKER)
     except FeedbackError as exc:
-        return jsonify({'ok': False, 'error': str(exc)}), 400
+        reason = str(exc)
+        message = next((m for m in FEEDBACK_PUBLIC_ERRORS if m == reason),
+                       'Invalid feedback submission')
+        return jsonify({'ok': False, 'error': message}), 400
     public = {k: v for k, v in record.items() if k != 'user'}
     app.logger.info('[Feedback] %s', json.dumps(public, ensure_ascii=False))
     try:

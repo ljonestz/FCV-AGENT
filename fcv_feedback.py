@@ -33,6 +33,23 @@ CONTEXT_VALUE_LIMIT = 120
 _CONTROL_CHARS = re.compile("[" + "".join(map(chr, [*range(0x09), 0x0B, 0x0C, *range(0x0E, 0x20), 0x7F])) + "]")
 
 
+# Every message FeedbackError can carry. Routes return only these constants.
+PUBLIC_ERRORS = (
+    "A problem report cannot include a rating",
+    "A rating cannot include problem details",
+    "Describe the problem or choose a problem type",
+    "Invalid feedback payload",
+    "Rating must be a whole number from 1 to 5",
+    "Unknown feedback kind",
+    "Unknown feedback source",
+    "Unknown page",
+    "Unknown problem type",
+    "description must be text",
+    "problem_types must be a list",
+    "suggestion must be text",
+)
+
+
 class FeedbackError(ValueError):
     """The payload is not an acceptable feedback submission."""
 
