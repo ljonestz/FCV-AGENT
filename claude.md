@@ -86,6 +86,18 @@ C:/WBG/Python313/python.exe -m flask --app app run
   - **Report:** `C:/WBG/Python313/python.exe scripts/20261203_feedback_report.py` merges the archive
     (deduplicated on id) into a dated `.xlsx` with Responses, Ratings and Problems sheets.
 
+- **Document classification (Posit only, since 2026-12-03):**
+  - **Rule:** Public, Official Use Only and Confidential uploads are accepted; Strictly Confidential
+    is blocked unless the person confirms "The marking does not apply" (logged as `[ClassificationOverride]`
+    with assessment id, level and evidence label only). Detection is `fcv_classification.py`.
+  - **Flag:** `FCV_ALLOW_INTERNAL_DOCS` (on for `1`/`true`/`yes`/`on`); the deploy script sets it to `1`.
+    Off (Render, local default): public-only notice and any internal marking needs the confirm step.
+    `/health` reports `allow_internal_docs`; `GET api/sector-lenses` carries it with the notice text.
+  - **Gate:** `/api/detect-document-type` returns `classification`; `/api/run-stage` (stage 1) and
+    `/api/run-express` re-detect on every uploaded document and answer 400 without `classification_override: true`.
+  - **Labels:** exports carry the highest marking (Word footer, HTML top line, Copy prefix); no marking on
+    Posit defaults to "Official Use Only". Proof tests: `tests/test_official_use_guard.py`.
+
 ## Hard constraints
 
 - **Advisory only.** No policy, compliance, eligibility, endorsement, or clearance

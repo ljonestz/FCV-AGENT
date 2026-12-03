@@ -2541,3 +2541,14 @@ Added a quiet feedback route for staff: a Feedback pill (report a problem or rat
 - Test change: `tests/test_health_llm_provider.py` and `tests/test_posit_bundle.py` expected-key sets gained the new health key and environment value.
 
 Owner follow-ups: after the first deploy, check whether `instance/` survives a process restart and whether the harvest works with the API key owner listed in `FCV_FEEDBACK_ADMINS`. A Connect-side store can replace the file later if it does not survive.
+
+### 2026-12-03 Official Use and Confidential documents on the Posit build (branch feat/official-use-documents)
+
+Phase 2 of the Posit build: staff can screen Official Use Only and Confidential documents. Spec is `docs/superpowers/specs/2026-12-03-official-use-documents-design.md`. Posit only; Render stays frozen and ITS is untouched.
+
+- Detection: `fcv_classification.py` reads marking lines (a line made only of the marking, an all-caps marking inside a header or footer line, "Public Disclosure Authorized/Copy"). Prose such as "a confidential grievance channel" does not count. Highest level wins; evidence is a fixed label ("cover line", "marking line", "header or footer text"), never document text.
+- Gate: `FCV_ALLOW_INTERNAL_DOCS` (Posit deploy sets `1`). `/api/detect-document-type` returns `classification`; the run routes re-detect on all uploaded documents and answer 400 unless `classification_override: true`, which is logged as one `[ClassificationOverride]` line (assessment id, level, evidence label). Flag off keeps the public-only behaviour. Config and notice text ride on `GET api/sector-lenses`; `/health` gains `allow_internal_docs`.
+- Browser: notice above the upload zones, confirm step ("The marking does not apply" or cancel and remove the file), highest level kept in session state and saved with sessions. Exports carry the label (Word footer, HTML top line, Copy prefix). The feedback problem form says "Please don't paste document text."
+- Proof: `tests/test_official_use_guard.py` builds the real research plan and queries for a synthetic OUO document and checks that no document-only token reaches a query, that lifted sentences, P-numbers, amounts and classification words are blocked, that the stubbed run route logs no document sentence and writes no file.
+- Known limit: the guard blocks names only through protected terms (file name, project elements, P-numbers) and 5-word overlap with the document. A hand-written query with a lone district, village, agency or staff name would pass `check_external_query`. This is safe today because queries are built only from templates (a test asserts the vocabulary), but any future free-text query path must add its own check.
+- Prompts, delimiter schemas, Stage 3 JSON fields and the knowledge base are unchanged.
