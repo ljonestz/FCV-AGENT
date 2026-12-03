@@ -255,7 +255,9 @@ def harvest_feedback(send, api_key: str, content_url: str, archive_dir: Path, *,
     if resp.status_code == 404:
         return None
     if resp.status_code != 200:
-        raise RuntimeError(f"feedback harvest failed: HTTP {resp.status_code}")
+        hint = (" (check that FCV_FEEDBACK_ADMINS includes the API key owner's Connect user name)"
+                if resp.status_code == 403 else "")
+        raise DeployError(f"feedback harvest failed: HTTP {resp.status_code}{hint}")
     body = resp.text or ""
     if not body.strip():
         return None
@@ -470,9 +472,15 @@ def main(argv: list[str] | None = None) -> int:
         server = resolve_server(args.server)
         mai_config = mai_environment()
         feedback_admins = local_setting("FCV_FEEDBACK_ADMINS")
-        if not feedback_admins:
+        if not feedback_admins and args.skip_feedback_harvest:
             print("WARNING: FCV_FEEDBACK_ADMINS is not set (env or the user environment); "
-                  "the feedback export will be unavailable on the server.")
+                  "the feedback export will stay closed, so the next deploy's harvest will fail.")
+        elif not feedback_admins:
+            raise DeployError(
+                "FCV_FEEDBACK_ADMINS is not set (env or the user environment). Without it the "
+                "server's feedback export is closed, so feedback cannot be saved before a "
+                "redeploy. Set it to your Connect user name, or pass --skip-feedback-harvest."
+            )
     out = args.out or Path(tempfile.mkdtemp(prefix="fcv-posit-"))
     bundle = stage_bundle(out)
     count = sum(1 for p in bundle.rglob("*") if p.is_file())

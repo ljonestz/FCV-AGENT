@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 
 ARCHIVE_DEFAULT = Path.home() / "OneDrive - WBG" / "fcv-project-screener" / "feedback"
@@ -54,7 +55,24 @@ def _row(rec: dict) -> list:
         else:
             value = rec.get(col)
             values.append("" if value is None else value)
-    return values
+    return [_cell(v) for v in values]
+
+
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def spreadsheet_safe(value: object) -> object:
+    """Stop Excel from treating user text as a formula (mirrors feedback_store)."""
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+def _cell(value: object) -> object:
+    """Drop characters openpyxl rejects and neutralise formula-like text."""
+    if isinstance(value, str):
+        value = ILLEGAL_CHARACTERS_RE.sub("", value)
+    return spreadsheet_safe(value)
 
 
 def _style(ws, widths: dict[str, int] | None = None) -> None:

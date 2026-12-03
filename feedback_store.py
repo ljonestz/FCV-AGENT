@@ -63,8 +63,18 @@ class FeedbackStore:
             context = rec.get("run_context") or {}
             for key in RUN_CONTEXT_KEYS:
                 row[f"run_{key}"] = context.get(key, "")
-            writer.writerow({k: ("" if v is None else v) for k, v in row.items()})
+            writer.writerow({k: ("" if v is None else spreadsheet_safe(v)) for k, v in row.items()})
         return out.getvalue()
+
+
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def spreadsheet_safe(value: object) -> object:
+    """Stop spreadsheet apps from treating user text as a formula."""
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
 
 
 def default_store() -> FeedbackStore:

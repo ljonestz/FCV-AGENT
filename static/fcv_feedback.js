@@ -128,7 +128,7 @@
 
   function currentPage() {
     var p = document.getElementById('analysis-panel');
-    return p && p.style.display !== 'none' && state.ctx ? 'output' : 'home';
+    return p && p.style.display !== 'none' ? 'output' : 'home';
   }
 
   function scaleHtml() {

@@ -9858,8 +9858,11 @@ def feedback_submit():
         return jsonify({'ok': False,
                         'error': 'Too many submissions. Please try again later.'}), 429
     try:
-        record = build_feedback_record(
-            request.get_json(silent=True), user=user, build=BUILD_MARKER)
+        payload = request.get_json(silent=True)
+    except RecursionError:
+        payload = None
+    try:
+        record = build_feedback_record(payload, user=user, build=BUILD_MARKER)
     except FeedbackError as exc:
         return jsonify({'ok': False, 'error': str(exc)}), 400
     public = {k: v for k, v in record.items() if k != 'user'}

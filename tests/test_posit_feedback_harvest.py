@@ -146,11 +146,11 @@ def test_main_passes_archive_and_skip_flag(monkeypatch, tmp_path):
     monkeypatch.setattr(dp, "read_api_key", lambda: KEY)
     monkeypatch.setattr(dp, "mai_environment", lambda: MAI)
     monkeypatch.setenv("POSIT_CONNECT_SERVER", "https://connect.example")
-    monkeypatch.delenv("FCV_FEEDBACK_ADMINS", raising=False)
+    monkeypatch.setenv("FCV_FEEDBACK_ADMINS", "owner1")
     monkeypatch.setattr(dp, "deploy", lambda bundle, **kw: calls.update(kw) or "g")
     dp.main(["--deploy", "--feedback-archive", str(tmp_path / "arch")])
     assert calls["feedback_archive"] == tmp_path / "arch"
-    assert calls["feedback_admins"] == ""
+    assert calls["feedback_admins"] == "owner1"
     dp.main(["--deploy", "--skip-feedback-harvest"])
     assert calls["feedback_archive"] is None
     dp.main(["--deploy"])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -27,6 +28,11 @@ TEXT_LIMIT = 2000
 CONTEXT_VALUE_LIMIT = 120
 
 
+# C0 control characters other than tab, newline and carriage return. They have
+# no place in feedback text and break spreadsheet exports.
+_CONTROL_CHARS = re.compile("[" + "".join(map(chr, [*range(0x09), 0x0B, 0x0C, *range(0x0E, 0x20), 0x7F])) + "]")
+
+
 class FeedbackError(ValueError):
     """The payload is not an acceptable feedback submission."""
 
@@ -36,7 +42,7 @@ def _text(value: object, field: str) -> str:
         return ""
     if not isinstance(value, str):
         raise FeedbackError(f"{field} must be text")
-    return value.strip()[:TEXT_LIMIT]
+    return _CONTROL_CHARS.sub("", value).strip()[:TEXT_LIMIT]
 
 
 def _run_context(value: object) -> dict[str, str]:

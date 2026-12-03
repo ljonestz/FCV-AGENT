@@ -45,7 +45,8 @@ on the home page and on the output page, and it must not dominate either.
 ## Behaviour
 
 - **One strip per run.** The rating strip appears once per run, keyed on a
-  run id kept in `sessionStorage`. After a rating or a problem report, it
+  run id (assessment id plus the Stage 3 timestamp) kept in `localStorage`
+  (capped at 50 runs), so a handled run stays handled across tabs and restores. After a rating or a problem report, it
   collapses to a thank-you line.
 - **A problem report blocks the rating.** If the person reports a problem
   about the current run (from the pill or the strip), the strip shows
