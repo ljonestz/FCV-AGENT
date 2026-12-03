@@ -146,7 +146,7 @@ def test_run_route_writes_nothing_and_logs_no_document_text(monkeypatch, tmp_pat
     monkeypatch.chdir(tmp_path)
     repo = Path(app.__file__).resolve().parent
     skip = {".git", "__pycache__", ".pytest_cache", "node_modules", ".playwright-mcp", ".tmp_docx_qa",
-            "output", "data", ".ruff_cache"}
+            "output", "data", ".ruff_cache", ".worktrees", ".claude", ".superpowers", ".venv", "venv"}
 
     def repo_files():
         found = {}

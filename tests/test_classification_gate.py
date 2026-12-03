@@ -166,3 +166,71 @@ def test_override_must_be_literal_true(posit):
 def test_context_document_marking_counts(posit):
     response = express([doc(), doc("STRICTLY CONFIDENTIAL", "context", "ctx.txt")])
     assert response.status_code == 400
+
+
+def _docx_b64(*, header: str = "", footer: str = "") -> str:
+    import base64
+    from io import BytesIO
+    from docx import Document
+
+    document = Document()
+    document.add_paragraph(BODY)
+    section = document.sections[0]
+    if header:
+        section.header.paragraphs[0].text = header
+    if footer:
+        section.footer.paragraphs[0].text = footer
+    buf = BytesIO()
+    document.save(buf)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def test_docx_header_and_footer_markings_detected_and_gated(monkeypatch, posit):
+    monkeypatch.setattr(app, "detect_document_type_from_text", lambda *_a: "PAD")
+    client = app.app.test_client()
+    strict_b64 = _docx_b64(footer="STRICTLY CONFIDENTIAL")
+    det = client.post(
+        "/api/detect-document-type",
+        json={"doc_b64": strict_b64, "doc_name": "strict.docx", "file_type": "docx"},
+    ).get_json()
+    assert det["classification"]["level"] == "strictly_confidential"
+    assert det["classification"]["needs_confirm"] is True
+    assert det["classification"]["evidence"] == "header or footer text"
+
+    blocked_express = express([{"name": "strict.docx", "type": "docx", "docRole": "primary", "content": strict_b64}])
+    assert blocked_express.status_code == 400
+
+    blocked_stage = client.post(
+        "/api/run-stage",
+        json={"stage": 1, "active_lenses": [], "review_mode": "design",
+              "documents": [{"name": "strict.docx", "type": "docx", "docRole": "primary", "content": strict_b64}]},
+    )
+    assert blocked_stage.status_code == 400
+
+    stub_express(monkeypatch)
+    conf_b64 = _docx_b64(header="CONFIDENTIAL DRAFT")
+    ok_express = express([{"name": "conf.docx", "type": "docx", "docRole": "primary", "content": conf_b64}])
+    assert ok_express.status_code == 200
+    events = _decode_sse(ok_express)
+    s1 = next(e for e in events if e.get("stage_done") == 1)
+    assert s1["classification_level"] == "confidential"
+
+
+def test_detect_route_never_leaks_exception_text(monkeypatch, posit):
+    def boom(*_a, **_kw):
+        raise RuntimeError("SECRET_DOC_TOKEN_12345")
+
+    monkeypatch.setattr(app, "extract_pdf_text", boom)
+    resp = app.app.test_client().post(
+        "/api/detect-document-type",
+        json={"doc_b64": "AAAA", "doc_name": "x.pdf", "file_type": "pdf"},
+    )
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "SECRET_DOC_TOKEN_12345" not in json.dumps(body)
+    assert body["error"] == "Could not inspect this document."
+
+
+def test_classification_gate_handles_malformed_inputs(posit):
+    assert app.classification_gate("not-a-list", {}, "a-1") is None
+    assert app.classification_gate([{"name": "x.txt", "type": "text", "content": None}], {}, "a-1") is None

@@ -32,6 +32,9 @@ def test_levels_ordered():
     "OUO\n",
     "Classification: Official Use Only\n",
     "World Bank Group Official Use Only\n",
+    "World Bank - Official Use Only\n",
+    "Official Use Only (OUO)\n",
+    "Official Use Only (FOUO)\n",
 ])
 def test_official_use_lines(cover):
     assert level(cover + BODY) == "official_use"
@@ -39,7 +42,7 @@ def test_official_use_lines(cover):
 
 @pytest.mark.parametrize("cover", [
     "CONFIDENTIAL\n", "Confidential\n", "confidential\n",
-    "WBG Confidential\n", "Information Classification: Confidential\n",
+    "WBG Confidential\n", "WBG: Confidential\n", "Information Classification: Confidential\n",
 ])
 def test_confidential_lines(cover):
     assert level(cover + BODY) == "confidential"
@@ -55,6 +58,11 @@ def test_strictly_confidential_lines(cover):
 @pytest.mark.parametrize("header", [
     "Report No: PAD1234 | FOR OFFICIAL USE ONLY | Page 3",
     "Project Paper - Water Sector Support CONFIDENTIAL Page 2 of 40",
+    "CONFIDENTIAL DRAFT",
+    "CONFIDENTIAL PAGE 3",
+    "CONFIDENTIAL ANNEX 2",
+    "CONFIDENTIAL COPY",
+    "CONFIDENTIAL DOCUMENT",
     "STRICTLY CONFIDENTIAL - Draft for discussion",
 ])
 def test_embedded_all_caps_marking(header):
@@ -63,10 +71,22 @@ def test_embedded_all_caps_marking(header):
     assert result["evidence"] == "header or footer text"
 
 
-def test_public_disclosure():
+def test_public_disclosure_and_cover_vs_body_public():
     text = "Public Disclosure Authorized\nReport No: PAD1234\n" + BODY
     assert level(text) == "public"
     assert level("Public Disclosure Copy\n" + BODY) == "public"
+    assert level("Public\n" + BODY) == "public"
+    assert level(BODY * 20 + "Classification: Public\n") == "public"
+    assert level(BODY * 20 + "Public Disclosure Authorized\n") == "public"
+    # Bare "Public" deep in document body (e.g. a table cell) does not mark the document Public.
+    assert level(BODY * 20 + "Public\n" + BODY) == "unknown"
+
+
+def test_header_footer_text_parameter():
+    result = detect_classification(BODY, header_footer_text="STRICTLY CONFIDENTIAL\n")
+    assert result == {"level": "strictly_confidential", "evidence": "header or footer text"}
+    result_conf = detect_classification(BODY, header_footer_text="Project Paper | CONFIDENTIAL | Page 2")
+    assert result_conf == {"level": "confidential", "evidence": "header or footer text"}
 
 
 @pytest.mark.parametrize("prose", [

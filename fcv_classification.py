@@ -25,12 +25,8 @@ LABELS: tuple[str, ...] = tuple(_LABELS.values())
 _COVER_LINES = 15  # non-empty lines that count as the cover page
 _MAX_MARKING_LINE = 140
 
-# A line made only of a marking, with optional bank or classification prefixes.
-_PURE_RE = re.compile(
-    r"^(?:(?:world bank group|world bank|wbg|information|document|security)\s+)*"
-    r"(?:classification\s*[:\-]?\s*)?"
-    r"(?:for\s+)?"
-    r"(strictly confidential|confidential|official use only|ouo|public)$"
+_ORG_PREFIXES = (
+    "world bank group", "world bank", "wbg", "information", "document", "security",
 )
 _PURE_LEVEL = {
     "strictly confidential": "strictly_confidential",
@@ -48,9 +44,12 @@ _EMBEDDED_LEVEL = {
     "CONFIDENTIAL": "confidential",
     "OFFICIAL USE ONLY": "official_use",
 }
-_NEXT_CAPS_WORD_RE = re.compile(r"\s+[A-Z]{4,}(?![a-z])")
+_CONFIDENTIAL_HEADING_NEXT_RE = re.compile(
+    r"\s+(?:INFORMATION|DATA|RECORDS|MATERIALS|SOURCES|GRIEVANCE|REPORTING|CONSULTATIONS|DISCLOSURE)(?![A-Za-z])"
+)
 _DISCLOSURE_RE = re.compile(r"public disclosure (?:authorized|copy)")
 _STRIP_CHARS = " \t\r\n*_#|[](){}<>\"'.,;:-" + chr(0x2013) + chr(0x2014) + chr(0x2022)
+_PREFIX_SEPS = (" ", ":", "-", chr(0x2013), chr(0x2014))
 
 
 def allowed_levels(allow_internal: bool) -> frozenset[str]:
@@ -78,27 +77,61 @@ def _normalise(line: str) -> str:
     return " ".join(line.strip(_STRIP_CHARS).lower().split())
 
 
-def _line_marking(line: str) -> tuple[str, str]:
-    """(level, kind) for one line; kind is 'pure' or 'embedded'."""
+def _match_pure_marking(norm: str) -> tuple[str, bool]:
+    """Match a normalised line against pure marking forms without backtracking.
+
+    Returns (level, has_org_or_classification_prefix).
+    """
+    rest = norm
+    has_prefix = False
+    while rest:
+        matched_prefix = False
+        for prefix in _ORG_PREFIXES:
+            if rest.startswith(prefix):
+                tail = rest[len(prefix):]
+                if tail and tail[0] in _PREFIX_SEPS:
+                    rest = tail.lstrip(" :-\u2013\u2014")
+                    has_prefix = True
+                    matched_prefix = True
+                    break
+        if not matched_prefix:
+            break
+    if rest.startswith("classification"):
+        tail = rest[len("classification"):]
+        if tail and tail[0] in _PREFIX_SEPS:
+            rest = tail.lstrip(" :-\u2013\u2014")
+            has_prefix = True
+    if rest.startswith("for "):
+        rest = rest[len("for "):].lstrip()
+    for suffix in (" (ouo)", " (fouo)", " (ouo", " (fouo"):
+        if rest.endswith(suffix):
+            rest = rest[:-len(suffix)].rstrip()
+            break
+    level = _PURE_LEVEL.get(rest, UNKNOWN)
+    return (level, has_prefix) if level != UNKNOWN else (UNKNOWN, False)
+
+
+def _line_marking(line: str) -> tuple[str, str, bool]:
+    """(level, kind, has_prefix) for one line; kind is 'pure' or 'embedded'."""
     stripped = line.strip()
     if not stripped or len(stripped) > _MAX_MARKING_LINE:
-        return UNKNOWN, ""
-    pure = _PURE_RE.match(_normalise(stripped))
-    if pure:
-        return _PURE_LEVEL[pure.group(1)], "pure"
+        return UNKNOWN, "", False
+    pure_level, has_prefix = _match_pure_marking(_normalise(stripped))
+    if pure_level != UNKNOWN:
+        return pure_level, "pure", has_prefix
     if _DISCLOSURE_RE.search(stripped.lower()) and len(stripped) <= 60:
-        return "public", "pure"
+        return "public", "pure", True
     best = UNKNOWN
     for match in _EMBEDDED_RE.finditer(stripped):
         phrase = match.group(1)
-        if phrase == "CONFIDENTIAL" and _NEXT_CAPS_WORD_RE.match(stripped, match.end()):
+        if phrase == "CONFIDENTIAL" and _CONFIDENTIAL_HEADING_NEXT_RE.match(stripped, match.end()):
             continue  # an all-caps heading such as CONFIDENTIAL INFORMATION
         best = highest([best, _EMBEDDED_LEVEL[phrase]])
-    return (best, "embedded") if best != UNKNOWN else (UNKNOWN, "")
+    return (best, "embedded", False) if best != UNKNOWN else (UNKNOWN, "", False)
 
 
-def detect_classification(text: str) -> dict:
-    """Highest marking found in the text: {"level": ..., "evidence": label}."""
+def detect_classification(text: str, *, header_footer_text: str = "") -> dict:
+    """Highest marking found in body or header/footer text: {"level": ..., "evidence": label}."""
     found = UNKNOWN
     evidence = ""
     seen = 0
@@ -106,8 +139,11 @@ def detect_classification(text: str) -> dict:
         if not raw.strip():
             continue
         seen += 1
-        level, kind = _line_marking(raw)
+        level, kind, has_prefix = _line_marking(raw)
         if level == UNKNOWN:
+            continue
+        # Bare "Public" deep in document body (e.g. a table cell) is not a cover/classification marking.
+        if level == "public" and kind == "pure" and not has_prefix and seen > _COVER_LINES:
             continue
         if found == UNKNOWN or _RANK[level] > _RANK[found]:
             found = level
@@ -117,4 +153,13 @@ def detect_classification(text: str) -> dict:
                 evidence = "cover line"
             else:
                 evidence = "marking line"
+    for raw in str(header_footer_text or "").splitlines():
+        if not raw.strip():
+            continue
+        level, _kind, _has_prefix = _line_marking(raw)
+        if level == UNKNOWN:
+            continue
+        if found == UNKNOWN or _RANK[level] > _RANK[found]:
+            found = level
+            evidence = "header or footer text"
     return {"level": found, "evidence": evidence}

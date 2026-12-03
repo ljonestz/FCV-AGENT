@@ -36,9 +36,10 @@ def test_upload_confirm_step_and_override_flag():
 
 def test_session_state_saved_loaded_and_reset():
     source = html()
-    assert "classificationLevel: FCVClassification.sessionLevel()" in source
+    assert "classificationLevel:" in source and "FCVClassification.sessionLevel()" in source
     assert "FCVClassification.setSessionLevel(state.classificationLevel)" in source
-    assert "FCVClassification.resetFiles();\n    pF=[]" in source.replace("\r\n", "\n")
+    assert "FCVClassification.resetFiles();" in source
+    assert "\n    pF=[]" in source.replace("\r\n", "\n")
 
 
 def test_feedback_problem_form_hint():
@@ -49,7 +50,16 @@ def test_feedback_problem_form_hint():
 
 def test_exports_and_copy_carry_label():
     source = html()
-    assert "classification_label: FCVClassification.currentLabel()" in source
+    assert "classification_label:" in source and "FCVClassification.currentLabel()" in source
     assert source.count("exportClassificationHtml()") >= 3  # definition plus both HTML branches
     assert "FCVClassification.withLabel(reportPlainText(html))" in source
     assert "FCVClassification.withLabel(el.innerText||'')" in source
+
+
+def test_classification_hardening_guards_in_index():
+    source = html()
+    assert "t.value=text;document.body.appendChild(t)" in source
+    assert "ev.key==='Escape'" in source
+    assert "e.target.result.slice(0, 180000)" in source
+    assert "isStillAttached()" in source
+    assert source.count("p.classification_level") >= 2

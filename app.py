@@ -8170,6 +8170,45 @@ def extract_docx_text(b64_data, name):
     text, part_count, _ = extract_docx_content(b64_data, name)
     return text, part_count
 
+
+def extract_docx_header_footer_text(b64_data) -> str:
+    """Extract Word section header and footer text for classification detection only."""
+    if DocxDocument is None or not isinstance(b64_data, str) or not b64_data:
+        return ''
+    try:
+        doc_bytes = base64.standard_b64decode(b64_data)
+        doc = DocxDocument(io.BytesIO(doc_bytes))
+        lines = []
+        seen = set()
+        for section in doc.sections:
+            parts = (
+                section.header,
+                section.first_page_header,
+                section.even_page_header,
+                section.footer,
+                section.first_page_footer,
+                section.even_page_footer,
+            )
+            for part in parts:
+                if part is None:
+                    continue
+                for para in getattr(part, 'paragraphs', ()):
+                    text = (para.text or '').strip()
+                    if text and text not in seen:
+                        seen.add(text)
+                        lines.append(text)
+                for table in getattr(part, 'tables', ()):
+                    for row in table.rows:
+                        for cell in row.cells:
+                            for para in cell.paragraphs:
+                                text = (para.text or '').strip()
+                                if text and text not in seen:
+                                    seen.add(text)
+                                    lines.append(text)
+        return '\n'.join(lines)
+    except Exception:
+        return ''
+
 def _extract_uploaded_content(raw, name, file_type):
     """Extract one upload while retaining internal DOCX metadata when present."""
     if file_type == 'pdf':
@@ -9826,35 +9865,48 @@ def validated_classification_label(value) -> str:
     return value if isinstance(value, str) and value in CLASSIFICATION_LABELS else ''
 
 
-def classification_gate(documents, data, assessment_id):
+def _evaluate_classification_gate(documents, data, assessment_id) -> tuple[tuple | None, str]:
     """Re-detect markings on every uploaded document before a run.
 
-    Returns None to proceed, or a (response, status) pair that refuses the run.
-    An override is logged with the level and evidence label only.
+    Returns (None, highest_level) to proceed, or ((response, status), highest_level)
+    that refuses the run. An override is logged with the level and evidence label only.
     """
+    if not isinstance(documents, list):
+        return None, 'unknown'
     detected = []
-    for doc in documents or []:
+    for doc in documents:
         if not isinstance(doc, dict):
             continue
-        text, _pages, _fields = _extract_uploaded_content(
-            doc.get('content', ''), doc.get('name', 'document'), doc.get('type', 'text'))
-        detected.append(detect_classification(text))
+        raw = doc.get('content', '')
+        if not isinstance(raw, str):
+            raw = ''
+        file_type = doc.get('type', 'text')
+        name = doc.get('name', 'document')
+        text, _pages, _fields = _extract_uploaded_content(raw, name, file_type)
+        hf_text = extract_docx_header_footer_text(raw) if file_type == 'docx' and raw else ''
+        detected.append(detect_classification(text, header_footer_text=hf_text))
     top = highest_classification(d['level'] for d in detected)
     evidence = next((d['evidence'] for d in detected if d['level'] == top), '')
     summary = classification_payload({'level': top, 'evidence': evidence})
     if summary['allowed']:
-        return None
-    if data.get('classification_override') is not True:
-        return jsonify({
+        return None, top
+    if not isinstance(data, dict) or data.get('classification_override') is not True:
+        return (jsonify({
             'error': CLASSIFICATION_BLOCKED_MESSAGE,
             'classification': summary,
-        }), 400
+        }), 400), top
     app.logger.info('[ClassificationOverride] %s', json.dumps({
         'assessment_id': str(assessment_id),
         'level': top,
         'evidence': evidence,
     }))
-    return None
+    return None, top
+
+
+def classification_gate(documents, data, assessment_id):
+    """Re-detect markings on every uploaded document before a run."""
+    blocked, _top = _evaluate_classification_gate(documents, data, assessment_id)
+    return blocked
 
 
 @app.route('/health')
@@ -10062,10 +10114,12 @@ def detect_document_type_route():
         if not data:
             return jsonify({'error': 'Request body required'}), 400
         file_type = data.get('file_type', 'pdf' if 'doc_b64' in data else 'text')
+        hf_text = ''
         if file_type == 'pdf' and 'doc_b64' in data:
             text, _ = extract_pdf_text(data['doc_b64'], data.get('doc_name', 'document.pdf'))
         elif file_type == 'docx' and 'doc_b64' in data:
             text, _ = extract_docx_text(data['doc_b64'], data.get('doc_name', 'document.docx'))
+            hf_text = extract_docx_header_footer_text(data['doc_b64'])
         elif file_type == 'pptx' and 'doc_b64' in data:
             text, _ = extract_pptx_text(data['doc_b64'], data.get('doc_name', 'document.pptx'))
         elif 'doc_b64' in data:
@@ -10097,10 +10151,19 @@ def detect_document_type_route():
             'word_count': word_count,
             'extraction_status': extraction_status,
             'lens_suggestions': lens_suggestions,
-            'classification': classification_payload(detect_classification(text)),
+            'classification': classification_payload(
+                detect_classification(text, header_footer_text=hf_text)
+            ),
         })
     except Exception as e:
-        return jsonify({'document_type': 'Unknown', 'word_count': 0, 'extraction_status': 'failed', 'lens_suggestions': [], 'error': str(e)})
+        app.logger.warning("Document type detection failed: %s", type(e).__name__)
+        return jsonify({
+            'document_type': 'Unknown',
+            'word_count': 0,
+            'extraction_status': 'failed',
+            'lens_suggestions': [],
+            'error': 'Could not inspect this document.',
+        })
 
 
 # ── Main analysis route ───────────────────────────────────────────────────────
@@ -10236,6 +10299,7 @@ def run_stage():
             messages = []
 
         extraction_warnings = []  # Populated in stage 1 doc loop; empty for stages 2+
+        detected_classification_level = 'unknown'
 
         if stage != 1:
             # Climate question-bank signals (Stage 2 only uses them): instrument/doc-type
@@ -10264,9 +10328,11 @@ def run_stage():
 
         if stage == 1:
             documents = data.get('documents', [])
-            if not documents:
+            if not isinstance(documents, list) or not documents:
                 return jsonify({'error': 'Please upload at least one project document.'}), 400
-            blocked = classification_gate(documents, data, assessment_id)
+            blocked, detected_classification_level = _evaluate_classification_gate(
+                documents, data, assessment_id,
+            )
             if blocked:
                 return blocked
 
@@ -11411,6 +11477,11 @@ def run_stage():
                     'lens_context_sources': lens_context_sources,
                     'climate_research': climate_research,
                     'climate_grounding': climate_grounding_envelope(climate_grounding),
+                    'classification_level': (
+                        detected_classification_level
+                        if stage == 1 and detected_classification_level != 'unknown'
+                        else None
+                    ),
                 }
 
                 if stage == 2:
@@ -11955,9 +12026,11 @@ def run_express():
         review_stage = review_stage_mod.normalize_review_stage(data.get('review_stage'))
         user_context = data.get('user_context', '').strip()  # optional user-supplied context
         priority_questions = normalize_priority_questions(data.get('priority_questions'))
-        if not documents:
+        if not isinstance(documents, list) or not documents:
             return jsonify({'error': 'Please upload at least one project document.'}), 400
-        blocked = classification_gate(documents, data, assessment_id)
+        blocked, detected_classification_level = _evaluate_classification_gate(
+            documents, data, assessment_id,
+        )
         if blocked:
             return blocked
 
@@ -12343,6 +12416,11 @@ def run_express():
                         'lens_warnings': source_warnings,
                         'climate_assessment': verified_assessment,
                         'climate_reader': verified_reader,
+                        'classification_level': (
+                            detected_classification_level
+                            if detected_classification_level != 'unknown'
+                            else None
+                        ),
                         **climate_dd_fields,
                     }) + "\n\n"
                     yield f"data: {json.dumps({'express_done': True})}\n\n"
@@ -12538,7 +12616,7 @@ def run_express():
                 lens_evidence_s1 = extract_lens_evidence(
                     stage1_output, [item['id'] for item in lens_context_s1['active_lenses']]
                 ) if lens_context_s1['active_lenses'] else {}
-                yield f"data: {json.dumps({'stage_done': 1, 'result': stage1_display, 'history': conversation_history, 'research_brief': research_brief_text, 'research_country': research_country, 'climate_research': climate_research, 'climate_grounding': climate_grounding_envelope(climate_grounding), 'doc_type': doc_type, 'instrument_type': instrument_type, 'temporal_context': temporal_context, 'regime_context': regime_context, 'process_type': process_type if is_impl else None, 'country_classification': country_classification, 'context_flags': context_flags, 'sector_context': sector_context, 'sector_facts': sector_facts_x, 'sector_routing': sector_routing_x, 'change_types': change_types, 'prior_actions': prior_actions, 'dlis': dlis, 'country_set': country_set, 'mpa_context': mpa_context, 'doc_checks': doc_checks, 'country_scope': _cscope_x, 'is_mpa': _is_mpa_x, 'review_mode': review_mode, 'active_lenses': lens_context_s1['active_lenses'], 'lens_warnings': lens_context_s1['warnings'], 'lens_evidence': lens_evidence_s1, 'lens_context_sources': lens_context_sources})}\n\n"
+                yield f"data: {json.dumps({'stage_done': 1, 'result': stage1_display, 'history': conversation_history, 'research_brief': research_brief_text, 'research_country': research_country, 'climate_research': climate_research, 'climate_grounding': climate_grounding_envelope(climate_grounding), 'classification_level': detected_classification_level if detected_classification_level != 'unknown' else None, 'doc_type': doc_type, 'instrument_type': instrument_type, 'temporal_context': temporal_context, 'regime_context': regime_context, 'process_type': process_type if is_impl else None, 'country_classification': country_classification, 'context_flags': context_flags, 'sector_context': sector_context, 'sector_facts': sector_facts_x, 'sector_routing': sector_routing_x, 'change_types': change_types, 'prior_actions': prior_actions, 'dlis': dlis, 'country_set': country_set, 'mpa_context': mpa_context, 'doc_checks': doc_checks, 'country_scope': _cscope_x, 'is_mpa': _is_mpa_x, 'review_mode': review_mode, 'active_lenses': lens_context_s1['active_lenses'], 'lens_warnings': lens_context_s1['warnings'], 'lens_evidence': lens_evidence_s1, 'lens_context_sources': lens_context_sources})}\n\n"
 
                 # ════════════════════════════════════════════════════════════
                 # STAGE 2 — FCV Assessment
