@@ -13,7 +13,7 @@ def html():
 
 
 def test_node_unit_tests_pass():
-    result = subprocess.run(["node", str(NODE_TEST)], capture_output=True, text=True, encoding="utf-8")
+    result = subprocess.run(["node", str(NODE_TEST)], capture_output=True, text=True, encoding="utf-8", check=False)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "classification frontend ok" in result.stdout
 
@@ -45,3 +45,11 @@ def test_feedback_problem_form_hint():
     text = FEEDBACK.read_text(encoding="utf-8")
     assert "Please don't paste document text." in text
     assert "PROBLEM_HINT" in text.split("function problemBody")[1].split("function wireForm")[0]
+
+
+def test_exports_and_copy_carry_label():
+    source = html()
+    assert "classification_label: FCVClassification.currentLabel()" in source
+    assert source.count("exportClassificationHtml()") >= 3  # definition plus both HTML branches
+    assert "FCVClassification.withLabel(reportPlainText(html))" in source
+    assert "FCVClassification.withLabel(el.innerText||'')" in source

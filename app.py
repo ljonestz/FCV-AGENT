@@ -25,6 +25,7 @@ from fcv_classification import (
     detect_classification,
     highest as highest_classification,
     label_for as classification_label,
+    LABELS as CLASSIFICATION_LABELS,
 )
 from mai_research import (
     CLIMATE_MAX_SOURCES,
@@ -9820,6 +9821,11 @@ def classification_payload(detected: dict) -> dict:
     }
 
 
+def validated_classification_label(value) -> str:
+    """A browser-supplied export label, accepted only from the fixed label set."""
+    return value if isinstance(value, str) and value in CLASSIFICATION_LABELS else ''
+
+
 def classification_gate(documents, data, assessment_id):
     """Re-detect markings on every uploaded document before a run.
 
@@ -14116,6 +14122,9 @@ def _word_report_meta(data, title='FCV Recommendations Note'):
         'running_label': country_label,
         'classification': '',
     }
+    document_label = validated_classification_label(data.get('classification_label') if isinstance(data, dict) else '')
+    if document_label:
+        report_meta['document_label'] = document_label
     review_mode = supplied_text(metadata.get('review_mode'))
     if review_mode:
         report_meta['review_mode'] = review_mode
