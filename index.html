@@ -3515,7 +3515,7 @@
       stageHists: stageHists,
       researchBrief: researchBrief,
       researchCountry: researchCountry,
-      countryProgrammeContext: countryProgrammeContext,
+      countryProgrammeContext: (typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),
       priorityQuestions: priorityQuestions,
       focusQuestionsResult: focusQuestionsResult,
       activeLenses: activeLenses,
@@ -4488,7 +4488,8 @@
 
   async function runStage(stage,followOn=null){
     if(busy)return;
-    if(stage===1&&!followOn){researchBrief='';researchCountry='';countryProgrammeContext=null;}
+    if(stage===1&&!followOn){researchBrief='';researchCountry='';}
+    if(stage===1&&!followOn&&typeof countryProgrammeContext!=='undefined')countryProgrammeContext=null;
     busy=true;curS=stage;
     setTabStatus('running',stage);
     setStepper(stage,'active');clearUI();
@@ -6005,7 +6006,7 @@
     try{localStorage.setItem('fcv_express_stageOutputs',JSON.stringify(outputs));}catch(e){}
     try{localStorage.setItem('fcv_express_stageHists',JSON.stringify(hists));}catch(e){}
     try{localStorage.setItem('fcv_express_curS',curStage);}catch(e){}
-    try{localStorage.setItem('fcv_express_lensState',JSON.stringify({researchBrief,researchCountry,countryProgrammeContext,activeLenses,lensVersions:lensVersions(),lensDiagnostic,lensContextSources,climateResearch,climateGrounding,classificationLevel:(typeof FCVClassification!=='undefined'?FCVClassification.sessionLevel():''),climateVerifiedAssessment: climateVerifiedAssessment,climateVerifiedReader: climateVerifiedReader,stageConciseReadout,stageThreePriorities,stageRiskExposure,stageSensitivitySummary,stageResponsivenessSummary,stageDdState:(typeof stageDdState!=='undefined'?stageDdState:null),fcvRating,fcvResponsivenessRating,midCycleWatch,dpfWatch,p4rWatch,regionalWatch,horizonConsiderations,stageSectorProvenance,stageSectorAdditional,docType,instrumentType,countryScope}));}catch(e){}
+    try{localStorage.setItem('fcv_express_lensState',JSON.stringify({researchBrief,researchCountry,countryProgrammeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),activeLenses,lensVersions:lensVersions(),lensDiagnostic,lensContextSources,climateResearch,climateGrounding,classificationLevel:(typeof FCVClassification!=='undefined'?FCVClassification.sessionLevel():''),climateVerifiedAssessment: climateVerifiedAssessment,climateVerifiedReader: climateVerifiedReader,stageConciseReadout,stageThreePriorities,stageRiskExposure,stageSensitivitySummary,stageResponsivenessSummary,stageDdState:(typeof stageDdState!=='undefined'?stageDdState:null),fcvRating,fcvResponsivenessRating,midCycleWatch,dpfWatch,p4rWatch,regionalWatch,horizonConsiderations,stageSectorProvenance,stageSectorAdditional,docType,instrumentType,countryScope}));}catch(e){}
   }
 
   function showExpressProgress(){

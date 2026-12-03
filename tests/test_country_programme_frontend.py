@@ -17,7 +17,7 @@ def test_index_wires_programme_context_toggle_and_state():
     assert "includeProgrammeContextEnabled()" in source
     assert source.count("include_programme_context") >= 2
     assert source.count("p.country_programme_context") >= 2
-    assert "countryProgrammeContext: countryProgrammeContext" in source
+    assert "countryProgrammeContext: (typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null)" in source
     assert "programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null)" in source
 
 
