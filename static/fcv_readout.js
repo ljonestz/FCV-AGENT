@@ -257,6 +257,15 @@
     ].filter(Boolean);
   }
 
+  function programmeBasisLimit(ctx) {
+    if (!ctx || typeof ctx !== 'object') return '';
+    const basis = String(ctx.cpf_basis || '').trim();
+    const note = String(ctx.freshness_note || '').trim();
+    if (!basis && !note) return '';
+    const lead = basis ? `Country strategy basis: ${basis}.` : '';
+    return [lead, note, 'Uploaded documents take precedence over automatically retrieved country programme context.'].filter(Boolean).join(' ');
+  }
+
   // Markdown fragment -> one line of plain text (escapes, emphasis and link syntax removed).
   function plainText(text) {
     return String(text || '').replace(/\\(.)/g, '$1').replace(/\[([^\]]*)\]\([^)\s]*\)/g, '$1')
@@ -360,6 +369,32 @@
       const lead = `Public sources retrieved ${date ? `on ${date} ` : ''}to supplement the project documents. These are in addition to the model's wider background knowledge.`;
       const items = sources.map(src => `<li><a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>${src.excerpt ? `<span class="fr-research-ex" dir="auto">${esc(src.excerpt)}</span>` : ''}</li>`).join('');
       return `<p class="fr-p fr-research-intro">${esc(lead)}</p><ul class="fr-research-list">${items}</ul>`;
+    }
+
+    function programmeSourcesHtml(ctx) {
+      if (!ctx || typeof ctx !== 'object') return '';
+      const basis = String(ctx.cpf_basis || '').trim();
+      const freshness = String(ctx.freshness_note || '').trim();
+      const rawSources = Array.isArray(ctx.sources) ? ctx.sources : [];
+      const seen = new Set();
+      const items = [];
+      for (const src of rawSources) {
+        if (!src || typeof src !== 'object') continue;
+        const url = safeUrl(src.url);
+        if (!url || seen.has(url)) continue;
+        seen.add(url);
+        const title = plainText(src.title) || url;
+        const kind = String(src.kind || '').toUpperCase();
+        const pid = String(src.project_id || '').trim();
+        const dt = String(src.date || '').trim();
+        const tag = src.is_peer ? 'Peer FCV lesson (illustrative only)' : [kind, pid, dt].filter(Boolean).join(' · ');
+        items.push(`<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>${tag ? `<span class="fr-research-ex" dir="auto">${esc(tag)}</span>` : ''}</li>`);
+      }
+      if (!basis && !items.length) return '';
+      const parts = ['<h4 style="margin:12px 0 6px;font-size:13px;color:#002244">World Bank country programme &amp; portfolio context</h4>'];
+      if (basis) parts.push(`<p class="fr-p fr-research-intro"><strong>Country strategy basis:</strong> ${esc(basis)}${freshness ? ` (${esc(freshness)})` : ''}</p>`);
+      if (items.length) parts.push(`<ul class="fr-research-list">${items.join('')}</ul>`);
+      return parts.join('');
     }
 
     // Numbered section headers; the recorded list feeds the section jump nav.
@@ -493,7 +528,7 @@
       return key ? pill(`${String(level).trim()} priority`, 'fr-pill-' + key) : '';
     }
 
-    const kit = { esc, md, boldFirst, timingLabel, takeSentences, prose, paragraphs, limitParagraphs, verifyList, limitsBox, researchBriefing, numbering, toc, sub, intro, advisory, infoBox, section, closing, meter, scorecard, ratingRows, priorityCard, cards, disclosure, checkItems, pill, levelPill, metaSegments, stripTagNotes };
+    const kit = { esc, md, boldFirst, timingLabel, takeSentences, prose, paragraphs, limitParagraphs, verifyList, limitsBox, researchBriefing, programmeSourcesHtml, numbering, toc, sub, intro, advisory, infoBox, section, closing, meter, scorecard, ratingRows, priorityCard, cards, disclosure, checkItems, pill, levelPill, metaSegments, stripTagNotes };
     return Object.assign(kit, {
       renderNormal: data => renderNormal(kit, data),
       renderClimate: (reader, opts) => renderClimate(kit, reader, opts),
@@ -695,13 +730,16 @@
     const researchFailed = RESEARCH_FAILED_RE.test(String(d.researchBrief || ''));
     const limits = [
       ...provenanceLimits(d.fileNames, researchFailed ? '' : d.researchBrief),
+      programmeBasisLimit(d.programmeContext),
       researchFailed ? RESEARCH_FAILED_NOTE : '',
       d.partial ? 'This run is partial; some sections may be missing.' : '',
       dd && !(Array.isArray(dd.dd_checklist) && dd.dd_checklist.length) ? (dd.dd_checklist_note || '') : '',
       NORMAL_LIMITATION,
     ];
     html += k.section('fr-limits-sec', h('Limitations') + k.disclosure(LIMITS_SUMMARY, k.limitsBox(limits, verifyNotes)));
-    if (d.researchHtml && !researchFailed) html += `<details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body out-body">${d.researchHtml}</div></details>`;
+    const progHtml = k.programmeSourcesHtml(d.programmeContext);
+    const combinedResearchHtml = ((d.researchHtml && !researchFailed) ? d.researchHtml : '') + progHtml;
+    if (combinedResearchHtml) html += `<details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body out-body">${combinedResearchHtml}</div></details>`;
     return linkPriorities(`<article class="fr-readout fr-route-fcv">${head}${k.toc(h.list)}${html}${k.closing()}</article>`, h.list);
   }
   const THEME_QUESTIONS = {
@@ -966,12 +1004,14 @@
     const limitsText = limits || 'This automated screening is advisory and is limited by the coverage and detail of the uploaded documents. The team should confirm material findings through project and country expertise.';
     const ddClimate = o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null;
     const ddNote = ddClimate && !(Array.isArray(ddClimate.dd_checklist) && ddClimate.dd_checklist.length) ? String(ddClimate.dd_checklist_note || '') : '';
-    html += k.section('fr-limits-sec', h('Limitations') + k.disclosure(LIMITS_SUMMARY, k.limitsBox([...provenanceLimits(o.fileNames, noLiveWeb ? '' : o.researchBrief, 'Where a document could not be read'), fallbackNote, ...withheldNotes, limitsText, ddNote, r.advisory_notice], verifyNotes)));
+    html += k.section('fr-limits-sec', h('Limitations') + k.disclosure(LIMITS_SUMMARY, k.limitsBox([...provenanceLimits(o.fileNames, noLiveWeb ? '' : o.researchBrief, 'Where a document could not be read'), programmeBasisLimit(o.programmeContext), fallbackNote, ...withheldNotes, limitsText, ddNote, r.advisory_notice], verifyNotes)));
+    const climateProgHtml = k.programmeSourcesHtml(o.programmeContext);
+    if (climateProgHtml) html += `<details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body out-body">${climateProgHtml}</div></details>`;
     const saysAlready = /does not constitute/i.test(`${limitsText} ${r.advisory_notice || ''}`);
     return linkPriorities(`<article class="fr-readout fr-route-climate">${head}${k.toc(h.list)}${html}${k.closing(saysAlready)}</article>`, h.list);
   }
 
-  const api = { FCV_SCALE, CLIMATE_SCALE, FOCUS_LABELS, DEFINITIONS, CLOSING_LINE, CHEVRON_SVG, PINNED_CLIMATE_GUIDANCE, NORMAL_GUIDANCE, parseStage3Sections, parseSupplementaryPoints, researchDate, provenanceLimits, shortenAtWord, researchSources, orderByLevel, stripTagNotes, extractVerifyNotes, cleanVerifyNote, displayFileName, create };
+  const api = { FCV_SCALE, CLIMATE_SCALE, FOCUS_LABELS, DEFINITIONS, CLOSING_LINE, CHEVRON_SVG, PINNED_CLIMATE_GUIDANCE, NORMAL_GUIDANCE, parseStage3Sections, parseSupplementaryPoints, researchDate, provenanceLimits, programmeBasisLimit, shortenAtWord, researchSources, orderByLevel, stripTagNotes, extractVerifyNotes, cleanVerifyNote, displayFileName, create };
   root.FcvReadout = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,3 +1,22 @@
+### 2026-12-03 Phase 3 automatic country programme & portfolio context (Posit Connect)
+
+Branch `feat/phase3-country-programme-context` adds Flask-agnostic
+`country_programme_context.py` behind a pluggable `CountryContextProvider`
+interface, gated by `FCV_INTERNAL_CONTEXT_ENABLED` (set to `1` in
+`scripts/20261202_deploy_posit.py`; off by default locally and on Render).
+When enabled (unless opted out in the UI), Stage 1 concurrently retrieves:
+(1) latest country CPF/CEN + PLR and up to 4 same-country PADs/ICRs with
+lessons-learned abstracts from the public WDS API (`count_exact=<Country>`),
+and (2) two guarded `mai_search` queries (`country_programme_queries` in
+`fcv_external_query.py`) for CPF pillars/freshness and cross-country sector peer
+lessons. Zero uploaded text, project titles, or P-numbers leave the Bank.
+CPFs >8 years old are dropped, >5y or past-FY CPFs are flagged stale, uploaded
+CPF/CEN documents skip WDS strategy lookup, multi-country runs cap to 3
+allowlisted countries (metadata-only), and Stage 3 displays the CPF/CEN basis
+and clickable links inside Limitations and Background research and sources.
+Stage 3 priority JSON schemas, delimiter schemas, and FCV knowledge base text
+remain unchanged.
+
 ### 2026-10-28 Full approved Word template restored before production
 
 Continue from `docs/20261028_climate-word-layout.md`, the ITS handover

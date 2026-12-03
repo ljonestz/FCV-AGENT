@@ -52,6 +52,7 @@ def test_bundle_contains_entrypoint_manifest_and_bank(bundle):
     for required in (
         "connect_app.py",
         "app.py",
+        "country_programme_context.py",
         "mai_client.py",
         "index.html",
         "requirements.txt",
@@ -218,6 +219,7 @@ def test_deploy_creates_configures_and_activates(tmp_path):
         "FCV_APP_ENV": "posit-qa",
         "FCV_FEEDBACK_ENABLED": "1",
         "FCV_ALLOW_INTERNAL_DOCS": "1",
+        "FCV_INTERNAL_CONTEXT_ENABLED": "1",
         "SECTOR_CARDS_ENABLED": "1",
         "FCV_BUILD_COMMIT": SHA,
     }

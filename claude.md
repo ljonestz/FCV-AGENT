@@ -97,6 +97,16 @@ C:/WBG/Python313/python.exe -m flask --app app run
     `/api/run-express` re-detect on every uploaded document and answer 400 without `classification_override: true`.
   - **Labels:** exports carry the highest marking (Word footer, HTML top line, Copy prefix); no marking on
     Posit defaults to "Official Use Only". Proof tests: `tests/test_official_use_guard.py`.
+- **Country programme & portfolio context (Posit only, since 2026-12-03):**
+  - **Module:** `country_programme_context.py` behind a pluggable `CountryContextProvider` protocol
+    (`WdsAndMaiContextProvider`: public WDS API `count_exact=<Country>` for latest CPF/CEN + PLR and up to
+    4 sector-prioritized PADs/ICRs, plus 2 guarded public `mai_search` queries from `fcv_external_query.py`
+    for CPF pillars/freshness and cross-country FCV peer lessons). Zero uploaded text, titles, or P-numbers
+    leave the Bank.
+  - **Flag:** `FCV_INTERNAL_CONTEXT_ENABLED` (on for `1`/`true`/`yes`/`on`); the deploy script sets it to `1`.
+    Exposed as `internal_context_enabled` on `/health` and `/api/sector-lenses` with a default-ON opt-out toggle.
+    Feeds Stage 1 `content_parts` (Normal FCV) and capped `ContextEvidenceRef` (<=2,500 chars, Climate-FCV),
+    recording the CPF/CEN basis and links in Limitations / Background research and sources.
 
 ## Hard constraints
 
