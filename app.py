@@ -15,6 +15,8 @@ from typing import Any
 from flask import Flask, request, jsonify, send_from_directory, Response, stream_with_context
 from werkzeug.exceptions import RequestEntityTooLarge
 import anthropic
+from fcv_feedback import FeedbackError, build_record as build_feedback_record
+from feedback_store import default_store as default_feedback_store
 from pilot_spend_guard import pilot_http_client
 from mai_client import MaiUnavailable, make_anthropic_client, llm_provider, mai_token_provider
 from fcv_external_query import build_public_brief, climate_queries, core_queries
@@ -9793,7 +9795,95 @@ def health():
         'climate_research_mode': os.environ.get('CLIMATE_RESEARCH_MODE', 'live').strip().lower(),
         'fcv_research_model': research_model,
         'llm_provider': provider,
+        'feedback_enabled': feedback_enabled(),
     })
+
+
+# -- User feedback (Posit build; gated by FCV_FEEDBACK_ENABLED) ---------------
+
+FEEDBACK_RATE_LIMIT = 20
+FEEDBACK_RATE_WINDOW_S = 3600
+_FEEDBACK_HITS: dict[str, list[float]] = {}
+_FEEDBACK_HITS_LOCK = threading.Lock()
+
+
+def feedback_enabled() -> bool:
+    return os.environ.get('FCV_FEEDBACK_ENABLED', '').strip().lower() in ('1', 'true', 'yes')
+
+
+def connect_user() -> str | None:
+    """User name from the Posit Connect credentials header, or None."""
+    raw = request.headers.get('RStudio-Connect-Credentials', '')
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    user = data.get('user') if isinstance(data, dict) else None
+    return user.strip() if isinstance(user, str) and user.strip() else None
+
+
+def _feedback_rate_limited(key: str) -> bool:
+    now = time.monotonic()
+    with _FEEDBACK_HITS_LOCK:
+        hits = [t for t in _FEEDBACK_HITS.get(key, []) if now - t < FEEDBACK_RATE_WINDOW_S]
+        if len(hits) >= FEEDBACK_RATE_LIMIT:
+            _FEEDBACK_HITS[key] = hits
+            return True
+        hits.append(now)
+        _FEEDBACK_HITS[key] = hits
+        return False
+
+
+def _feedback_is_admin() -> bool:
+    if not os.environ.get('CONNECT_SERVER', '').strip():
+        return False
+    admins = {a.strip() for a in os.environ.get('FCV_FEEDBACK_ADMINS', '').split(',') if a.strip()}
+    user = connect_user()
+    return bool(user) and user in admins
+
+
+@app.route('/api/feedback/status')
+def feedback_status():
+    return jsonify({'enabled': feedback_enabled()})
+
+
+@app.route('/api/feedback', methods=['POST'])
+def feedback_submit():
+    if not feedback_enabled():
+        return jsonify({'ok': False, 'error': 'Not found'}), 404
+    user = connect_user()
+    if _feedback_rate_limited(user or request.remote_addr or 'unknown'):
+        return jsonify({'ok': False,
+                        'error': 'Too many submissions. Please try again later.'}), 429
+    try:
+        record = build_feedback_record(
+            request.get_json(silent=True), user=user, build=BUILD_MARKER)
+    except FeedbackError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+    public = {k: v for k, v in record.items() if k != 'user'}
+    app.logger.info('[Feedback] %s', json.dumps(public, ensure_ascii=False))
+    try:
+        default_feedback_store().append(record)
+    except OSError:
+        app.logger.exception('Feedback store write failed; the [Feedback] log line is the backup')
+    return jsonify({'ok': True, 'id': record['id']}), 201
+
+
+@app.route('/api/feedback/export')
+def feedback_export():
+    if not feedback_enabled():
+        return jsonify({'ok': False, 'error': 'Not found'}), 404
+    if not _feedback_is_admin():
+        return jsonify({'ok': False, 'error': 'Forbidden'}), 403
+    store = default_feedback_store()
+    if request.args.get('format', 'jsonl').lower() == 'csv':
+        body, mimetype, name = store.export_csv(), 'text/csv', 'feedback.csv'
+    else:
+        body, mimetype, name = store.export_jsonl(), 'application/x-ndjson', 'feedback.jsonl'
+    return Response(body, mimetype=mimetype,
+                    headers={'Content-Disposition': f'attachment; filename={name}'})
 
 
 app.logger.info(
