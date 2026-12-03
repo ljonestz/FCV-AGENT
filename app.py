@@ -11817,8 +11817,20 @@ MODEL_FALLBACK_NOTICE = (
 
 
 def _fallback_applies(model) -> bool:
-    """Opus rate-limit fallback is for the mAI provider and the reasoning model only."""
+    """Opus rate/quota fallback is for the mAI provider and the reasoning model only."""
     return model == MODEL_REASONING and llm_provider() == "mai"
+
+
+def _is_mai_quota_or_rate_limit(exc: BaseException) -> bool:
+    """True for 429 RateLimitError or mAI APIM 403 Token Quota Exceeded."""
+    if isinstance(exc, anthropic.RateLimitError):
+        return True
+    if isinstance(exc, anthropic.PermissionDeniedError) or (
+        isinstance(exc, anthropic.APIStatusError)
+        and getattr(exc, "status_code", None) == 403
+    ):
+        return "quota" in str(exc).lower()
+    return False
 
 
 class _EnteredStream:
@@ -11839,9 +11851,9 @@ def stream_with_model_fallback(client, *, model, **kwargs):
     """Open client.messages.stream, returning (stream_context, model_used).
 
     Under provider mai, when the requested model is MODEL_REASONING and opening the
-    stream raises RateLimitError (before any token streams), retry once on
-    MODEL_STANDARD. No loop. Otherwise the call is passed through unchanged, so
-    errors propagate exactly as before.
+    stream raises RateLimitError or a 403 token-quota error (before any token
+    streams), retry once on MODEL_STANDARD. No loop. Otherwise the call is passed
+    through unchanged, so errors propagate exactly as before.
     """
     if not _fallback_applies(model):
         return client.messages.stream(model=model, **kwargs), model
@@ -11849,8 +11861,14 @@ def stream_with_model_fallback(client, *, model, **kwargs):
         ctx = client.messages.stream(model=model, **kwargs)
         stream = ctx.__enter__()
         return _EnteredStream(ctx, stream), model
-    except anthropic.RateLimitError:
-        app.logger.warning("Opus rate limited on mAI; retrying once on %s", MODEL_STANDARD)
+    except Exception as exc:
+        if not _is_mai_quota_or_rate_limit(exc):
+            raise
+        app.logger.warning(
+            "Opus unavailable on mAI (%s); retrying once on %s",
+            type(exc).__name__,
+            MODEL_STANDARD,
+        )
     ctx = client.messages.stream(model=MODEL_STANDARD, **kwargs)
     stream = ctx.__enter__()
     return _EnteredStream(ctx, stream), MODEL_STANDARD
@@ -11862,8 +11880,14 @@ def create_with_model_fallback(client, *, model, **kwargs):
         return client.messages.create(model=model, **kwargs), model
     try:
         return client.messages.create(model=model, **kwargs), model
-    except anthropic.RateLimitError:
-        app.logger.warning("Opus rate limited on mAI; retrying once on %s", MODEL_STANDARD)
+    except Exception as exc:
+        if not _is_mai_quota_or_rate_limit(exc):
+            raise
+        app.logger.warning(
+            "Opus unavailable on mAI (%s); retrying once on %s",
+            type(exc).__name__,
+            MODEL_STANDARD,
+        )
     return client.messages.create(model=MODEL_STANDARD, **kwargs), MODEL_STANDARD
 
 
