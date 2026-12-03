@@ -330,8 +330,8 @@ def test_standard_stage1_retains_late_primary_evidence_and_warns_at_cap(monkeypa
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "max_tokens": max_tokens, "stage": stage})
-        fake_stream._last_result = "Stage 1 project extraction."
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].result = "Stage 1 project extraction."
+        kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "stage1"}\n\n'
 
     def fake_research(*_args, **_kwargs):
@@ -400,9 +400,9 @@ def test_express_stage_failure_logs_assessment_and_failed_stage(monkeypatch, cap
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "stage": stage})
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].stop_reason = "end_turn"
         if stage == 1:
-            fake_stream._last_result = "Stage 1 project extraction."
+            kwargs["run_state"].result = "Stage 1 project extraction."
             yield 'data: {"chunk": "stage1"}\n\n'
             return
         raise RuntimeError("mock provider failure at Stage 2")

@@ -12,6 +12,7 @@ from .climate_bank_selector import compact_bank_packet
 from .climate_verified_schemas import validate_summary_fragment
 from live_source_policy import (
     CAUTION_NOTE,
+    PROVIDER_SUMMARY_NOTE,
     country_relevance,
     is_denied,
     is_own_project_source,
@@ -113,7 +114,8 @@ def _block_value(item: Any, name: str, default: Any = None) -> Any:
 
 
 def _with_source_context_caveat(
-    value: Any, context_note: str = "", caution: bool = False
+    value: Any, context_note: str = "", caution: bool = False,
+    provider_summary: bool = False,
 ) -> str:
     """Join the bounded model gap with the provisional-source caveat and notes.
 
@@ -125,6 +127,8 @@ def _with_source_context_caveat(
         notes.append(context_note)
     if caution:
         notes.append(CAUTION_NOTE)
+    if provider_summary:
+        notes.append(PROVIDER_SUMMARY_NOTE)
     for note in notes:
         if note.casefold() not in " ".join(parts).casefold():
             parts.append(note)
@@ -248,8 +252,11 @@ def build_climate_evidence_packet(
             counts['duplicate'] += 1
         elif len(passages) < 64:
             counts['admitted'] += 1
-            passages.append({"id": "", "url": url, "title": title,
-                             "publication_date": publication_date, "excerpt": quote})
+            passage = {"id": "", "url": url, "title": title,
+                       "publication_date": publication_date, "excerpt": quote}
+            if _block_value(item, "provider_summary") is True:
+                passage["provider_summary"] = True
+            passages.append(passage)
         if url_key in by_url:
             # Metadata hits precede native citations; enrich without losing the quote.
             if excerpt and not by_url[url_key]["excerpt"]:
@@ -423,9 +430,11 @@ def resolve_climate_passage_selections(payload: Any, packet: dict[str, Any]) -> 
             geographies = [matched_country]
         url = passage["url"]
         caution = trust_tier(url) == "caution"
+        provider_summary = passage.get("provider_summary") is True
         selection = {**selection, "project_elements": elements, "geographies": geographies,
                      "evidence_gap": _with_source_context_caveat(
-                         selection.get("evidence_gap"), context_note, caution),
+                         selection.get("evidence_gap"), context_note, caution,
+                         provider_summary),
                      "affected_groups": [value for value in _strings(selection.get("affected_groups"), 4, 160)
                                          if _source_label_matches(value, proof)],
                      "systems_or_assets": [value for value in _strings(selection.get("systems_or_assets"), 4, 180)
@@ -437,7 +446,8 @@ def resolve_climate_passage_selections(payload: Any, packet: dict[str, Any]) -> 
             sources.append({"id": source_ids[url_key], "source_type": _policy_source_type(url),
                             "trust_tier": trust_tier(url),
                             "title": passage["title"], "url": url,
-                            "publication_date": passage["publication_date"]})
+                            "publication_date": passage["publication_date"],
+                            **({"provider_summary": True} if provider_summary else {})})
         claims.append({**selection, "id": f"climate-claim-{len(claims) + 1}",
                        "claim": passage["excerpt"], "source_excerpt": passage["excerpt"],
                        "source_ids": [source_ids[url_key]]})
@@ -471,6 +481,7 @@ def verify_climate_research_claims(bundle: dict[str, Any], content: Any) -> dict
     """Use matching provider source passages, never uncited model paraphrases."""
     passages: dict[str, list[str]] = {}
     publication_dates: dict[str, str] = {}
+    provider_summary_urls: set[str] = set()
     received_passages = 0
     for block in (content if isinstance(content, list) else [])[:40]:
         kind = _block_value(block, "type")
@@ -493,6 +504,8 @@ def verify_climate_research_claims(bundle: dict[str, Any], content: Any) -> dict
                 continue
             key = url.casefold().rstrip("/")
             passages.setdefault(key, []).append(re.sub(r"\s+", " ", passage).casefold())
+            if _block_value(item, "provider_summary") is True:
+                provider_summary_urls.add(key)
 
     source_urls = {source["id"]: source["url"].casefold().rstrip("/")
                    for source in bundle.get("sources", [])}
@@ -518,7 +531,9 @@ def verify_climate_research_claims(bundle: dict[str, Any], content: Any) -> dict
             continue
         evidence_gap = _with_source_context_caveat(
             claim.get("evidence_gap"),
-            caution=any(source_caution.get(source_id) for source_id in source_ids))
+            caution=any(source_caution.get(source_id) for source_id in source_ids),
+            provider_summary=any(source_urls.get(source_id) in provider_summary_urls
+                                 for source_id in source_ids))
         # Preserve the source's measured quantity and qualifiers in downstream context.
         claims.append({**claim, "claim": quote, "source_excerpt": quote,
                        "source_ids": source_ids, "evidence_gap": evidence_gap})
@@ -530,7 +545,9 @@ def verify_climate_research_claims(bundle: dict[str, Any], content: Any) -> dict
     cited_ids = {source_id for claim in claims for source_id in claim["source_ids"]}
     sources = [
         {**source, "publication_date": publication_dates.get(
-            source["url"].casefold().rstrip("/"), "")}
+            source["url"].casefold().rstrip("/"), ""),
+         **({"provider_summary": True}
+            if source["url"].casefold().rstrip("/") in provider_summary_urls else {})}
         for source in bundle.get("sources", []) if source["id"] in cited_ids
     ]
     result = {**bundle, "sources": sources, "claims": claims}
@@ -1058,6 +1075,8 @@ def normalize_climate_research_bundle(payload: Any) -> dict[str, Any]:
             "url": url,
             "publication_date": _policy_publication_date(item)[:40],
             "location": _bounded(item.get("location"), 200),
+            **({"provider_summary": True}
+               if item.get("provider_summary") is True else {}),
         })
         if len(sources) == 10:
             break

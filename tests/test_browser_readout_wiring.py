@@ -14,7 +14,7 @@ def html():
 
 def test_module_and_styles_loaded():
     source = html()
-    assert '<script src="/static/fcv_readout.js"></script>' in source
+    assert '<script src="static/fcv_readout.js"></script>' in source
     assert '<style id="fcv-readout-style">' in source
     assert "function frApi(" in source
     assert ".fr-scorecard{" in source and ".fr-pc-hdr{" in source and "@media(max-width:760px)" in source
@@ -356,7 +356,7 @@ FUNCTION
 
 def test_restored_session_adopts_canonical_climate_reader():
     out = _restore_harness("ok")
-    assert out["posted"]["url"] == "/api/climate-report-snapshot"
+    assert out["posted"]["url"] == "api/climate-report-snapshot"
     # The reader is omitted so the server returns the canonical one.
     assert set(out["posted"]["body"]) == {"climate_assessment"}
     assert out["changed"] is True and out["reader"] == "canonical"

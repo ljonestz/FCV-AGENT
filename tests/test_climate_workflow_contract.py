@@ -349,7 +349,7 @@ def test_climate_research_failure_continues_with_bank(
     def stop_after_model_entry(messages, max_tokens, stage, **kwargs):
         model_calls.append(stage)
         if endpoint == "/api/run-stage":
-            app_module._stream_stage._last_result = "Stage 1 output."
+            kwargs["run_state"].result = "Stage 1 output."
             return
         raise RuntimeError("intentional test stop after model entry")
         yield  # pragma: no cover
@@ -588,8 +588,8 @@ def test_standard_climate_stage2_uses_native_prompt_and_canonical_output(
             "max_tokens": max_tokens,
             "stage": stage,
         })
-        fake_stream._last_result = raw_model_output
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].result = raw_model_output
+        kwargs["run_state"].stop_reason = "end_turn"
         yield "data: {\"chunk\": \"model\"}\n\n"
 
     def forbidden_generic_parser(*args, **kwargs):
@@ -686,13 +686,13 @@ def test_express_climate_stage2_uses_native_prompt_and_canonical_output(monkeypa
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "max_tokens": max_tokens, "stage": stage})
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].stop_reason = "end_turn"
         if stage == 1:
-            fake_stream._last_result = "Stage 1 project extraction."
+            kwargs["run_state"].result = "Stage 1 project extraction."
             yield "data: {\"chunk\": \"stage1\"}\n\n"
             return
         if stage == 2:
-            fake_stream._last_result = raw_model_output
+            kwargs["run_state"].result = raw_model_output
             yield "data: {\"chunk\": \"stage2\"}\n\n"
             return
         raise RuntimeError("stop after verified Stage 2")
@@ -767,8 +767,8 @@ def test_standard_non_climate_stage2_retains_generic_contract(monkeypatch):
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "max_tokens": max_tokens, "stage": stage})
-        fake_stream._last_result = "Generic FCV Stage 2 output."
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].result = "Generic FCV Stage 2 output."
+        kwargs["run_state"].stop_reason = "end_turn"
         yield "data: {\"chunk\": \"generic\"}\n\n"
 
     monkeypatch.setattr(app_module, "_stream_stage", fake_stream)
@@ -817,13 +817,13 @@ def test_express_non_climate_stage2_retains_generic_contract(monkeypatch):
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "max_tokens": max_tokens, "stage": stage})
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].stop_reason = "end_turn"
         if stage == 1:
-            fake_stream._last_result = "Stage 1 project extraction."
+            kwargs["run_state"].result = "Stage 1 project extraction."
             yield "data: {\"chunk\": \"stage1\"}\n\n"
             return
         if stage == 2:
-            fake_stream._last_result = "Generic FCV Stage 2 output."
+            kwargs["run_state"].result = "Generic FCV Stage 2 output."
             yield "data: {\"chunk\": \"stage2\"}\n\n"
             return
         raise RuntimeError("stop after verified Stage 2")
@@ -918,13 +918,13 @@ def test_climate_recovery_failure_blocks_both_workflows(monkeypatch, endpoint):
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         model_stages.append(stage)
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].stop_reason = "end_turn"
         if stage == 1:
-            fake_stream._last_result = "Stage 1 project extraction."
+            kwargs["run_state"].result = "Stage 1 project extraction."
             yield 'data: {"chunk": "stage1"}\n\n'
             return
         if stage == 2:
-            fake_stream._last_result = "%%%LENS_DIAGNOSTIC_START%%%" + json.dumps(_canonical_payload()) + "%%%LENS_DIAGNOSTIC_END%%%"
+            kwargs["run_state"].result = "%%%LENS_DIAGNOSTIC_START%%%" + json.dumps(_canonical_payload()) + "%%%LENS_DIAGNOSTIC_END%%%"
             yield 'data: {"chunk": "stage2"}\n\n'
             return
         raise AssertionError("Stage 3 must not run after Climate recovery failure")
@@ -1133,8 +1133,8 @@ def test_standard_climate_stage3_branches_before_generic_prompt_and_compacts_his
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "max_tokens": max_tokens, "stage": stage})
-        fake_stream._last_result = stage3_output[0]
-        fake_stream._last_stop_reason = "end_turn"
+        kwargs["run_state"].result = stage3_output[0]
+        kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "priority-json"}\n\n'
 
     monkeypatch.setattr(app_module, "_stream_stage", fake_stream)
@@ -1203,8 +1203,8 @@ def test_express_climate_stage3_branches_before_generic_prompt_and_compacts_hist
 
     def fake_stream(messages, max_tokens, stage, **kwargs):
         calls.append({"messages": messages, "max_tokens": max_tokens, "stage": stage})
-        fake_stream._last_stop_reason = "end_turn"
-        fake_stream._last_result = (
+        kwargs["run_state"].stop_reason = "end_turn"
+        kwargs["run_state"].result = (
             "Stage 1 project extraction." if stage == 1 else
             "%%%LENS_DIAGNOSTIC_START%%%" + json.dumps(express_diagnostic) + "%%%LENS_DIAGNOSTIC_END%%%" if stage == 2 else
             stage3_output[0]

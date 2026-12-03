@@ -7,6 +7,7 @@ import threading
 import time
 import uuid
 import hashlib
+from html import escape as html_escape
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -15,6 +16,17 @@ from flask import Flask, request, jsonify, send_from_directory, Response, stream
 from werkzeug.exceptions import RequestEntityTooLarge
 import anthropic
 from pilot_spend_guard import pilot_http_client
+from mai_client import MaiUnavailable, make_anthropic_client, llm_provider, mai_token_provider
+from fcv_external_query import build_public_brief, climate_queries, core_queries
+from mai_research import (
+    CLIMATE_MAX_SOURCES,
+    CLIMATE_RESULTS_PER_BLOCK,
+    CORE_MAX_SOURCES,
+    hazards_from_bank_context,
+    protected_terms_from_profile,
+    run_mai_research,
+)
+from types import SimpleNamespace
 from fcv_presentation import (
     bullet_finding_sections,
     priority_advisory_text,
@@ -7202,14 +7214,15 @@ def _fallback_concise_priority(priority: dict[str, Any]) -> dict[str, Any] | Non
     }
 
 
-def log_stage3_parse_failure(assessment_id, response_text, parsed, max_tokens):
+def log_stage3_parse_failure(assessment_id, response_text, parsed, max_tokens,
+                             stop_reason=None, output_tokens=None):
     if parsed.get('error'):
         app.logger.warning(
             'Stage 3 parse failed: assessment_id=%s stop_reason=%s '
             'output_tokens=%s max_tokens=%s text_chars=%s json_start=%s json_end=%s',
             assessment_id or 'unknown',
-            getattr(_stream_stage, '_last_stop_reason', None) or 'unknown',
-            getattr(_stream_stage, '_last_output_tokens', None),
+            stop_reason or 'unknown',
+            output_tokens,
             max_tokens,
             len(response_text or ''),
             '%%%JSON_START%%%' in (response_text or ''),
@@ -8285,6 +8298,72 @@ def extract_sector_name(project_doc_text: str, api_client) -> str:
         return "Development"
 
 
+def _make_mai_search(timeout: float = 60.0):
+    """mAI search gateway for research under FCV_LLM_PROVIDER=mai."""
+    from mai_search import MaiSearch
+
+    return MaiSearch(mai_token_provider(), timeout=timeout)
+
+
+def _mai_research_inputs(
+    country: str,
+    sector: str,
+    project_profile: dict | None,
+    *,
+    hazards=(),
+) -> tuple[list[str], list[str], str, list[str]]:
+    """Public brief queries plus the guard inputs for one mAI research call.
+
+    Returns (core_queries, climate_queries, document_text, protected_terms).
+    Queries are filled only from allowlisted public fields.
+    """
+    profile = project_profile if isinstance(project_profile, dict) else {}
+    brief = build_public_brief(
+        country, sector, hazards=hazards, year=datetime.now(timezone.utc).year,
+    )
+    public_words = re.findall(
+        r"[a-z0-9]+",
+        " ".join([brief.country, brief.sector, *brief.hazards]).casefold(),
+    )
+    terms = protected_terms_from_profile(profile, public_words=public_words)
+    document_text = str(profile.get("document_excerpt") or "")
+    return core_queries(brief), climate_queries(brief), document_text, terms
+
+
+def _run_fcv_web_research_mai(
+    country: str,
+    sector: str,
+    api_client,
+    max_tokens: int,
+    prompt: str,
+    project_profile: dict | None,
+    assessment_id: str,
+) -> list:
+    """Guarded public queries -> mAI search -> Claude synthesis blocks."""
+    queries, _, document_text, terms = _mai_research_inputs(
+        country, sector, project_profile,
+    )
+    if not queries:
+        return []
+    research_model = _effective_fcv_research_model()
+    with _make_mai_search() as search:
+        return run_mai_research(
+            queries=queries,
+            synthesis_prompt=prompt,
+            client=api_client,
+            model=research_model,
+            max_tokens=max_tokens,
+            document_text=document_text,
+            protected_terms=terms,
+            assessment_id=assessment_id,
+            search=search,
+            max_sources=CORE_MAX_SOURCES,
+            thinking=(
+                {"type": "disabled"} if research_model == MODEL_LIGHT else None
+            ),
+        )
+
+
 def run_fcv_web_research(
     country: str,
     sector: str,
@@ -8294,16 +8373,62 @@ def run_fcv_web_research(
     max_uses: int = 4,
     *,
     project_profile: dict | None = None,
+    assessment_id: str = "",
 ) -> dict:
     """
     Run automated FCV web research for the given country using the Anthropic
-    web search tool. Returns a dict with 'brief' (str) and 'country' (str).
+    web search tool, or under FCV_LLM_PROVIDER=mai through guarded public
+    queries, mAI search and a Claude synthesis. Returns a dict with 'brief'
+    (str) and 'country' (str).
     Timeout handled by the httpx client (get_research_client, 120s total).
     """
     researched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     prompt = build_core_research_prompt(
         country, sector, project_profile, max_uses=max_uses, as_of=researched_at,
     )
+    unavailable = {
+        'brief': f'*Web research for {country} could not be completed — proceeding without supplemental research.*',
+        'country': country,
+        'ccdr_context': {},
+        'sources': [],
+        'status': 'unavailable',
+    }
+    try:
+        mai_mode = llm_provider() == "mai"
+    except ValueError as e:
+        print(f"[WebResearch ERROR] {type(e).__name__}", flush=True)
+        return unavailable
+    if mai_mode and os.environ.get(
+        'CLIMATE_RESEARCH_MODE', ''
+    ).strip().lower() == 'bank_only':
+        # Under mai, bank_only suppresses every external query, core included.
+        print("[WebResearch] skipped: CLIMATE_RESEARCH_MODE=bank_only", flush=True)
+        return {
+            **unavailable,
+            'brief': (
+                f'*Web research for {country} was turned off by configuration; '
+                'proceeding without supplemental research.*'
+            ),
+        }
+    if mai_mode:
+        try:
+            blocks = _run_fcv_web_research_mai(
+                country, sector, api_client, max_tokens, prompt,
+                project_profile, assessment_id,
+            )
+            if not blocks:
+                print("[WebResearch] mAI search returned no usable sources", flush=True)
+                return unavailable
+            result = normalize_core_research_response(
+                blocks, country, researched_at=researched_at,
+                project_ids=(project_profile or {}).get("project_ids", []),
+            )
+            result['ccdr_context'] = {}
+            return result
+        except Exception as e:  # noqa: BLE001 - research degrades, never fails Stage 1
+            # Type only: no token, query or document text in the log.
+            print(f"[WebResearch ERROR] mai {type(e).__name__}", flush=True)
+            return unavailable
     try:
         research_model = _effective_fcv_research_model()
         request_options = {
@@ -8330,13 +8455,7 @@ def run_fcv_web_research(
 
     except Exception as e:
         print(f"[WebResearch ERROR] {type(e).__name__}: {e}", flush=True)
-        return {
-            'brief': f'*Web research for {country} could not be completed — proceeding without supplemental research.*',
-            'country': country,
-            'ccdr_context': {},
-            'sources': [],
-            'status': 'unavailable',
-        }
+        return unavailable
 
 
 _CLIMATE_TELEMETRY_SOURCE_TYPES = {
@@ -8487,6 +8606,62 @@ def log_climate_priority_summary(
 CLIMATE_RESEARCH_ATTEMPT_CAP_SECONDS = 135
 
 
+def _climate_mai_response(
+    country: str,
+    sector: str,
+    project_profile: dict[str, Any],
+    api_client,
+    research_model: str,
+    prompt: str,
+    assessment_id: str,
+    *,
+    timeout_cap: float,
+    deadline: float | None,
+    clock,
+) -> SimpleNamespace:
+    """One Climate search attempt on mAI, shaped like a provider response.
+
+    Hazards come from the public climate bank context and are allowlisted by
+    build_public_brief. One result block per query keeps the existing evidence
+    packet (8 results per block) and its two-block structuring trigger intact.
+    """
+    profile = project_profile if isinstance(project_profile, dict) else {}
+    _, queries, document_text, terms = _mai_research_inputs(
+        country, sector, profile,
+        hazards=hazards_from_bank_context(profile.get("bank_context")),
+    )
+    blocks: list = []
+    if queries and timeout_cap > 0:
+        attempt_deadline = clock() + timeout_cap
+        if deadline is not None:
+            attempt_deadline = min(attempt_deadline, deadline)
+        with _make_mai_search(timeout=min(60.0, timeout_cap)) as search:
+            blocks = run_mai_research(
+                queries=queries,
+                synthesis_prompt=prompt,
+                client=api_client,
+                model=research_model,
+                max_tokens=3000,
+                document_text=document_text,
+                protected_terms=terms,
+                assessment_id=assessment_id,
+                search=search,
+                max_sources=CLIMATE_MAX_SOURCES,
+                per_query_cap=CLIMATE_RESULTS_PER_BLOCK,
+                # No tool turns to interleave: keep the 3000-token budget for notes.
+                # Sonnet 5.5 rejects "disabled" (400); between_tools is its off
+                # setting when no tools are passed.
+                thinking=(
+                    {"type": "disabled"} if research_model == MODEL_LIGHT
+                    else {"type": "between_tools"}
+                ),
+                timeout_cap=timeout_cap,
+                deadline=attempt_deadline,
+                clock=clock,
+            )
+    return SimpleNamespace(content=blocks, stop_reason="end_turn", usage=None)
+
+
 def run_climate_web_research(
     country: str,
     sector: str,
@@ -8514,11 +8689,20 @@ def run_climate_web_research(
 
     try:
         research_model = _effective_fcv_research_model()
+        mai_mode = llm_provider() == "mai"
     except ValueError as exc:
         return finish(normalize_climate_research_bundle({
             "status": "failed",
             "attempts": 0,
             "failure_reason": str(exc),
+        }))
+    if mai_mode and os.environ.get(
+        'CLIMATE_RESEARCH_MODE', ''
+    ).strip().lower() == 'bank_only':
+        # No external query may be built or sent in the bank-only pilot.
+        return finish(normalize_climate_research_bundle({
+            'attempts': 0,
+            'failure_reason': 'Live web research is disabled for this bank-based supervised pilot; current-context claims require human source review.',
         }))
 
     def passage_count(
@@ -8565,11 +8749,20 @@ def run_climate_web_research(
                 # Haiku's adaptive default can consume the bounded notes budget.
                 request_options["thinking"] = {"type": "disabled"}
             provider_content = []
-            response = api_client.beta.messages.create(
-                **request_options,
-                messages=messages,
-                timeout=min(remaining, CLIMATE_RESEARCH_ATTEMPT_CAP_SECONDS),
-            )
+            if mai_mode:
+                # Synthesised blocks end the turn, so pause_turn never follows.
+                response = _climate_mai_response(
+                    country, sector, project_profile, api_client,
+                    research_model, prompt, assessment_id,
+                    timeout_cap=min(remaining, CLIMATE_RESEARCH_ATTEMPT_CAP_SECONDS),
+                    deadline=deadline, clock=clock,
+                )
+            else:
+                response = api_client.beta.messages.create(
+                    **request_options,
+                    messages=messages,
+                    timeout=min(remaining, CLIMATE_RESEARCH_ATTEMPT_CAP_SECONDS),
+                )
             provider_content.extend(response.content)
             if getattr(response, "stop_reason", "") == "pause_turn":
                 block_types = [
@@ -9097,6 +9290,7 @@ def _iter_stage1_research(
                 core_budget["max_tokens"],
                 core_budget["max_uses"],
                 project_profile=project_profile,
+                assessment_id=assessment_id,
             )] = "core"
         if climate_enabled:
             futures[pool.submit(
@@ -9484,9 +9678,7 @@ def get_client():
     """Main client for streaming LLM calls (Stages 1-3). Generous timeout."""
     global _client
     if _client is None:
-        _client = anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY"),
-            **pilot_http_client(),
+        _client = make_anthropic_client(
             timeout=httpx.Timeout(timeout=600.0, connect=30.0)
         )
     return _client
@@ -9501,9 +9693,7 @@ def get_fast_client():
     """
     global _fast_client
     if _fast_client is None:
-        _fast_client = anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY"),
-            **pilot_http_client(),
+        _fast_client = make_anthropic_client(
             timeout=httpx.Timeout(timeout=25.0, connect=10.0)
         )
     return _fast_client
@@ -9516,11 +9706,8 @@ def get_lens_recovery_client():
     """Client for one bounded structured sector-lens recovery request."""
     global _lens_recovery_client
     if _lens_recovery_client is None:
-        _lens_recovery_client = anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY"),
-            **pilot_http_client(),
-            timeout=httpx.Timeout(timeout=120.0, connect=10.0),
-            max_retries=0,
+        _lens_recovery_client = make_anthropic_client(
+            timeout=httpx.Timeout(timeout=120.0, connect=10.0), max_retries=0
         )
     return _lens_recovery_client
 
@@ -9533,11 +9720,8 @@ def get_research_client():
     """
     global _research_client
     if _research_client is None:
-        _research_client = anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY"),
-            **pilot_http_client(),
-            timeout=httpx.Timeout(timeout=120.0, connect=10.0),
-            max_retries=0,
+        _research_client = make_anthropic_client(
+            timeout=httpx.Timeout(timeout=120.0, connect=10.0), max_retries=0
         )
     return _research_client
 
@@ -9550,12 +9734,44 @@ def index():
         resp = send_from_directory(static_path, 'index.html')
     else:
         resp = send_from_directory(base, 'index.html')
+    banner = _moved_notice_html()
+    if banner:
+        resp.direct_passthrough = False
+        html = resp.get_data(as_text=True)
+        marker = '<body>'
+        if marker in html:
+            html = html.replace(marker, marker + banner, 1)
+            resp = Response(html, mimetype='text/html')
     resp.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     resp.headers['Pragma'] = 'no-cache'
     return resp
 
 
-BUILD_MARKER = os.environ.get("RENDER_GIT_COMMIT", "")[:12] or "dev"
+def _moved_notice_html():
+    """Banner for the Render build pointing at the internal Posit version.
+
+    Driven by FCV_MOVED_NOTICE_URL, read per request. Only an absolute https URL
+    is accepted; anything else yields no banner.
+    """
+    url = (os.environ.get('FCV_MOVED_NOTICE_URL') or '').strip()
+    if not re.match(r'^https://[^\s/]+', url):
+        return ''
+    safe = html_escape(url, quote=True)
+    return (
+        '<div role="status" style="background:#fff4d6;border-bottom:1px solid #e0b84c;'
+        'color:#1a1a1a;padding:10px 16px;font:14px/1.4 Arial,sans-serif;text-align:center">'
+        "The FCV Project Screener has moved to the World Bank's internal Posit Connect. "
+        f'Please use the internal version: <a href="{safe}">{safe}</a></div>'
+    )
+
+
+def _build_marker() -> str:
+    """Short build sha: Render sets RENDER_GIT_COMMIT, the Posit deploy sets FCV_BUILD_COMMIT."""
+    commit = os.environ.get("RENDER_GIT_COMMIT") or os.environ.get("FCV_BUILD_COMMIT") or ""
+    return commit.strip()[:12] or "dev"
+
+
+BUILD_MARKER = _build_marker()
 
 
 @app.route('/health')
@@ -9565,6 +9781,10 @@ def health():
         research_model = _effective_fcv_research_model()
     except ValueError:
         research_model = "invalid"
+    try:
+        provider = llm_provider()
+    except ValueError:
+        provider = "invalid"
     return jsonify({
         'status': 'ok',
         'build': BUILD_MARKER,
@@ -9572,6 +9792,7 @@ def health():
         'climate_verified_run_mode': verified_runtime.mode,
         'climate_research_mode': os.environ.get('CLIMATE_RESEARCH_MODE', 'live').strip().lower(),
         'fcv_research_model': research_model,
+        'llm_provider': provider,
     })
 
 
@@ -10630,22 +10851,24 @@ def run_stage():
                     (NATIVE_CLIMATE_STAGE3_MAX_TOKENS if _native_climate_stage3 else _stage_output_budget(3)) if stage == 3 else
                     _stage2_cap
                 )
+                _stage_run = StageRunState()
                 for event in _stream_stage(
                     messages,
                     _stage_max_tokens,
                     stage,
                     max_seconds=_stage_timeout_seconds(stage),
+                    run_state=_stage_run,
                 ):
                     yield event
 
-                full_text = _stream_stage._last_result
+                full_text = _stage_run.result
 
                 # Truncation observability: a climate-active Stage 2 cut off at
                 # the output ceiling drops the tail of the diagnostic block
                 # (reflections/integration), which forces recovery downstream.
                 if (
                     stage == 2 and _climate_active
-                    and _stream_stage._last_stop_reason == 'max_tokens'
+                    and _stage_run.stop_reason == 'max_tokens'
                 ):
                     app.logger.warning(
                         'Stage 2 climate output hit max_tokens (cap=%s); '
@@ -10658,6 +10881,7 @@ def run_stage():
                 # vocabulary that QA flagged; Stage 1 extraction text is not
                 # instrument-prescriptive in the same way.
                 _stage3_prose_report = None
+                _prose_model_notice = None
                 if (
                     not is_impl
                     and stage in (2, 3)
@@ -10667,13 +10891,14 @@ def run_stage():
                     _vocab_violations = validate_instrument_vocabulary(full_text, instrument_type)
                     if _vocab_violations:
                         full_text = repair_vocabulary_violations(full_text, instrument_type, _vocab_violations, stage)
-                        _stream_stage._last_result = full_text
+                        _stage_run.result = full_text
                     if stage == 3 and not lens_context['active_lenses']:
                         _prose_holder = {}
                         yield from _stage3_prose_repair_events(full_text, assessment_id, _prose_holder)
                         full_text = _prose_holder.get('text', full_text)
-                        _stream_stage._last_result = full_text
+                        _stage_run.result = full_text
                         _stage3_prose_report = _prose_holder.get('report')
+                        _prose_model_notice = _prose_holder.get('model_notice')
 
                 # Post-processing: extract structured data from delimited blocks
                 priorities = []
@@ -10802,6 +11027,8 @@ def run_stage():
                             assessment_id, full_text, parsed,
                             NATIVE_CLIMATE_STAGE3_MAX_TOKENS if _native_climate_stage3
                             else _stage_output_budget(3),
+                            stop_reason=_stage_run.stop_reason,
+                            output_tokens=_stage_run.output_tokens,
                         )
                         _recovery = {}
                         _failed_text, _failed_parse = full_text, parsed
@@ -10816,6 +11043,8 @@ def run_stage():
                         assessment_id, full_text, parsed,
                         NATIVE_CLIMATE_STAGE3_MAX_TOKENS if _native_climate_stage3
                         else _stage_output_budget(3),
+                        stop_reason=_stage_run.stop_reason,
+                        output_tokens=_stage_run.output_tokens,
                     )
                     if _native_climate_stage3:
                         parsed = enforce_climate_priority_provenance(
@@ -10957,6 +11186,10 @@ def run_stage():
                     strip_lens_blocks(clean_stage1_output(full_text))
                     if stage == 1 else strip_lens_blocks(sector_cards_mod.strip_sector_blocks(full_text))
                 )
+                _step_model_notice = (
+                    (_stage_run.model_notice if stage in (2, 3) else None)
+                    or _prose_model_notice
+                )
                 done_data = {
                     'done': True,
                     'result': display_full_text,
@@ -11062,12 +11295,14 @@ def run_stage():
                             doc_type=stage3_document_type,
                         ))
 
+                if _step_model_notice:
+                    done_data['model_fallback_notice'] = _step_model_notice
                 yield f"data: {json.dumps(done_data)}\n\n"
 
-            except anthropic.AuthenticationError:
-                yield f"data: {json.dumps({'error': 'Invalid API key.'})}\n\n"
+            except anthropic.AuthenticationError as e:
+                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
             except Exception as e:
-                yield f"data: {json.dumps({'error': str(e)})}\n\n"
+                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
 
         def generate():
             yield from _stream_workflow_events(workflow_events, assessment_id)
@@ -11193,6 +11428,62 @@ def _stage_model(stage_num):
     return MODEL_REASONING if stage_num in (2, 3) else MODEL_STANDARD
 
 
+MODEL_FALLBACK_NOTICE = (
+    "This stage ran on Claude Sonnet 5.5 because Claude Opus 5.5 was at its rate limit."
+)
+
+
+def _fallback_applies(model) -> bool:
+    """Opus rate-limit fallback is for the mAI provider and the reasoning model only."""
+    return model == MODEL_REASONING and llm_provider() == "mai"
+
+
+class _EnteredStream:
+    """Context manager over a stream that is already entered (fallback path)."""
+
+    def __init__(self, ctx, stream):
+        self._ctx = ctx
+        self._stream = stream
+
+    def __enter__(self):
+        return self._stream
+
+    def __exit__(self, *exc_info):
+        return self._ctx.__exit__(*exc_info)
+
+
+def stream_with_model_fallback(client, *, model, **kwargs):
+    """Open client.messages.stream, returning (stream_context, model_used).
+
+    Under provider mai, when the requested model is MODEL_REASONING and opening the
+    stream raises RateLimitError (before any token streams), retry once on
+    MODEL_STANDARD. No loop. Otherwise the call is passed through unchanged, so
+    errors propagate exactly as before.
+    """
+    if not _fallback_applies(model):
+        return client.messages.stream(model=model, **kwargs), model
+    try:
+        ctx = client.messages.stream(model=model, **kwargs)
+        stream = ctx.__enter__()
+        return _EnteredStream(ctx, stream), model
+    except anthropic.RateLimitError:
+        app.logger.warning("Opus rate limited on mAI; retrying once on %s", MODEL_STANDARD)
+    ctx = client.messages.stream(model=MODEL_STANDARD, **kwargs)
+    stream = ctx.__enter__()
+    return _EnteredStream(ctx, stream), MODEL_STANDARD
+
+
+def create_with_model_fallback(client, *, model, **kwargs):
+    """Non-streaming counterpart: returns (response, model_used); same rules."""
+    if not _fallback_applies(model):
+        return client.messages.create(model=model, **kwargs), model
+    try:
+        return client.messages.create(model=model, **kwargs), model
+    except anthropic.RateLimitError:
+        app.logger.warning("Opus rate limited on mAI; retrying once on %s", MODEL_STANDARD)
+    return client.messages.create(model=MODEL_STANDARD, **kwargs), MODEL_STANDARD
+
+
 STAGE3_PROSE_REPAIR_MAX_TOKENS = 6000
 
 
@@ -11217,14 +11508,18 @@ def _stage3_prose_repair_events(text, assessment_id, holder):
         return
 
     def call_model(prompt):
-        resp = get_client().messages.create(
+        resp, _used = create_with_model_fallback(
+            get_client(),
             model=_stage_model(3),
             max_tokens=STAGE3_PROSE_REPAIR_MAX_TOKENS,
             messages=[{"role": "user", "content": prompt}],
         )
+        if _used != _stage_model(3):
+            fallback_used['v'] = True
         return "".join(getattr(block, "text", "") for block in resp.content)
 
     result = {}
+    fallback_used = {}
 
     def _run():
         try:
@@ -11240,6 +11535,8 @@ def _stage3_prose_repair_events(text, assessment_id, holder):
             yield f"data: {json.dumps({'keepalive': True})}\n\n"
     holder['text'] = result.get('text') or text
     holder['report'] = result.get('report')
+    if fallback_used.get('v'):
+        holder['model_notice'] = MODEL_FALLBACK_NOTICE
     app.logger.info(
         "Stage 3 prose repair assessment_id=%s report=%s",
         assessment_id or 'unknown', json.dumps(holder['report']),
@@ -11260,12 +11557,39 @@ def _stage_timeout_message(stage_num, max_seconds):
     )
 
 
+MAI_AUTH_FAILURE_MESSAGE = (
+    'The internal AI service could not authorise this app. Please contact the app owner.'
+)
+
+
+def _is_mai_auth_failure(exc) -> bool:
+    """True when mAI credentials failed: MaiUnavailable anywhere in the cause
+    chain (the httpx hook surfaces it as an APIConnectionError), or an
+    AuthenticationError while the provider is mai."""
+    seen = set()
+    current = exc
+    while current is not None and id(current) not in seen:
+        if isinstance(current, MaiUnavailable):
+            return True
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    if isinstance(exc, anthropic.AuthenticationError):
+        try:
+            return llm_provider() == 'mai'
+        except ValueError:
+            return False
+    return False
+
+
 def _is_transient_stream_error(exc) -> bool:
     """True for transient provider errors that are safe to retry on stream open:
     Anthropic 'Overloaded' (529), 5xx, rate-limit, and connection errors. A mid-stream
     'overloaded_error' event surfaces as a generic exception whose string contains
     'overloaded', so match on that too. Hard client errors (bad JSON, auth, 4xx other
-    than 429) are NOT transient and must not be retried."""
+    than 429) are NOT transient and must not be retried, nor is an mAI authorisation
+    failure that arrives wrapped as a connection error."""
+    if _is_mai_auth_failure(exc):
+        return False
     if isinstance(exc, (anthropic.InternalServerError, anthropic.APIConnectionError,
                         anthropic.RateLimitError)):
         return True
@@ -11278,12 +11602,34 @@ def _is_transient_stream_error(exc) -> bool:
     ))
 
 
+def _route_error_text(exc, default: str) -> str:
+    """SSE error text for a route: the owner-contact message on an mAI
+    authorisation failure, otherwise the route's existing text."""
+    return MAI_AUTH_FAILURE_MESSAGE if _is_mai_auth_failure(exc) else default
+
+
 def _transient_stream_user_message(exc) -> str:
     """User-facing message: friendly guidance for transient overload, raw detail otherwise."""
+    if _is_mai_auth_failure(exc):
+        return MAI_AUTH_FAILURE_MESSAGE
     if _is_transient_stream_error(exc):
         return ('The AI service is temporarily overloaded. Please wait a moment and '
                 'click "Retry this stage".')
     return str(exc)
+
+
+@dataclass
+class StageRunState:
+    """Per-call outcome of one _stream_stage run.
+
+    Each request creates its own holder, so concurrent users sharing one
+    process (Posit Connect) never see each other's text, stop reason or
+    model-fallback notice.
+    """
+    result: str = ''
+    stop_reason: str | None = None
+    output_tokens: int | None = None
+    model_notice: str | None = None
 
 
 def _stream_stage(
@@ -11292,6 +11638,7 @@ def _stream_stage(
     stage_num,
     max_seconds=None,
     keepalive_interval=STREAM_KEEPALIVE_SECONDS,
+    run_state=None,
 ):
     """Run one Anthropic streaming call with keepalive pings.
 
@@ -11299,15 +11646,19 @@ def _stream_stage(
       - {"chunk": "...", "stage": N}  for each text chunk
       - {"keepalive": true}           every 20s if no data flowing
 
-    After the generator is fully exhausted, the full collected text is
-    available via _stream_stage._last_result (a function attribute).
+    The collected text, stop reason, output tokens and model-fallback notice
+    are written to ``run_state`` (a StageRunState owned by the caller), never
+    to module or function state, so concurrent requests stay isolated.
     """
     import queue as _q
+    state = run_state if run_state is not None else StageRunState()
+    state.result = ''
+    state.stop_reason = None
+    state.output_tokens = None
+    state.model_notice = None
     collected = []
     stream_q = _q.Queue()
     started_at = time.monotonic()
-    _stream_stage._last_stop_reason = None
-    _stream_stage._last_output_tokens = None
     if max_seconds is None:
         max_seconds = _stage_timeout_seconds(stage_num)
 
@@ -11319,11 +11670,16 @@ def _stream_stage(
         for attempt in range(1, max_attempts + 1):
             streamed_any = False
             try:
-                with get_client().messages.stream(
+                _ctx, _used_model = stream_with_model_fallback(
+                    get_client(),
                     model=_stage_model(stage_num),
                     max_tokens=max_tokens,
-                    messages=messages
-                ) as s:
+                    messages=messages,
+                )
+                state.model_notice = (
+                    MODEL_FALLBACK_NOTICE if _used_model != _stage_model(stage_num) else None
+                )
+                with _ctx as s:
                     for chunk in s.text_stream:
                         streamed_any = True
                         stream_q.put(('chunk', chunk))
@@ -11333,14 +11689,14 @@ def _stream_stage(
                     # normal completion.
                     try:
                         final = s.get_final_message()
-                        _stream_stage._last_stop_reason = getattr(
+                        state.stop_reason = getattr(
                             final, 'stop_reason', None
                         )
-                        _stream_stage._last_output_tokens = getattr(
+                        state.output_tokens = getattr(
                             getattr(final, 'usage', None), 'output_tokens', None
                         )
                     except Exception:
-                        _stream_stage._last_stop_reason = None
+                        state.stop_reason = None
                 stream_q.put(('done', None))
                 return
             except Exception as e:
@@ -11364,7 +11720,7 @@ def _stream_stage(
     while True:
         elapsed = time.monotonic() - started_at
         if max_seconds is not None and elapsed >= max_seconds:
-            _stream_stage._last_result = ''.join(collected)
+            state.result = ''.join(collected)
             raise TimeoutError(_stage_timeout_message(stage_num, max_seconds))
 
         wait_seconds = keepalive_interval
@@ -11375,7 +11731,7 @@ def _stream_stage(
         except _q.Empty:
             elapsed = time.monotonic() - started_at
             if max_seconds is not None and elapsed >= max_seconds:
-                _stream_stage._last_result = ''.join(collected)
+                state.result = ''.join(collected)
                 raise TimeoutError(_stage_timeout_message(stage_num, max_seconds))
             yield f"data: {json.dumps({'keepalive': True, 'stage': stage_num})}\n\n"
             continue
@@ -11385,11 +11741,11 @@ def _stream_stage(
         elif kind == 'done':
             break
         elif kind == 'error':
-            _stream_stage._last_result = ''.join(collected)
+            state.result = ''.join(collected)
             raise Exception(payload)
 
     # Store collected text so the caller can access it after iteration
-    _stream_stage._last_result = ''.join(collected)
+    state.result = ''.join(collected)
 
 
 @app.route('/api/run-express', methods=['POST'])
@@ -11925,9 +12281,10 @@ def run_express():
 
                 # ── Stream Stage 1 ──
                 yield f"data: {json.dumps({'status': 'preparing_analysis'})}\n\n"
-                for event in _stream_stage(stage1_messages, _stage_output_budget(1), 1):
+                _s1_run = StageRunState()
+                for event in _stream_stage(stage1_messages, _stage_output_budget(1), 1, run_state=_s1_run):
                     yield event
-                stage1_output = _stream_stage._last_result
+                stage1_output = _s1_run.result
 
                 # Extract doc_type / process_type from Stage 1 output
                 dt_match = re.search(r'%%%DOC_TYPE:\s*([^%\n]+)%%%', stage1_output)
@@ -12196,13 +12553,15 @@ def run_express():
                 # assessments can exceed 8,000 tokens before the closing delimiter.
                 _climate_active_s2 = climate_active(analysis_state)
                 _stage2_cap = _stage_output_budget(2)
-                for event in _stream_stage(stage2_messages, _stage2_cap, 2):
+                _s2_run = StageRunState()
+                for event in _stream_stage(stage2_messages, _stage2_cap, 2, run_state=_s2_run):
                     yield event
-                stage2_output = _stream_stage._last_result
+                stage2_output = _s2_run.result
+                _s2_model_notice = _s2_run.model_notice
 
                 # Truncation observability: see the step-by-step route for the
                 # rationale — a max_tokens cut drops the diagnostic tail.
-                if _climate_active_s2 and _stream_stage._last_stop_reason == 'max_tokens':
+                if _climate_active_s2 and _s2_run.stop_reason == 'max_tokens':
                     app.logger.warning(
                         'Stage 2 climate output hit max_tokens (cap=%s); '
                         'diagnostic tail may be truncated: assessment_id=%s',
@@ -12338,6 +12697,8 @@ def run_express():
                     'climate_integration': climate_integration_payload(lens_diagnostic),
                     'climate_grounding': climate_grounding_envelope(climate_grounding),
                 }
+                if _s2_model_notice:
+                    _stage2_done['model_fallback_notice'] = _s2_model_notice
                 yield f"data: {json.dumps(_stage2_done)}\n\n"
 
                 # ════════════════════════════════════════════════════════════
@@ -12541,13 +12902,17 @@ def run_express():
                     conversation_history + [{"role": "user", "content": stage3_prompt}]
                 )
 
+                _s3_run = StageRunState()
                 for event in _stream_stage(
                     stage3_messages,
                     NATIVE_CLIMATE_STAGE3_MAX_TOKENS if _native_climate_s3 else _stage_output_budget(3),
                     3,
+                    run_state=_s3_run,
                 ):
                     yield event
-                stage3_output = _stream_stage._last_result
+                stage3_output = _s3_run.result
+                _s3_model_notice = _s3_run.model_notice
+                _s3_prose_model_notice = None
 
                 # ── Workstream 2: silent instrument-vocabulary repair ──────────
                 _vocab_violations_s3 = (
@@ -12560,6 +12925,7 @@ def run_express():
                     _prose_holder_s3 = {}
                     yield from _stage3_prose_repair_events(stage3_output, assessment_id, _prose_holder_s3)
                     stage3_output = _prose_holder_s3.get('text', stage3_output)
+                    _s3_prose_model_notice = _prose_holder_s3.get('model_notice')
 
                 # Parse Stage 3 output
                 uploaded_doc_names = [doc.get('name', '') for doc in documents if doc.get('name')]
@@ -12582,6 +12948,8 @@ def run_express():
                         assessment_id, stage3_output, parsed,
                         NATIVE_CLIMATE_STAGE3_MAX_TOKENS if _native_climate_s3
                         else _stage_output_budget(3),
+                        stop_reason=_s3_run.stop_reason,
+                        output_tokens=_s3_run.output_tokens,
                     )
                     _recovery_e = {}
                     _failed_text_e, _failed_parse_e = stage3_output, parsed
@@ -12596,6 +12964,8 @@ def run_express():
                     assessment_id, stage3_output, parsed,
                     NATIVE_CLIMATE_STAGE3_MAX_TOKENS if _native_climate_s3
                     else _stage_output_budget(3),
+                    stop_reason=_s3_run.stop_reason,
+                    output_tokens=_s3_run.output_tokens,
                 )
                 if _native_climate_s3:
                     parsed = enforce_climate_priority_provenance(
@@ -12681,6 +13051,11 @@ def run_express():
                         parsed, review_stage, regime_context or {}, review_mode,
                         doc_type=doc_type,
                     ))
+                # Stage 2 is the Opus-heavy stage and the client reads notices from the Stage 3
+                # payload, so carry any Stage 2 / Stage 3 / prose-repair notice forward (one sentence).
+                _express_notice = _s2_model_notice or _s3_model_notice or _s3_prose_model_notice
+                if _express_notice:
+                    _stage3_done['model_fallback_notice'] = _express_notice
                 yield f"data: {json.dumps(_stage3_done)}\n\n"
 
                 # ── Express complete ──
@@ -12821,10 +13196,10 @@ def run_deeper():
                         yield f"data: {json.dumps({'chunk': text_chunk})}\n\n"
                 full_text = ''.join(collected)
                 yield f"data: {json.dumps({'done': True, 'result': full_text})}\n\n"
-            except anthropic.AuthenticationError:
-                yield f"data: {json.dumps({'error': 'Invalid API key.'})}\n\n"
+            except anthropic.AuthenticationError as e:
+                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
             except Exception as e:
-                yield f"data: {json.dumps({'error': str(e)})}\n\n"
+                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
 
         return Response(stream_with_context(generate()), mimetype='text/event-stream',
                         headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
@@ -12883,10 +13258,10 @@ def run_followon():
                     for text_chunk in stream.text_stream:
                         yield f"data: {json.dumps({'chunk': text_chunk})}\n\n"
                 yield f"data: {json.dumps({'done': True})}\n\n"
-            except anthropic.AuthenticationError:
-                yield f"data: {json.dumps({'error': 'Invalid API key.'})}\n\n"
+            except anthropic.AuthenticationError as e:
+                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
             except Exception as e:
-                yield f"data: {json.dumps({'error': str(e)})}\n\n"
+                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
 
         return Response(stream_with_context(generate()), mimetype='text/event-stream',
                         headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
@@ -12960,10 +13335,10 @@ def run_priority_questions():
                         yield f"data: {json.dumps({'chunk': text_chunk})}\n\n"
                 parsed = extract_focus_questions(''.join(collected))
                 yield f"data: {json.dumps({'done': True, 'focus_questions': parsed})}\n\n"
-            except anthropic.AuthenticationError:
-                yield f"data: {json.dumps({'error': 'Invalid API key.'})}\n\n"
+            except anthropic.AuthenticationError as e:
+                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
             except Exception as e:
-                yield f"data: {json.dumps({'error': str(e)})}\n\n"
+                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
 
         return Response(stream_with_context(generate()), mimetype='text/event-stream',
                         headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
@@ -13620,7 +13995,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note')},
         )
         verified_buf.seek(0)
         from flask import send_file
@@ -14482,6 +14857,9 @@ def download_report():
         review_stage_notice = str(data.get('review_stage_notice') or '').strip()
         if review_stage_notice and not climate_valid:
             _add_single_para(review_stage_notice, size=9, color=WB_GRAY)
+        model_fallback_notice = str(data.get('model_fallback_notice') or '').strip()
+        if model_fallback_notice and not climate_valid:
+            _add_single_para(model_fallback_notice, size=9, color=WB_GRAY)
 
         # ── FCV Risk Exposure ──
         if climate_valid:

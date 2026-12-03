@@ -4,12 +4,13 @@ import app
 
 
 def test_stage3_parse_failure_log_records_stop_metadata_without_response_text(caplog):
-    app._stream_stage._last_stop_reason = "max_tokens"
-    app._stream_stage._last_output_tokens = 32000
     raw = '%%%JSON_START%%%\n{"secret": "private response text'
 
     with caplog.at_level("WARNING"):
-        app.log_stage3_parse_failure("assessment-123", raw, {"error": True}, 32000)
+        app.log_stage3_parse_failure(
+            "assessment-123", raw, {"error": True}, 32000,
+            stop_reason="max_tokens", output_tokens=32000,
+        )
 
     message = caplog.records[-1].message
     assert "assessment_id=assessment-123" in message

@@ -444,6 +444,8 @@ class PilotSpendGuard:
 
 def pilot_http_client():
     """Return SDK kwargs only when the operator explicitly enables the guard."""
+    if os.environ.get("FCV_LLM_PROVIDER", "").strip().lower() == "mai":
+        return {}
     web_setting = os.environ.get("FCV_PILOT_ALLOW_WEB_SEARCH")
     if web_setting not in (None, "0", "1"):
         raise ValueError("FCV_PILOT_ALLOW_WEB_SEARCH must be unset, 0, or 1")

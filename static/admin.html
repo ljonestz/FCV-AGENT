@@ -77,7 +77,7 @@
     <div class="act-row">
       <button class="btn btn-ghost" onclick="saveAll()">Save All Changes</button>
       <button class="btn btn-danger" onclick="resetAll()">Reset to Defaults</button>
-      <a href="/" class="btn btn-ghost" style="text-decoration:none">← Back to Tool</a>
+      <a href="../" class="btn btn-ghost" style="text-decoration:none">← Back to Tool</a>
     </div>
   </div>
 
@@ -114,7 +114,7 @@
   async function login() {
     const val = document.getElementById('pwd-input').value.trim();
     if (!val) return;
-    const res = await fetch('/api/admin/prompts', {
+    const res = await fetch('../api/admin/prompts', {
       headers: { 'X-Admin-Password': val }
     });
     if (res.status === 401) {
@@ -174,7 +174,7 @@
   async function saveOne(n) {
     const val = document.getElementById(`prompt-${n}`).value;
     prompts[String(n)] = val;
-    const res = await fetch('/api/admin/prompts', {
+    const res = await fetch('../api/admin/prompts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
       body: JSON.stringify(prompts)
@@ -196,7 +196,7 @@
       const el = document.getElementById(`prompt-${i}`);
       if (el) prompts[String(i)] = el.value;
     }
-    const res = await fetch('/api/admin/prompts', {
+    const res = await fetch('../api/admin/prompts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
       body: JSON.stringify(prompts)
@@ -214,20 +214,20 @@
 
   async function resetOne(n) {
     if (!confirm(`Reset Stage ${n} prompt to default? This cannot be undone.`)) return;
-    const res = await fetch('/api/admin/prompts', { headers: { 'X-Admin-Password': password }});
+    const res = await fetch('../api/admin/prompts', { headers: { 'X-Admin-Password': password }});
     // Re-fetch defaults by getting the current merged state, then we need the default
     // Easier: just send an empty object for this key
     const updated = { ...prompts };
     delete updated[String(n)];
     // We don't actually know the default here — call reset approach via reloading after clearing key
-    const r2 = await fetch('/api/admin/prompts', {
+    const r2 = await fetch('../api/admin/prompts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': password },
       body: JSON.stringify(updated)
     });
     if (r2.ok) {
       // Reload prompts from server (which will now include the default for key n)
-      const r3 = await fetch('/api/admin/prompts', { headers: { 'X-Admin-Password': password }});
+      const r3 = await fetch('../api/admin/prompts', { headers: { 'X-Admin-Password': password }});
       prompts = await r3.json();
       originals = JSON.parse(JSON.stringify(prompts));
       renderPanels();
@@ -237,12 +237,12 @@
 
   async function resetAll() {
     if (!confirm('Reset ALL prompts to defaults? All customisations will be lost.')) return;
-    const res = await fetch('/api/admin/prompts/reset', {
+    const res = await fetch('../api/admin/prompts/reset', {
       method: 'POST',
       headers: { 'X-Admin-Password': password }
     });
     if (res.ok) {
-      const r2 = await fetch('/api/admin/prompts', { headers: { 'X-Admin-Password': password }});
+      const r2 = await fetch('../api/admin/prompts', { headers: { 'X-Admin-Password': password }});
       prompts = await r2.json();
       originals = JSON.parse(JSON.stringify(prompts));
       renderPanels();

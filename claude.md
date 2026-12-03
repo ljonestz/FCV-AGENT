@@ -52,6 +52,24 @@ C:/WBG/Python313/python.exe -m flask --app app run
   `f3acf548a7d4` (2026-11-18 release), `1168a8f` (pre-climate-pilot stable).
 - Preview environments use the normal Render PR preview flow.
 
+### Posit Connect QA build (internal, since 2026-12-02)
+
+- **URL:** https://datanalytics-int.worldbank.org/fcv-screener/ (vanity `/fcv-screener/`
+  on the internal Posit Connect server, Connect 2026.08). Content name `fcv-screener`,
+  owner `ljones12`.
+- **Access:** all signed-in WBG staff (`access_type=logged_in`). QA/testing build.
+- **Runtime:** Python 3.11.9, `connect_app:app`, `FCV_LLM_PROVIDER=mai` (Claude via mAI
+  Factory DEV, OAuth integration "mAI Factory - DEV"), web research via mAI search behind
+  the external query guard. `/health` `build` reads `FCV_BUILD_COMMIT`.
+- **Deploy:** `C:/WBG/Python313/python.exe scripts/20261202_deploy_posit.py --deploy`
+  (API key from env or HKCU `POSIT_CONNECT_API_KEY`, never printed). The server URL
+  (`POSIT_CONNECT_SERVER`) and the mAI settings (`MAI_BASE_URL`, `MAI_TEAM_NAME`,
+  `MAI_OAUTH_INTEGRATION_GUID`) are set via env or HKCU too, never in tracked files. It refuses a dirty
+  tree in bundled files and verifies live `/health` shows the new build before success.
+  Connect returns 500 on environment PATCH and association PUT that succeed; the script
+  confirms each by GET.
+- **Rollback:** activate an earlier bundle in the Connect dashboard. Render is unaffected.
+
 ## Hard constraints
 
 - **Advisory only.** No policy, compliance, eligibility, endorsement, or clearance
