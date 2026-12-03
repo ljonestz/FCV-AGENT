@@ -9,6 +9,7 @@
 
   var RATING_QUESTION = 'How useful is the FCV Project Screener in helping you integrate FCV sensitivity into your operational work?';
   var SCALE = ['Not useful', 'Slightly', 'Moderately', 'Very', 'Extremely'];
+  var PROBLEM_HINT = "Please don't paste document text.";
   var PROBLEM_TYPES = ['Error or crash', 'Output looks wrong', 'Slow or stuck', 'Download / export', 'Other'];
   var RUNS_KEY = 'fcv_feedback_runs';
   var RUNS_CAP = 50;
@@ -151,7 +152,7 @@
   function problemBody(n, hasCtx) {
     return '<div><span class="fcv-fb-l">What went wrong?</span><div class="fcv-fb-chips" role="group" aria-label="Problem type">' +
       PROBLEM_TYPES.map(function (k) { return '<button type="button" class="fcv-fb-chip" aria-pressed="false">' + k + '</button>'; }).join('') + '</div></div>' +
-      '<div><label class="fcv-fb-l" for="fcv-fb-d' + n + '">What happened?</label><textarea id="fcv-fb-d' + n + '" data-f="description" maxlength="2000"></textarea></div>' +
+      '<div><label class="fcv-fb-l" for="fcv-fb-d' + n + '">What happened? <span class="fcv-fb-note">' + PROBLEM_HINT + '</span></label><textarea id="fcv-fb-d' + n + '" data-f="description" maxlength="2000"></textarea></div>' +
       '<div><label class="fcv-fb-l" for="fcv-fb-s' + n + '">Any suggestion to improve the screener? <span class="fcv-fb-note">(optional)</span></label><textarea id="fcv-fb-s' + n + '" data-f="suggestion" maxlength="2000"></textarea></div>' +
       (hasCtx ? '<label class="fcv-fb-check"><input type="checkbox" data-f="attach" checked> Attach run details (stage, document type, build). Your document text is never sent.</label>' : '') +
       '<label class="fcv-fb-check"><input type="checkbox" data-f="contact"> You can contact me about this</label>';
