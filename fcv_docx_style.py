@@ -512,6 +512,10 @@ class Report:
     def _footer(self, footer):
         p = footer.paragraphs[0]; self._tabbed(p)
         p_border(p, "top", 4, GREY_LIGHT, space=4)
+        label = str(self.meta.get("document_label") or "")
+        if label:
+            add_run(p, label.upper(), 7.5, True, color=GREY_TXT, spacing=0.5)
+            add_run(p, "   |   ", 7.5, color=GREY_TXT)
         add_run(p, "AI-assisted output - verify before operational use", 7.5, italic=True, color=GREY_TXT)
         add_run(p, "\tPage ", 7.5, color=GREY_TXT)
         add_field(p, "PAGE", 7.5, GREY_TXT, FONT)

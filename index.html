@@ -261,6 +261,8 @@
 
     .upload-zones{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;padding:18px 24px;border-bottom:1px solid var(--border);align-items:stretch}
     @media(max-width:860px){.upload-zones{grid-template-columns:1fr}}
+    .upload-notice{margin:0;padding:10px 24px;font-size:12.5px;line-height:1.5;color:var(--muted);background:var(--off-white);border-bottom:1px solid var(--border)}
+    .upload-notice[hidden]{display:none}
     .zone-wrap{display:flex;flex-direction:column;border-radius:8px;border:1px solid #E2E8F0;background:#fff;overflow:visible}
     .zone-wrap.zone-p{background:linear-gradient(165deg,#F0F9FF 0%,#fff 55%);border:1.5px solid rgba(0,159,218,.45);box-shadow:0 2px 8px rgba(0,159,218,.07)}
     .zone-wrap.zone-c{background:#FAFDFE;border-color:#CBD5E1}
@@ -2387,6 +2389,7 @@
 <span class="card-soon-pill">Coming soon: Review of Implementation and Completion documents</span>
 </div>
 
+    <p id="upload-notice" class="upload-notice" role="note" hidden></p>
     <form id="upload-form" onsubmit="return false">
     <div class="upload-zones">
 
@@ -2578,6 +2581,7 @@
 
 <script src="static/fcv_storage.js"></script>
 <script src="static/fcv_readout.js"></script>
+<script src="static/fcv_classification.js"></script>
 <script src="static/fcv_feedback.js"></script>
 <script>FCVFeedback.init();</script>
 <script>
@@ -2639,13 +2643,44 @@
   let lensCatalogueReady=(async function loadLensCatalogue(){
     try{
       const r=await fetch('api/sector-lenses');
-      if(!r.ok)return;
+      if(!r.ok){applyUploadPolicy(null);return;}
       const data=await r.json();
+      applyUploadPolicy(data);
       lensCatalogue=Array.isArray(data.lenses)?data.lenses:[];
       if(typeof data.max_upload_mb==='number'&&data.max_upload_mb>0)uploadLimitMb=data.max_upload_mb;
       renderLensSelector();
-    }catch(e){/* Core screening remains available if the catalogue cannot load. */}
+    }catch(e){applyUploadPolicy(null);/* Core screening remains available if the catalogue cannot load. */}
   })();
+
+  // Upload notice and classification policy come from the server config; without it, public only.
+  function applyUploadPolicy(d){
+    if(typeof FCVClassification==='undefined')return;
+    FCVClassification.setPolicy(!!(d&&d.allow_internal_docs===true),d&&d.upload_notice);
+    const el=document.getElementById('upload-notice');
+    if(el){el.textContent=FCVClassification.noticeText();el.hidden=false;}
+  }
+
+  // Confirm step for a marking that is not accepted; resolves true only when the user confirms.
+  function confirmClassification(cls,fileName){
+    return new Promise(resolve=>{
+      const bg=document.createElement('div');
+      bg.className='modal-bg';bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');
+      bg.innerHTML='<div class="modal"><div class="modal-hdr"><h2>Classification marking found</h2><p class="cls-file"></p></div>'+
+        '<div class="modal-body"><p class="modal-note cls-msg"></p>'+
+        '<div class="modal-foot"><button type="button" class="btn btn-ghost" data-cancel>Cancel and remove the file</button>'+
+        '<button type="button" class="btn btn-primary" data-ok></button></div></div></div>';
+      bg.querySelector('.cls-file').textContent=fileName;
+      bg.querySelector('.cls-msg').textContent=FCVClassification.confirmMessage(cls);
+      bg.querySelector('[data-ok]').textContent=FCVClassification.CONFIRM_BUTTON;
+      const onKey=ev=>{if(ev.key==='Escape'){ev.preventDefault();done(false);}};
+      const done=ok=>{document.removeEventListener('keydown',onKey);bg.remove();resolve(ok);};
+      document.addEventListener('keydown',onKey);
+      bg.querySelector('[data-cancel]').onclick=()=>done(false);
+      bg.querySelector('[data-ok]').onclick=()=>done(true);
+      document.body.appendChild(bg);
+      bg.querySelector('[data-cancel]').focus();
+    });
+  }
 
   function renderLensSelector(){
     const section=document.getElementById('lens-selector'),options=document.getElementById('lens-options');
@@ -3341,6 +3376,7 @@
       const outputs=JSON.parse(saved);
       const hasSavedStage3Output=!!(outputs&&typeof outputs==='object'&&Object.prototype.hasOwnProperty.call(outputs,'3'));
       const savedLensState=JSON.parse(localStorage.getItem('fcv_express_lensState')||'{}');
+      if(typeof FCVClassification!=='undefined')FCVClassification.setSessionLevel(savedLensState.classificationLevel);
       activeLenses=Array.isArray(savedLensState.activeLenses)?savedLensState.activeLenses.slice(0,2):[];
       resolvedLensVersions=savedLensState.lensVersions?{...savedLensState.lensVersions}:{};
       lensDiagnostic=savedLensState.lensDiagnostic||{};
@@ -3450,6 +3486,7 @@
       history: hist,
       fileNames: { project: pF.length?pF.map(f=>f.name):restoredFileNames.project, context: cF.length?cF.map(f=>f.name):restoredFileNames.context },
       docType: docType,
+      classificationLevel: typeof FCVClassification!=='undefined'?FCVClassification.sessionLevel():'',
       analysisMode: analysisMode,
       instrumentType: instrumentType,
       countryScope: countryScope,
@@ -3569,6 +3606,7 @@
         }
         // A loaded session has names only; do not export names from a previous upload.
         pF=[];pkF=[];cF=[];if(typeof resetInstrumentChoice==='function')resetInstrumentChoice();
+        if(typeof FCVClassification!=='undefined'){FCVClassification.resetFiles();FCVClassification.setSessionLevel(state.classificationLevel);}
         ['ip','ipack','ic'].forEach(id=>{document.getElementById(id).value='';});
         const savedFiles=Array.isArray(state.fileNames)?{project:state.fileNames}:state.fileNames||{};
         restoredFileNames={
@@ -3794,6 +3832,7 @@
       if (inp) inp.value = '';  // reset native input so subsequent uploads work
     }
     delete fileMetadata[name];
+    if(typeof FCVClassification!=='undefined')FCVClassification.forget(name);
     renderChips();
   }
 
@@ -3868,7 +3907,7 @@
         await new Promise((res, rej) => {
           const r = new FileReader();
           r.onload = e => {
-            payload = { doc_text: e.target.result.slice(0, 10000), file_type: ft };
+            payload = { doc_text: e.target.result.slice(0, 180000), file_type: ft };
             res();
           };
           r.onerror = rej;
@@ -3882,6 +3921,23 @@
       });
       if (!resp.ok) return;
       const data = await resp.json();
+      const isStillAttached = () => pF.includes(file) || pkF.includes(file) || cF.includes(file);
+      if (!isStillAttached()) return;
+      if (data.classification && typeof FCVClassification !== 'undefined') {
+        const cls = data.classification;
+        if (FCVClassification.needsConfirm(cls)) {
+          const ok = await confirmClassification(cls, file.name);
+          if (!isStillAttached()) return;
+          if (!ok) {
+            const kind = pF.includes(file) ? 'p' : pkF.includes(file) ? 'pack' : cF.includes(file) ? 'c' : '';
+            if (kind) removeF(file.name, kind);
+            return;
+          }
+          FCVClassification.record(file.name, cls.level, true);
+        } else {
+          FCVClassification.record(file.name, cls.level, false);
+        }
+      }
       fileMetadata[file.name] = {
         word_count: data.word_count || 0,
         doc_type: data.doc_type || data.document_type || 'Unknown',
@@ -4053,7 +4109,8 @@
         user_context:(document.getElementById('user-context')?.value||'').trim(),
         priority_questions:(priorityQuestions=getPriorityQuestions()),
         active_lenses:activeLenses,
-        lens_versions:lensVersions()
+        lens_versions:lensVersions(),
+        ...(typeof FCVClassification!=='undefined'&&FCVClassification.overrideConfirmed()?{classification_override:true}:{})
       };
     }catch(e){
       showExpressError(1,'Could not read documents: '+(e.message||e));
@@ -4178,6 +4235,7 @@
           // ── Stage done ──
           else if(p.stage_done){
             const sn=p.stage_done;
+            if(p.classification_level&&typeof FCVClassification!=='undefined')FCVClassification.setSessionLevel(p.classification_level);
             if(Array.isArray(p.lens_context_sources))lensContextSources=p.lens_context_sources;
             if(p.climate_research)climateResearch=p.climate_research;
             if(p.climate_grounding)climateGrounding=p.climate_grounding;
@@ -4436,6 +4494,7 @@
       }
 
       if(stage===1){
+        if(typeof FCVClassification!=='undefined'&&FCVClassification.overrideConfirmed())payload.classification_override=true;
         const readF=(file,isCtx,role)=>new Promise((res,rej)=>{
           const ft=detectFileType(file.name);
           const r=new FileReader();
@@ -4543,7 +4602,7 @@
               if(loadSub3)loadSub3.textContent=ppMsg;
             }
             if(p.chunk){streamed+=p.chunk;} // Buffer only — full output rendered on p.done via renderOut()
-            if(p.done){clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();hist=p.history||hist;curS=stage;if(stage===2)window.stage2ModelNotice=p.model_fallback_notice||'';if(stage===3&&!p.model_fallback_notice&&window.stage2ModelNotice)p.model_fallback_notice=window.stage2ModelNotice;stageOutputs[stage]=p.result;stageHists[stage]=hist.slice();updateSessionBar();
+            if(p.done){clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();hist=p.history||hist;curS=stage;if(p.classification_level&&typeof FCVClassification!=='undefined')FCVClassification.setSessionLevel(p.classification_level);if(stage===2)window.stage2ModelNotice=p.model_fallback_notice||'';if(stage===3&&!p.model_fallback_notice&&window.stage2ModelNotice)p.model_fallback_notice=window.stage2ModelNotice;stageOutputs[stage]=p.result;stageHists[stage]=hist.slice();updateSessionBar();
               if(p.active_lenses){activeLenses=p.active_lenses.map(l=>l.id);resolvedLensVersions=Object.fromEntries(p.active_lenses.map(l=>[l.id,l.version]));}
               if(Array.isArray(p.lens_context_sources))lensContextSources=p.lens_context_sources;
               if(p.climate_research)climateResearch=p.climate_research;
@@ -5691,15 +5750,16 @@
       html+='<h2>Responses to your priority points</h2>'+md(focusQuestionsResult.overview||'');
       (focusQuestionsResult.responses||[]).forEach(r=>{html+='<h3>'+esc(r.question||'')+'</h3>'+md(r.direct_answer||'')+md(r.confidence_gap_note||'');});
     }
-    return copyReportText(reportPlainText(html),button);
+    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(reportPlainText(html)):reportPlainText(html),button);
   }
 
   function copyOut(){
     const el=document.getElementById('out-txt');if(!el)return;
-    navigator.clipboard.writeText(el.innerText||'').then(()=>{
+    const text=typeof FCVClassification!=='undefined'?FCVClassification.withLabel(el.innerText||''):(el.innerText||'');
+    navigator.clipboard.writeText(text).then(()=>{
       const b=document.getElementById('copy-btn');
       if(b){b.textContent='Copied ✓';b.classList.add('ok');setTimeout(()=>{b.textContent='Copy all';b.classList.remove('ok')},2500)}
-    }).catch(()=>{const t=document.createElement('textarea');t.value=el.innerText;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t)});
+    }).catch(()=>{const t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t)});
   }
 
   function doRefine(){
@@ -5918,7 +5978,7 @@
     try{localStorage.setItem('fcv_express_stageOutputs',JSON.stringify(outputs));}catch(e){}
     try{localStorage.setItem('fcv_express_stageHists',JSON.stringify(hists));}catch(e){}
     try{localStorage.setItem('fcv_express_curS',curStage);}catch(e){}
-    try{localStorage.setItem('fcv_express_lensState',JSON.stringify({researchBrief,researchCountry,activeLenses,lensVersions:lensVersions(),lensDiagnostic,lensContextSources,climateResearch,climateGrounding,climateVerifiedAssessment: climateVerifiedAssessment,climateVerifiedReader: climateVerifiedReader,stageConciseReadout,stageThreePriorities,stageRiskExposure,stageSensitivitySummary,stageResponsivenessSummary,stageDdState:(typeof stageDdState!=='undefined'?stageDdState:null),fcvRating,fcvResponsivenessRating,midCycleWatch,dpfWatch,p4rWatch,regionalWatch,horizonConsiderations,stageSectorProvenance,stageSectorAdditional,docType,instrumentType,countryScope}));}catch(e){}
+    try{localStorage.setItem('fcv_express_lensState',JSON.stringify({researchBrief,researchCountry,activeLenses,lensVersions:lensVersions(),lensDiagnostic,lensContextSources,climateResearch,climateGrounding,classificationLevel:(typeof FCVClassification!=='undefined'?FCVClassification.sessionLevel():''),climateVerifiedAssessment: climateVerifiedAssessment,climateVerifiedReader: climateVerifiedReader,stageConciseReadout,stageThreePriorities,stageRiskExposure,stageSensitivitySummary,stageResponsivenessSummary,stageDdState:(typeof stageDdState!=='undefined'?stageDdState:null),fcvRating,fcvResponsivenessRating,midCycleWatch,dpfWatch,p4rWatch,regionalWatch,horizonConsiderations,stageSectorProvenance,stageSectorAdditional,docType,instrumentType,countryScope}));}catch(e){}
   }
 
   function showExpressProgress(){
@@ -6125,6 +6185,7 @@
     // (~50KB) that cause slow python-docx table generation. Core analysis is complete without them.
     const payload = {
       summary: execSummary,
+      classification_label: typeof FCVClassification!=='undefined'?FCVClassification.currentLabel():'',
       priorities: stageThreePriorities,
       sensitivity_summary: stageSensitivitySummary || '',
       responsiveness_summary: stageResponsivenessSummary || '',
@@ -6211,6 +6272,12 @@
     return frApi().researchBriefing(brief);
   }
 
+  // Top classification line for HTML exports; empty when the build carries no label.
+  function exportClassificationHtml(){
+    const label=FCVClassification.currentLabel();
+    return label?'<p class="exp-classification" style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1a3a5c">'+esc(label)+'</p>':'';
+  }
+
   async function downloadHTML(){
     if(!stageOutputs[3] && !stageThreePriorities.length){
       alert('No Stage 3 output available to export.');
@@ -6228,7 +6295,7 @@
       }catch(error){alert('Could not export HTML. '+error.message);return;}
       const body=screenerCaveatHtml()+renderClimateVerifiedAssessment(climateVerifiedReader);
       const printBehavior=climatePrintDisclosureScript();
-      const documentHtml='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Climate-FCV Screening Note</title><style>'+css+'</style></head><body><main style="max-width:960px;margin:32px auto;padding:0 24px">'+body+'</main>'+printBehavior+'</body></html>';
+      const documentHtml='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Climate-FCV Screening Note</title><style>'+css+'</style></head><body><main style="max-width:960px;margin:32px auto;padding:0 24px">'+(typeof exportClassificationHtml==='function'?exportClassificationHtml():'')+body+'</main>'+printBehavior+'</body></html>';
       const blob=new Blob([documentHtml],{type:'text/html;charset=utf-8'});
       const url=URL.createObjectURL(blob);
       const link=document.createElement('a');
@@ -6257,6 +6324,7 @@
 
     // ── Header ──
     const dateStr = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    body += (typeof exportClassificationHtml==='function'?exportClassificationHtml():'');
     body += `<div class="exp-header">
       <h1 class="exp-title">${esc(projectTitle)}</h1>
       <p class="exp-meta">Generated by WBG FCV Project Screener · ${esc(dateStr)}</p>
@@ -6356,6 +6424,7 @@ ${climatePrintDisclosureScript()}
     if(typeof setTabStatus==='function')setTabStatus('idle');
     restoredFileNames={project:[],context:[]};
     if(typeof resetInstrumentChoice==='function')resetInstrumentChoice();
+    if(typeof FCVClassification!=='undefined')FCVClassification.resetFiles();
     pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';priorityQuestions=[];focusQuestionsResult=null;pqPanelEnabled=true;
     ['ip','ipack','ic'].forEach(id=>{document.getElementById(id).value='';});
     activeLenses=[];resolvedLensVersions={};lensSuggestions=[];lensDiagnostic={};lensContextSources=[];climateResearch={};climateGrounding={};climateIntegration=null;climateVerifiedAssessment=null;climateVerifiedFailure=null;climateVerifiedReader=null;lensSelectionTouched=false;lensSelectionLocked=false;renderLensSelector();

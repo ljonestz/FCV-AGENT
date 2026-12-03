@@ -50,6 +50,7 @@ ENVIRONMENT = {
     "CLIMATE_RESEARCH_MODE": "live",
     "FCV_APP_ENV": "posit-qa",
     "FCV_FEEDBACK_ENABLED": "1",
+    "FCV_ALLOW_INTERNAL_DOCS": "1",
     # Sector mechanism cards on the normal FCV route, as in Render production
     # since 2026-11-29 (never active with the Climate-FCV lens or impl reviews).
     "SECTOR_CARDS_ENABLED": "1",
