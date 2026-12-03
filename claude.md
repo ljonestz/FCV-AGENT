@@ -70,6 +70,22 @@ C:/WBG/Python313/python.exe -m flask --app app run
   confirms each by GET.
 - **Rollback:** activate an earlier bundle in the Connect dashboard. Render is unaffected.
 
+- **User feedback (Posit only, since 2026-12-03):**
+  - **What:** a Feedback pill on every page (report a problem, or rate usefulness 1 to 5) and a
+    one-line rating strip under each final readout. Problem reports never carry a rating.
+    Anonymous unless the person ticks "You can contact me". Render does not get it.
+  - **Flag:** `FCV_FEEDBACK_ENABLED` (off unless `1`/`true`/`yes`); the deploy script sets it to `1`.
+    `/health` reports `feedback_enabled`.
+  - **Storage:** JSONL under `instance/feedback/` (or `FCV_FEEDBACK_DIR`), git-ignored, plus a
+    `[Feedback]` log line without the user name. Connect may not keep the file across bundles.
+  - **Export:** `GET api/feedback/export?format=jsonl|csv`, only on Connect and only for the user
+    names in `FCV_FEEDBACK_ADMINS` (comma-separated, from env or HKCU, pushed by the deploy script).
+  - **Harvest:** `--deploy` downloads the export to `%USERPROFILE%\OneDrive - WBG\fcv-project-screener\feedback\`
+    (`YYYYMMDD-HHMMSS_feedback.jsonl`) before uploading, and aborts if that fails. Override with
+    `--feedback-archive PATH`, or skip with `--skip-feedback-harvest`. The API key owner must be in the admin list.
+  - **Report:** `C:/WBG/Python313/python.exe scripts/20261203_feedback_report.py` merges the archive
+    (deduplicated on id) into a dated `.xlsx` with Responses, Ratings and Problems sheets.
+
 ## Hard constraints
 
 - **Advisory only.** No policy, compliance, eligibility, endorsement, or clearance
