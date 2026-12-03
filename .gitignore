@@ -44,3 +44,6 @@ docs/mockup_*
 # Internal due-diligence drafts (not for circulation): keep local only
 docs/reference/*.docx
 docs/reference/*.pptx
+
+# User feedback store (Posit build)
+instance/
