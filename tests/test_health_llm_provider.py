@@ -8,7 +8,7 @@ import app as app_module
 
 EXPECTED_KEYS = {
     "status", "build", "stage1_research_budget_s", "climate_verified_run_mode",
-    "climate_research_mode", "fcv_research_model", "llm_provider",
+    "climate_research_mode", "fcv_research_model", "llm_provider", "feedback_enabled",
 }
 
 

@@ -2529,3 +2529,15 @@ Deferred and owner follow-ups:
 - Run store (Task 10) revisit with phase 2.
 
 Rollback: Render untouched (production `b66f1f73e91e`). On Posit, activate an earlier bundle in the Connect dashboard.
+
+### 2026-12-03 User feedback on the Posit build (branch feat/user-feedback)
+
+Added a quiet feedback route for staff: a Feedback pill (report a problem or rate usefulness) and a one-line rating strip under each final readout. Spec and plan are in `docs/superpowers/`. Posit only; Render and ITS are untouched.
+
+- Server: `fcv_feedback.py` validates payloads (a problem report rejects a rating, hostile payloads get 400), `feedback_store.py` appends JSONL under a shared process lock and exports JSONL or CSV. Routes `GET api/feedback/status`, `POST api/feedback` (20 per hour per user or address), `GET api/feedback/export` (Connect only, `FCV_FEEDBACK_ADMINS` only). Everything is behind `FCV_FEEDBACK_ENABLED`; `/health` reports `feedback_enabled`.
+- Privacy: the Connect user name is stored only when the person ticks the contact box and never appears in the `[Feedback]` log line. Run details are allowlisted keys with capped values; document text and file names are never accepted.
+- Durability: Connect gives each bundle a fresh directory, so `scripts/20261202_deploy_posit.py --deploy` now downloads the export to the OneDrive archive folder before uploading (skipped on first deploy and on a 404; any other failure aborts; `--skip-feedback-harvest` overrides). The deploy sets `FCV_FEEDBACK_ENABLED=1` and pushes `FCV_FEEDBACK_ADMINS` when set locally, and warns when it is not.
+- Reporting: `scripts/20261203_feedback_report.py` merges the archive into a dated workbook (Responses, Ratings with n and mean, Problems).
+- Test change: `tests/test_health_llm_provider.py` and `tests/test_posit_bundle.py` expected-key sets gained the new health key and environment value.
+
+Owner follow-ups: after the first deploy, check whether `instance/` survives a process restart and whether the harvest works with the API key owner listed in `FCV_FEEDBACK_ADMINS`. A Connect-side store can replace the file later if it does not survive.

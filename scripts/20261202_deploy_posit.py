@@ -31,6 +31,7 @@ import tarfile
 import tempfile
 import time
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,7 @@ ENVIRONMENT = {
     "FCV_LLM_PROVIDER": "mai",
     "CLIMATE_RESEARCH_MODE": "live",
     "FCV_APP_ENV": "posit-qa",
+    "FCV_FEEDBACK_ENABLED": "1",
 }
 RUNTIME_SETTINGS = {
     "min_processes": 1,
@@ -63,6 +65,9 @@ INCLUDE_FILES = ("index.html", "prompts.json", "requirements.txt")
 INCLUDE_DIRS = ("sector_lenses/", "sector_cards/", "static/", "logo/")
 BANK_SUBMODULE = "data/climate-fcv-country-bank"
 BANK_FILES = ("releases/current/runtime.json",)
+
+# Feedback exports are archived here before every deploy (outside the repo).
+FEEDBACK_ARCHIVE_DEFAULT = Path.home() / "OneDrive - WBG" / "fcv-project-screener" / "feedback"
 
 # Safety net applied after the allowlist.
 EXCLUDE_PATTERNS = (
@@ -237,6 +242,32 @@ def _wait_task(api: _Api, task_id: str, *, poll_interval: float, timeout: float,
         time.sleep(poll_interval)
 
 
+def harvest_feedback(send, api_key: str, content_url: str, archive_dir: Path, *,
+                     now: datetime) -> Path | None:
+    """Download the feedback export from the running app into archive_dir.
+
+    Returns the written path, or None when there is nothing to save (404 means
+    the feature is not deployed yet; an empty body means no feedback yet).
+    Failures never include the response body or the API key.
+    """
+    url = content_url.rstrip("/") + "/api/feedback/export?format=jsonl"
+    resp = send("GET", url, headers={"Authorization": "Key " + api_key})
+    if resp.status_code == 404:
+        return None
+    if resp.status_code != 200:
+        hint = (" (check that FCV_FEEDBACK_ADMINS includes the API key owner's Connect user name)"
+                if resp.status_code == 403 else "")
+        raise DeployError(f"feedback harvest failed: HTTP {resp.status_code}{hint}")
+    body = resp.text or ""
+    if not body.strip():
+        return None
+    archive_dir = Path(archive_dir)
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    out = archive_dir / f"{now:%Y%m%d-%H%M%S}_feedback.jsonl"
+    out.write_bytes(body.encode("utf-8"))
+    return out
+
+
 def deploy(
     bundle: Path,
     *,
@@ -248,6 +279,9 @@ def deploy(
     poll_interval: float = 5.0,
     task_timeout: float = 1800.0,
     health_attempts: int = 12,
+    feedback_archive: Path | None = None,
+    feedback_admins: str = "",
+    now: datetime | None = None,
 ) -> str:
     """Create or reuse 'fcv-screener', configure it, upload and activate. Returns guid.
 
@@ -266,6 +300,8 @@ def deploy(
         **{n: mai_config[n] for n in MAI_SETTING_NAMES},
         "FCV_BUILD_COMMIT": build_commit,
     }
+    if feedback_admins:
+        environment["FCV_FEEDBACK_ADMINS"] = feedback_admins
     send = transport or _httpx_transport()
     api = _Api(server, api_key, send)
 
@@ -279,6 +315,14 @@ def deploy(
                 f"existing '{CONTENT_NAME}' has access_type={access!r}, expected 'logged_in'; "
                 "change it deliberately in the Connect dashboard, this script will not"
             )
+        if feedback_archive is not None:
+            # Connect gives each bundle a fresh directory, so save feedback first.
+            live = api.json("GET", f"/v1/content/{guid}")
+            if live.get("content_url"):
+                saved = harvest_feedback(send, api_key, live["content_url"], feedback_archive,
+                                         now=now or datetime.now().astimezone())
+                if saved:
+                    print(f"Feedback archived to {saved}")
     else:
         created = api.json("POST", "/v1/content", json={
             "name": CONTENT_NAME, "title": CONTENT_TITLE, "access_type": "logged_in",
@@ -411,9 +455,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=None, help="staging directory; its bundle/ subfolder is deleted and rebuilt")
     parser.add_argument("--server", default=None,
                         help="Connect server URL (default: POSIT_CONNECT_SERVER from env or registry)")
+    parser.add_argument("--skip-feedback-harvest", action="store_true",
+                        help="do not download the feedback export before deploying")
+    parser.add_argument("--feedback-archive", type=Path, default=FEEDBACK_ARCHIVE_DEFAULT,
+                        help="folder for harvested feedback (default: %(default)s)")
     args = parser.parse_args(argv)
 
     server = mai_config = None
+    feedback_admins = ""
     if args.deploy:
         dirty = dirty_bundled_files()
         if dirty:
@@ -422,6 +471,16 @@ def main(argv: list[str] | None = None) -> int:
             )
         server = resolve_server(args.server)
         mai_config = mai_environment()
+        feedback_admins = local_setting("FCV_FEEDBACK_ADMINS")
+        if not feedback_admins and args.skip_feedback_harvest:
+            print("WARNING: FCV_FEEDBACK_ADMINS is not set (env or the user environment); "
+                  "the feedback export will stay closed, so the next deploy's harvest will fail.")
+        elif not feedback_admins:
+            raise DeployError(
+                "FCV_FEEDBACK_ADMINS is not set (env or the user environment). Without it the "
+                "server's feedback export is closed, so feedback cannot be saved before a "
+                "redeploy. Set it to your Connect user name, or pass --skip-feedback-harvest."
+            )
     out = args.out or Path(tempfile.mkdtemp(prefix="fcv-posit-"))
     bundle = stage_bundle(out)
     count = sum(1 for p in bundle.rglob("*") if p.is_file())
@@ -430,7 +489,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     commit = head_commit()
     guid = deploy(bundle, server=server, api_key=read_api_key(), build_commit=commit,
-                  mai_config=mai_config)
+                  mai_config=mai_config, feedback_admins=feedback_admins,
+                  feedback_archive=None if args.skip_feedback_harvest else args.feedback_archive)
     print(f"Deployed content guid {guid} at build {commit[:12]}")
     print(f"URL: https://datanalytics-int.worldbank.org{VANITY_PATH}")
     return 0

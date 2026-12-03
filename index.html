@@ -2090,6 +2090,52 @@
 @media print{.fr-readout *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fr-readout .fr-pc-hdr,.fr-readout .fr-zone,.fr-readout .fr-check,.fr-readout .fr-rating-row{break-inside:avoid}.fr-readout details.fr-pc::details-content,.fr-readout details.fr-disc::details-content{content-visibility:visible;display:block}.fr-readout details.fr-pc:not([open]) > :not(summary),.fr-readout details.fr-disc:not([open]) > :not(summary){display:block}.fr-readout .fr-toc,.fr-readout .fr-cards-tools,.fr-readout .fr-copy,.fr-readout .fr-expand{display:none!important}}
 </style>
   <link rel="stylesheet" href="static/landing.css">
+<style id="fcv-feedback-style">
+.fcv-fb-root{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-family:'Open Sans',system-ui,sans-serif;font-size:12.5px;color:var(--color-text,#111827)}
+.fcv-fb-pill{background:#fff;color:var(--color-navy,#002244);border:1px solid var(--color-border,#E3E7EC);box-shadow:0 2px 8px rgba(0,34,68,.14);border-radius:99px;padding:6px 12px;font:600 11.5px 'Open Sans',system-ui,sans-serif;display:flex;align-items:center;gap:6px;cursor:pointer}
+.fcv-fb-pill:hover,.fcv-fb-pill:focus-visible{border-color:var(--color-blue,#009FDA);outline:none}
+.fcv-fb-pill svg{width:13px;height:13px}
+.fcv-fb-pop,.fcv-fb-strip{background:#fff;border:1px solid var(--color-border,#E3E7EC);border-radius:8px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
+.fcv-fb-pop{width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;box-shadow:0 8px 28px rgba(0,34,68,.18);padding:14px}
+.fcv-fb-pop[hidden],.fcv-fb-strip[hidden],.fcv-fb-more[hidden],.fcv-fb-err[hidden]{display:none}
+.fcv-fb-strip{max-width:960px;margin:16px auto;padding:12px 14px;font-size:12.5px}
+.fcv-fb-pop-h,.fcv-fb-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fcv-fb-pop-h{font-weight:700;color:var(--color-navy,#002244)}
+.fcv-fb-title{color:var(--color-navy,#002244)}
+.fcv-fb-x{background:none;border:0;font-size:18px;color:var(--color-text-muted,#6B7280);cursor:pointer;line-height:1}
+.fcv-fb-choice{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--color-border,#E3E7EC);border-radius:6px;padding:10px;background:#fff;cursor:pointer;font:inherit;color:inherit;width:100%}
+.fcv-fb-choice:hover,.fcv-fb-choice:focus-visible{border-color:var(--color-blue,#009FDA);background:var(--color-blue-soft,#E8F5FC);outline:none}
+.fcv-fb-choice b{display:block;color:var(--color-navy,#002244)}
+.fcv-fb-choice small,.fcv-fb-note{color:var(--color-text-muted,#6B7280);font-size:11.5px}
+.fcv-fb-ico{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.fcv-fb-ico.p{background:#FEF3E2;color:#B45309}
+.fcv-fb-ico.r{background:var(--color-blue-soft,#E8F5FC);color:var(--color-navy-light,#12436D)}
+.fcv-fb-l{font-weight:600;font-size:12px;display:block;margin-bottom:4px}
+.fcv-fb-q{font-weight:600;font-size:12.5px}
+.fcv-fb-chips{display:flex;flex-wrap:wrap;gap:5px}
+.fcv-fb-chip{border:1px solid var(--color-border,#E3E7EC);border-radius:99px;padding:3px 9px;font:11.5px 'Open Sans',system-ui,sans-serif;background:#fff;cursor:pointer;color:var(--color-text,#111827)}
+.fcv-fb-chip[aria-pressed="true"]{background:var(--color-navy,#002244);color:#fff;border-color:var(--color-navy,#002244)}
+.fcv-fb-root textarea,.fcv-fb-strip textarea{width:100%;min-height:54px;border:1px solid #D5DAE1;border-radius:5px;padding:6px 8px;font:12px 'Open Sans',system-ui,sans-serif;resize:vertical;background:#fff;color:var(--color-text,#111827);box-sizing:border-box}
+.fcv-fb-root textarea:focus,.fcv-fb-strip textarea:focus,.fcv-fb-chip:focus-visible,.fcv-fb-scale button:focus-visible,.fcv-fb-send:focus-visible,.fcv-fb-link:focus-visible,.fcv-fb-back:focus-visible,.fcv-fb-x:focus-visible{outline:2px solid var(--color-blue,#009FDA);outline-offset:1px}
+.fcv-fb-check{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;color:var(--color-text-muted,#6B7280);margin-top:6px}
+.fcv-fb-more{display:flex;flex-direction:column;gap:4px}
+.fcv-fb-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.fcv-fb-scale button{border:1px solid var(--color-border,#E3E7EC);background:#fff;border-radius:5px;padding:6px 0 4px;font:700 13px 'Open Sans',system-ui,sans-serif;color:var(--color-navy,#002244);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.fcv-fb-scale button small{font:400 9px 'Open Sans',system-ui,sans-serif;color:var(--color-text-muted,#6B7280);line-height:1.15;text-align:center}
+.fcv-fb-scale button[aria-pressed="true"]{background:var(--color-navy,#002244);color:#fff;border-color:var(--color-navy,#002244)}
+.fcv-fb-scale button[aria-pressed="true"] small{color:#cfe0ef}
+.fcv-fb-back{background:none;border:0;color:var(--color-navy-light,#12436D);font:600 11.5px 'Open Sans',system-ui,sans-serif;cursor:pointer;padding:0}
+.fcv-fb-send{background:var(--color-navy,#002244);color:#fff;border:0;border-radius:5px;padding:6px 14px;font:600 12px 'Open Sans',system-ui,sans-serif;cursor:pointer}
+.fcv-fb-send:disabled{opacity:.4;cursor:default}
+.fcv-fb-thanks{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.fcv-fb-thanks b{color:#1A7F45}
+.fcv-fb-err{color:#B42318;font-size:12px}
+.fcv-fb-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--color-text-muted,#6B7280)}
+.fcv-fb-link{background:none;border:0;color:#B45309;font:600 11.5px 'Open Sans',system-ui,sans-serif;cursor:pointer;padding:0;text-decoration:underline}
+@media(max-width:900px){.page-footer{padding-bottom:64px}}
+@media print{.fcv-fb-root,.fcv-fb-strip,[data-feedback-ui]{display:none!important}}
+@media(prefers-reduced-motion:reduce){.fcv-fb-root *{transition:none!important}}
+</style>
 </head>
 <body>
 
@@ -2532,6 +2578,8 @@
 
 <script src="static/fcv_storage.js"></script>
 <script src="static/fcv_readout.js"></script>
+<script src="static/fcv_feedback.js"></script>
+<script>FCVFeedback.init();</script>
 <script>
   // ── State ──────────────────────────────────────────────────────────────────
   let pF=[],pkF=[],cF=[],hist=[],curS=0,busy=false;
@@ -4231,6 +4279,7 @@
             updateSessionBar();
             renderOut(3,stageOutputs[3],false);
             setTabStatus('complete',3);
+            try{FCVFeedback.showResultsStrip(feedbackRunContext('express'));}catch(e){}
             if(supportsClimateVerifiedStage3View()&&stageThreePriorities&&stageThreePriorities.length)initStage3UI();
             else if(!climateVerifiedAssessment&&stageThreePriorities&&stageThreePriorities.length)initStage3UI();
             // stage2_under_hood already written by the stage_done handler for stage 2 — no redundant write needed here
@@ -4550,6 +4599,7 @@
                 if(Array.isArray(p.doc_checks))docChecks=p.doc_checks;
               }
               renderOut(stage,renderResult,followOn);setStepper(stage,'done');
+              if(stage===3&&!p.parse_error&&!followOn){try{FCVFeedback.showResultsStrip(feedbackRunContext('stepbystep'));}catch(e){}}
               setTabStatus(stage===3?(p.parse_error?'error':'complete'):'done',stage);
               enableClickableStepper();
               // Research brief panel (step-by-step only — express skips rendering)
@@ -5320,6 +5370,14 @@
     return wrapSRTerms(renderNormalReadoutHtml(stripStage3DoNoHarmHeader(markdownText),stage3NoticesHtml(climate),tail,forExport,researchHtml,climate));
   }
 
+  // Run context for the feedback strip. run_id = assessment id + Stage 3 completion time, so a re-run asks again
+  // while a restored session (which never calls the strip) cannot re-ask for a handled run.
+  function feedbackRunContext(mode){
+    let id='';try{id=(window.getCurrentAssessmentId&&window.getCurrentAssessmentId())||'';}catch(e){}
+    let ts='';try{ts=localStorage.getItem('stage3_timestamp')||'';}catch(e){}
+    return {mode:mode,stage:3,doc_type:docType,instrument:instrumentType,run_id:id+'|'+(ts||Date.now())};
+  }
+
   function renderOut(stage,result,isFollowOn){
     const isLast=stage===3;
     if(isLast)syncClimateCountryScope();
@@ -5559,7 +5617,7 @@
     renderOut(prevStage, prevResult, false);
     updateSessionBar();
   }
-  function clearUI(){['err-area','stage-disp','refine-area','act-area'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=''});window._truncWarnings=null;}
+  function clearUI(){['err-area','stage-disp','refine-area','act-area'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=''});window._truncWarnings=null;try{if(window.FCVFeedback)FCVFeedback.hideResultsStrip();}catch(e){}}
 
 
   function stripWatchHeading(value){
