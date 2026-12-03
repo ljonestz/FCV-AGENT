@@ -20,6 +20,12 @@ from feedback_store import default_store as default_feedback_store
 from pilot_spend_guard import pilot_http_client
 from mai_client import MaiUnavailable, make_anthropic_client, llm_provider, mai_token_provider
 from fcv_external_query import build_public_brief, climate_queries, core_queries
+from fcv_classification import (
+    allowed_levels as classification_allowed_levels,
+    detect_classification,
+    highest as highest_classification,
+    label_for as classification_label,
+)
 from mai_research import (
     CLIMATE_MAX_SOURCES,
     CLIMATE_RESULTS_PER_BLOCK,
@@ -9776,6 +9782,75 @@ def _build_marker() -> str:
 BUILD_MARKER = _build_marker()
 
 
+# -- Document classification gate (Posit build; FCV_ALLOW_INTERNAL_DOCS) ------
+
+UPLOAD_NOTICE_INTERNAL = (
+    "You can upload documents classified up to Confidential. "
+    "Do not upload Strictly Confidential documents. Documents are processed by "
+    "the World Bank's internal AI service (mAI) and are not stored after your session."
+)
+UPLOAD_NOTICE_PUBLIC = "Upload public documents only."
+CLASSIFICATION_BLOCKED_MESSAGE = (
+    "This upload carries a classification marking that is not accepted here. "
+    "Confirm in the upload step that the marking does not apply to the document, "
+    "then run again."
+)
+
+
+def internal_docs_allowed() -> bool:
+    """True when internal (Official Use Only, Confidential) uploads are accepted."""
+    return os.environ.get('FCV_ALLOW_INTERNAL_DOCS', '').strip().lower() in (
+        '1', 'true', 'yes', 'on')
+
+
+def upload_notice() -> str:
+    return UPLOAD_NOTICE_INTERNAL if internal_docs_allowed() else UPLOAD_NOTICE_PUBLIC
+
+
+def classification_payload(detected: dict) -> dict:
+    """Browser-facing view of one detection; labels only, never document text."""
+    level = detected.get('level', 'unknown')
+    allowed = level in classification_allowed_levels(internal_docs_allowed())
+    return {
+        'level': level,
+        'label': classification_label(level),
+        'evidence': detected.get('evidence', ''),
+        'allowed': allowed,
+        'needs_confirm': not allowed,
+    }
+
+
+def classification_gate(documents, data, assessment_id):
+    """Re-detect markings on every uploaded document before a run.
+
+    Returns None to proceed, or a (response, status) pair that refuses the run.
+    An override is logged with the level and evidence label only.
+    """
+    detected = []
+    for doc in documents or []:
+        if not isinstance(doc, dict):
+            continue
+        text, _pages, _fields = _extract_uploaded_content(
+            doc.get('content', ''), doc.get('name', 'document'), doc.get('type', 'text'))
+        detected.append(detect_classification(text))
+    top = highest_classification(d['level'] for d in detected)
+    evidence = next((d['evidence'] for d in detected if d['level'] == top), '')
+    summary = classification_payload({'level': top, 'evidence': evidence})
+    if summary['allowed']:
+        return None
+    if data.get('classification_override') is not True:
+        return jsonify({
+            'error': CLASSIFICATION_BLOCKED_MESSAGE,
+            'classification': summary,
+        }), 400
+    app.logger.info('[ClassificationOverride] %s', json.dumps({
+        'assessment_id': str(assessment_id),
+        'level': top,
+        'evidence': evidence,
+    }))
+    return None
+
+
 @app.route('/health')
 def health():
     verified_runtime = load_verified_climate_runtime()
@@ -9796,6 +9871,7 @@ def health():
         'fcv_research_model': research_model,
         'llm_provider': provider,
         'feedback_enabled': feedback_enabled(),
+        'allow_internal_docs': internal_docs_allowed(),
     })
 
 
@@ -9960,6 +10036,8 @@ def get_sector_lenses():
         "lenses": lens_catalogue(SECTOR_LENS_REGISTRY),
         "warnings": warnings,
         "max_upload_mb": MAX_UPLOAD_MB,
+        "allow_internal_docs": internal_docs_allowed(),
+        "upload_notice": upload_notice(),
     })
 
 
@@ -10013,6 +10091,7 @@ def detect_document_type_route():
             'word_count': word_count,
             'extraction_status': extraction_status,
             'lens_suggestions': lens_suggestions,
+            'classification': classification_payload(detect_classification(text)),
         })
     except Exception as e:
         return jsonify({'document_type': 'Unknown', 'word_count': 0, 'extraction_status': 'failed', 'lens_suggestions': [], 'error': str(e)})
@@ -10181,6 +10260,9 @@ def run_stage():
             documents = data.get('documents', [])
             if not documents:
                 return jsonify({'error': 'Please upload at least one project document.'}), 400
+            blocked = classification_gate(documents, data, assessment_id)
+            if blocked:
+                return blocked
 
             _stage1_preprocess_started = time.monotonic()
             _stage1_summary = _stage1_payload_summary(documents)
@@ -11869,6 +11951,9 @@ def run_express():
         priority_questions = normalize_priority_questions(data.get('priority_questions'))
         if not documents:
             return jsonify({'error': 'Please upload at least one project document.'}), 400
+        blocked = classification_gate(documents, data, assessment_id)
+        if blocked:
+            return blocked
 
         MAX_ASSISTANT_CHARS = 40000
 
