@@ -2089,7 +2089,7 @@
 @media(min-width:1024px){.fr-readout,.fr-readout .fr-p,.fr-readout .fr-md,.fr-readout .fr-info,.fr-readout .fr-actions{font-size:15px;line-height:1.6}}
 @media print{.fr-readout *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.fr-readout .fr-pc-hdr,.fr-readout .fr-zone,.fr-readout .fr-check,.fr-readout .fr-rating-row{break-inside:avoid}.fr-readout details.fr-pc::details-content,.fr-readout details.fr-disc::details-content{content-visibility:visible;display:block}.fr-readout details.fr-pc:not([open]) > :not(summary),.fr-readout details.fr-disc:not([open]) > :not(summary){display:block}.fr-readout .fr-toc,.fr-readout .fr-cards-tools,.fr-readout .fr-copy,.fr-readout .fr-expand{display:none!important}}
 </style>
-  <link rel="stylesheet" href="/static/landing.css">
+  <link rel="stylesheet" href="static/landing.css">
 </head>
 <body>
 
@@ -2530,8 +2530,8 @@
 <a href="mailto:ljones12@worldbankgroup.org">ljones12@worldbankgroup.org</a></p>
 </footer>
 
-<script src="/static/fcv_storage.js"></script>
-<script src="/static/fcv_readout.js"></script>
+<script src="static/fcv_storage.js"></script>
+<script src="static/fcv_readout.js"></script>
 <script>
   // ── State ──────────────────────────────────────────────────────────────────
   let pF=[],pkF=[],cF=[],hist=[],curS=0,busy=false;
@@ -2578,7 +2578,7 @@
   let fcvGlossary = {};
   (async function loadGlossary(){
     try {
-      const r = await fetch('/api/glossary');
+      const r = await fetch('api/glossary');
       if(r.ok) fcvGlossary = await r.json();
     } catch(e) { /* silent — tooltips just won't appear */ }
   })();
@@ -2590,7 +2590,7 @@
 
   let lensCatalogueReady=(async function loadLensCatalogue(){
     try{
-      const r=await fetch('/api/sector-lenses');
+      const r=await fetch('api/sector-lenses');
       if(!r.ok)return;
       const data=await r.json();
       lensCatalogue=Array.isArray(data.lenses)?data.lenses:[];
@@ -3827,7 +3827,7 @@
           r.readAsText(file);
         });
       }
-      const resp = await fetch('/api/detect-document-type', {
+      const resp = await fetch('api/detect-document-type', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -4037,7 +4037,7 @@
 
     let res;
     try{
-      res=await fetch('/api/run-express',{
+      res=await fetch('api/run-express',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(payload),
@@ -4413,7 +4413,7 @@
 
       let res;
       try{
-        res=await fetch('/api/run-stage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:_stageAbort.signal});
+        res=await fetch('api/run-stage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:_stageAbort.signal});
       }catch(e){clearTimeout(_stageTimeoutId);throw new Error(requestErrorMessage(e,'Could not reach the server. Please check your connection and try again.'))}
 
       if(!res.ok){
@@ -4494,7 +4494,7 @@
               if(loadSub3)loadSub3.textContent=ppMsg;
             }
             if(p.chunk){streamed+=p.chunk;} // Buffer only — full output rendered on p.done via renderOut()
-            if(p.done){clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();hist=p.history||hist;curS=stage;stageOutputs[stage]=p.result;stageHists[stage]=hist.slice();updateSessionBar();
+            if(p.done){clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();hist=p.history||hist;curS=stage;if(stage===2)window.stage2ModelNotice=p.model_fallback_notice||'';if(stage===3&&!p.model_fallback_notice&&window.stage2ModelNotice)p.model_fallback_notice=window.stage2ModelNotice;stageOutputs[stage]=p.result;stageHists[stage]=hist.slice();updateSessionBar();
               if(p.active_lenses){activeLenses=p.active_lenses.map(l=>l.id);resolvedLensVersions=Object.fromEntries(p.active_lenses.map(l=>[l.id,l.version]));}
               if(Array.isArray(p.lens_context_sources))lensContextSources=p.lens_context_sources;
               if(p.climate_research)climateResearch=p.climate_research;
@@ -5684,7 +5684,7 @@
     const _followonAbort = new AbortController();
     const _followonTimeout = setTimeout(() => _followonAbort.abort(new Error('Follow-on timed out after 5 minutes.')), 5 * 60 * 1000);
     try {
-      const res = await fetch('/api/run-followon', {
+      const res = await fetch('api/run-followon', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({messages, priority_responses: (focusQuestionsResult && focusQuestionsResult.responses) || []}),
@@ -6018,7 +6018,7 @@
       format
     };
     try{
-      const response=await fetch('/api/download-management-brief',{
+      const response=await fetch('api/download-management-brief',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(payload)
@@ -6103,7 +6103,7 @@
       }
     };
 
-    fetch('/api/download-report', {
+    fetch('api/download-report', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(payload)
@@ -6134,7 +6134,7 @@
     const label=btn?btn.textContent:'';
     if(btn){btn.disabled=true;btn.textContent='Preparing review packet...';}
     try{
-      const response=await fetch('/api/climate-review-packet',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
+      const response=await fetch('api/climate-review-packet',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
       if(!response.ok){const error=await response.json();throw new Error(error.error||'Review packet validation failed.');}
       const blob=await response.blob();
       if(payload!==JSON.stringify({climate_assessment:climateVerifiedAssessment,climate_reader:climateVerifiedReader}))throw new Error('The report changed during export. Please download a new packet.');
@@ -6163,7 +6163,7 @@
       // Capture the exact pair before waiting; never export silently replaced content.
       const snapshotPayload=JSON.stringify({climate_assessment:climateVerifiedAssessment,climate_reader:climateVerifiedReader});
       try{
-        const response=await fetch('/api/climate-report-snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:snapshotPayload});
+        const response=await fetch('api/climate-report-snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:snapshotPayload});
         const snapshot=await response.json();
         if(!response.ok) throw new Error(snapshot.error||'Report consistency check failed.');
         if(snapshotPayload!==JSON.stringify({climate_assessment:climateVerifiedAssessment,climate_reader:climateVerifiedReader})) throw new Error('The report changed during export. Please export again.');
@@ -6378,7 +6378,7 @@ ${climatePrintDisclosureScript()}
   async function ensureDefaultPromptsLoaded(){
     if(Object.keys(defaultPrompts).length) return;
     try {
-      const r = await fetch('/api/default-prompts');
+      const r = await fetch('api/default-prompts');
       defaultPrompts = await r.json();
     } catch(e) {
       defaultPrompts = {};
@@ -6518,7 +6518,7 @@ ${climatePrintDisclosureScript()}
     const r=new FileReader();
     r.onload=e=>{
       const content=isBinaryType(ft)?String(e.target.result).split(',')[1]:e.target.result;
-      fetch('/api/detect-instrument',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document:{name:f.name,type:ft,content}})})
+      fetch('api/detect-instrument',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document:{name:f.name,type:ft,content}})})
         .then(res=>res.ok?res.json():{instrument:''})
         .then(j=>{
           if(instrumentDetectedFor!==f.name||instrumentChoiceTouched)return;
@@ -6540,12 +6540,13 @@ ${climatePrintDisclosureScript()}
       review_stage:String(p.review_stage||''),
       review_stage_label:String(p.review_stage_label||''),
       review_stage_notice:String(p.review_stage_notice||''),
+      model_fallback_notice:String(p.model_fallback_notice||''),
       dd_checklist:rows,
       dd_checklist_column:String(p.dd_checklist_column||''),
       dd_checklist_calibration:String(p.dd_checklist_calibration||''),
       dd_checklist_note:String(p.dd_checklist_note||'')
     };
-    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.review_stage)?state:null;
+    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage)?state:null;
   }
 
   // ── Research brief state ───────────────────────────────────────────────────
@@ -6862,7 +6863,7 @@ ${climatePrintDisclosureScript()}
     const stored=climateVerifiedReader;
     if(!assessment||typeof assessment!=='object'||assessment.schema_version!=='climate-verified-v2.1')return false;
     try{
-      const response=await fetch('/api/climate-report-snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({climate_assessment:assessment})});
+      const response=await fetch('api/climate-report-snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({climate_assessment:assessment})});
       if(!response||!response.ok)return false;
       const data=await response.json();
       const reader=data&&data.reader;
@@ -6913,7 +6914,7 @@ ${climatePrintDisclosureScript()}
     const ac=new AbortController();
     const to=setTimeout(()=>ac.abort(new Error('Priority points timed out.')), 5*60*1000);
     try{
-      const res=await fetch('/api/run-priority-questions',{
+      const res=await fetch('api/run-priority-questions',{
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify(body), signal:ac.signal
       });
@@ -7183,7 +7184,7 @@ ${climatePrintDisclosureScript()}
     let accumulated = '';
 
     try {
-      const resp = await fetch('/api/run-deeper', {
+      const resp = await fetch('api/run-deeper', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
@@ -7735,7 +7736,7 @@ ${climatePrintDisclosureScript()}
     const originalFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
-      const target = ['/api/run-express', '/api/run-stage', '/api/run-deeper', '/api/run-followon', '/api/run-priority-questions'];
+      const target = ['api/run-express', 'api/run-stage', 'api/run-deeper', 'api/run-followon', 'api/run-priority-questions'];
       const shouldInject = target.some(path => url.includes(path));
 
       if (!shouldInject || !init || !init.body || typeof init.body !== 'string') {

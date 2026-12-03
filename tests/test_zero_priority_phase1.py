@@ -115,7 +115,7 @@ def test_instrument_selector_is_optional_and_sent_with_both_routes():
     for value in ("IPF", "PforR", "DPF"):
         assert f'value="{value}"' in select
     assert html.count("instrument_choice:instrumentChoice") == 2
-    assert "/api/detect-instrument" in html and "Assumed from the document: " in html
+    assert "api/detect-instrument" in html and "Assumed from the document: " in html
 
 
 def test_conflicting_datasheet_accepts_only_a_named_instrument():

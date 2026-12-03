@@ -605,6 +605,7 @@
     let head = d.noticesHtml || '';
     const dd = d.ddChecklist && typeof d.ddChecklist === 'object' ? d.ddChecklist : null;
     if (dd && dd.review_stage_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.review_stage_notice)}</p>`;
+    if (dd && dd.model_fallback_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.model_fallback_notice)}</p>`;
     // 2026-11-27 (owner): the Opening assessment replaces the two S/R snapshot tiles and appears once, at the top.
     // Without an Opening assessment the S/R tiles stay as before.
     // Same test as the Word export (split_opening_assessment): only an Opening Assessment heading fills the box.
@@ -798,6 +799,7 @@
 
     let head = o.noticesHtml || '';
     if (o.ddChecklist && o.ddChecklist.review_stage_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(o.ddChecklist.review_stage_notice)}</p>`;
+    if (o.ddChecklist && o.ddChecklist.model_fallback_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(o.ddChecklist.model_fallback_notice)}</p>`;
     const overview = (Array.isArray(r.summary_overview) ? r.summary_overview : [r.summary_overview]).map(t => String(t || '').trim()).filter(Boolean)
       .map(t => LEGACY_FALLBACK_OVERVIEW.includes(t) ? FALLBACK_OVERVIEW : t).filter((t, i, list) => list.indexOf(t) === i);
     let snapshot = '';

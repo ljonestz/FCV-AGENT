@@ -2486,3 +2486,46 @@ Not merged: awaiting the owner's go for the merge and the production deploy.
    - `SECTOR_CARDS_ENABLED` remains **off by default** in production; the Stage 1 16k output-cap fix is live.
    - Synced Excel register saved to `Claude_Outputs/20261126_sector-gpn-corpus/20261128_mechanism-card-register-v3.xlsx`.
    - Session handover saved to `output/20261128_handover/20261128_session-handover-v2.md`; parity log updated in `~/.claude/FCV_BUILD_PARITY.md` (ITS untouched).
+
+### 2026-12-02 Posit Connect QA build: migration, live bugs and parity validation (branch feat/posit-connect-migration)
+
+**The screener now runs on the internal Posit Connect server, calling Claude through mAI Factory. Render is unchanged.**
+
+What shipped (phase 1 of the Posit migration; spec `docs/superpowers/specs/2026-12-02-posit-connect-migration-design.md`):
+- `FCV_LLM_PROVIDER` switch (`anthropic` default on Render, `mai` on Posit) with one client factory in `mai_client.py`. Same models (Opus 5.5 Stages 2-3, Sonnet 5.5, Haiku 5.5).
+- Web research on mAI search (OpenAI web_search, Gemini fallback) with Claude synthesis; excerpts labelled as search-provider summaries.
+- External query guard (`fcv_external_query.py`): template queries from country, sector, hazards and year only; each query checked and logged as an `[ExternalQuery]` JSON line; blocked queries dropped and redacted.
+- Opus rate-limit fallback to Sonnet with a `model_fallback_notice` in the readout and Word export (mai only).
+- Relative URLs for the `/fcv-screener/` prefix, `connect_app.py`, Python 3.11 CI on every push, optional "moved to Posit" banner for Render (off unless its env var is set), and `scripts/20261202_deploy_posit.py`.
+- Run store (plan Task 10) dropped for phase 1.
+
+Live service:
+- https://datanalytics-int.worldbank.org/fcv-screener/ (internal Posit Connect server, content name `fcv-screener`), access all signed-in staff, Python 3.11.9, OAuth integration "mAI Factory - DEV".
+- Live build `8f6b9a0380b5` (deployed after the fix below; previous build `a484a46d7990`). `/health` reads `FCV_BUILD_COMMIT`.
+
+Bugs found live:
+- posit-sdk `Client()` was garbage-collected before the OAuth credential exchange (its oauth resource holds a weak reference), so every model call failed as "Connection error". Fixed in 7e5d8b5.
+- Connect 2026.08 returns an empty HTTP 500 on environment PATCH and OAuth association PUT, yet stores the change. The deploy script accepts 500 on those two calls only and confirms each by GET.
+- Climate route under mai, found in this validation: `AnthropicBedrock.with_options()` drops the custom httpx client, so the verified climate pipeline sent no bearer and a bare model path (mAI 401, Stage 2 failed); and climate synthesis sent `thinking: disabled` to Sonnet 5.5 (400, live climate research lost). Fixed in 8f6b9a0 with tests; redeployed from a clean tree and `/health` verified.
+
+Parity validation (5 Express runs of the 12 allowed, sequential, primary document only, default UI options; Climate clicked on for Syria):
+- Honduras PAD (normal): 601 s, 3 stages, 5 priorities, Adequate / Low. Render 2026-11-27 normal-route Stage 2 (same PAD, Stages 1-2 only, no Stage 3 readout): Adequate / Low, matching themes (security, land and local capture, engagement). The Posit priorities on Cusuco land use and engagement overlap the Render 2026-11-12 climate-route priorities, not the 2026-11-27 run.
+- Guinea Water PAD (normal): 513 s, 5 priorities, Well Embedded / Low (Render 2026-11-27: Adequate / Low). 4 of 5 priorities match Render's (tariffs, context monitoring, SEA/SH, park enforcement); Render's fifth came from a sector card (cards on there, off here).
+- Syria STAR PAD (climate): first run failed at Stage 2 (401 above); rerun 509 s, bank + live research (8 sources, 8 claims), 5 priorities, Moderate. Render 2026-11-28 (bank_only): Moderate, 5 priorities on the same themes (targeting, mine clearance sequencing, cooperatives, rainwater access).
+- Chad synthetic Project Paper (normal): 576 s, 5 priorities, Well Embedded / Adequate, identical to Render 2026-11-28 ratings; 4 of 5 priorities match.
+- No model fallback, budget or incomplete notices. `parse_error` is false with an empty message on every normal-route Stage 2 and 3 payload (normal Stage 2/3 done-event fields, not failures). Climate route: Stage 2 false.
+- Word download (`api/download-report`) returns a valid .docx for all four; climate `api/climate-report-snapshot` returns 200. Core research cited 8 publishers per run.
+- External queries: 26 sent, 0 blocked, all templates (country, sector, hazards, year). No document content, figures, names, filenames or P-numbers.
+- Token use is not exposed in payloads or logs (one climate structuring line: 7,289 in / 1,719 out).
+- Zero-priority and Step-by-Step paths are covered by tests (`tests/test_zero_priority_phase1-3.py`, `tests/test_step_by_step_continuity.py`, `tests/test_mai_model_fallback.py`), not run live.
+
+Deferred and owner follow-ups:
+- Page fetching for verbatim quotes (mAI excerpts are provider summaries; climate verification still treats them as passage proof) and Posit egress for page fetching are untested.
+- mAI quota: one shared DEV client across Posit apps, subject to mAI usage limits (Opus can be rate-limited).
+- Tell ITS that the mAI standalone `google_search` endpoint it uses is marked deprecated in the mAI portal.
+- The sector allowlist matches exactly, so Stage 1 sectors such as "Water supply and sanitation" send no sector term (fails safe).
+- The Syria climate due-diligence checklist was omitted (JSONDecodeError); the Render Syria run also had no checklist rows.
+- Minor deferred items from review: fallback notice text hardcodes model names; guard uses only the ~12k document excerpt for overlap; no overall deadline across search provider retries; year next to a 3-digit number over-blocks as money; deploy health check sends the key to the server-returned content URL (same host).
+- Run store (Task 10) revisit with phase 2.
+
+Rollback: Render untouched (production `b66f1f73e91e`). On Posit, activate an earlier bundle in the Connect dashboard.

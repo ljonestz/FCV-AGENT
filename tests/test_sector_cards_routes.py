@@ -32,8 +32,8 @@ def _run_express(monkeypatch, stage2_text: str, priorities_cards=None):
 
     def fake_stream(messages, _max_tokens, stage, **_kwargs):
         prompts[stage] = "\n".join(str(m.get("content")) for m in messages if isinstance(m, dict))
-        fake_stream._last_result = STAGE1 if stage == 1 else stage2_text if stage == 2 else _wrapped(payload)
-        fake_stream._last_stop_reason = "end_turn"
+        _kwargs["run_state"].result = STAGE1 if stage == 1 else stage2_text if stage == 2 else _wrapped(payload)
+        _kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "stage"}\n\n'
 
     def fake_research(*_args, **_kwargs):
@@ -138,8 +138,8 @@ def test_step_by_step_stage2_prompt_gets_card_slice_and_respects_switch_off(monk
 
     def fake(messages, _max_tokens, stage, **_kwargs):
         calls.append((stage, "\n".join(str(m.get("content")) for m in messages if isinstance(m, dict))))
-        fake._last_result = "Independent Stage 2 findings."
-        fake._last_stop_reason = "end_turn"
+        _kwargs["run_state"].result = "Independent Stage 2 findings."
+        _kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk":"offline"}\n\n'
 
     monkeypatch.setattr(app, "_stream_stage", fake)

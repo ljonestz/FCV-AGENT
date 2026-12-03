@@ -12,6 +12,7 @@ from typing import Any
 from fcv_docx_style import BE_AWARE, CONTENT_W, RESPONSIVENESS_INTRO, Report, first_sentence, split_verify_notes, take_sentences
 
 from fcv_presentation import priority_advisory_text
+from live_source_policy import PROVIDER_SUMMARY_CAUTION
 
 from sector_lenses.climate_final_reader import (
     reviewed_executive_sections,
@@ -1187,6 +1188,8 @@ _LIVE_STUB = "Accepted live-research evidence for this run."
 _LIVE_CAUTION_SUFFIX = " (caution: outside the standard trusted list)"
 _LIVE_CAUTION_SENTENCE = ("Some live web sources are outside the standard trusted list; "
                           "check them before relying on them.")
+_LIVE_PROVIDER_SUMMARY_SENTENCE = ("Some live web excerpts are search-provider summaries, "
+                                   "not verbatim quotes from the source; check the originals.")
 
 
 def _live_source_details(record: object) -> list[dict]:
@@ -1201,6 +1204,11 @@ def _live_has_caution(record: object) -> bool:
                for d in _live_source_details(record))
 
 
+def _live_has_provider_summary(record: object) -> bool:
+    return any(_text(d.get("provider_summary")) == "yes"
+               for d in _live_source_details(record))
+
+
 def _live_evidence_text(record: object) -> str:
     statement = _text(_mapping(record).get("statement"))
     if not statement:
@@ -1208,8 +1216,15 @@ def _live_evidence_text(record: object) -> str:
     details = _live_source_details(record)
     title = next((_text(d.get("title")) for d in details[:1] if _text(d.get("title"))), "")
     text = statement + (f" (Source: {title})" if title else "")
+    notes = []
     if _live_has_caution(record):
+        notes.append("outside the standard trusted list")
+    if _live_has_provider_summary(record):
+        notes.append(PROVIDER_SUMMARY_CAUTION)
+    if notes == ["outside the standard trusted list"]:
         text += _LIVE_CAUTION_SUFFIX
+    elif notes:
+        text += f" (caution: {'; '.join(notes)})"
     return text
 
 
@@ -1329,6 +1344,8 @@ def build_evidence_trail(assessment: dict[str, object]) -> dict[str, object]:
 
     if any(_live_has_caution(r) for r in live_by_id.values()):
         limitations = (limitations + " " + _LIVE_CAUTION_SENTENCE).strip()
+    if any(_live_has_provider_summary(r) for r in live_by_id.values()):
+        limitations = (limitations + " " + _LIVE_PROVIDER_SUMMARY_SENTENCE).strip()
 
     if not manifest.get('live_research_count', 0):
         limitations = ('No live web evidence was included. Check current-context claims against current sources before sharing. '
@@ -1919,6 +1936,8 @@ def write_reader_docx(
     dd = dd if isinstance(dd, dict) else {}
     if _text(dd.get("review_stage_notice")):
         report.small(_text(dd.get("review_stage_notice")))
+    if _text(dd.get("model_fallback_notice")):
+        report.small(_text(dd.get("model_fallback_notice")))
 
     # Executive Summary: Operational context + smooth prose Strengths & Potential gaps (matching Normal route).
     report.h1("Executive Summary")

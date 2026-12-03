@@ -17,6 +17,14 @@ CAUTION_NOTE = (
     "Source is outside the standard trusted list; "
     "interpret with caution and check the original."
 )
+# mAI search returns the provider's summary line around a citation, not text
+# fetched from the page. Every such excerpt carries this label.
+PROVIDER_SUMMARY_CAUTION = (
+    "search-provider summary, not a verbatim quote from the source"
+)
+PROVIDER_SUMMARY_NOTE = (
+    "Excerpt is a " + PROVIDER_SUMMARY_CAUTION + "; check the original."
+)
 
 DENIED_HOST_SUFFIXES: tuple[str, ...] = (
     "facebook.com", "x.com", "twitter.com", "instagram.com", "tiktok.com",

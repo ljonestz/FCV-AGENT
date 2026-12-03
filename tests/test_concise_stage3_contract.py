@@ -438,8 +438,8 @@ def test_step_by_step_completion_payload_transports_concise_bundle(monkeypatch):
     raw = _wrapped(_payload())
 
     def fake_stream(_messages, _max_tokens, _stage, **_kwargs):
-        fake_stream._last_result = raw
-        fake_stream._last_stop_reason = "end_turn"
+        _kwargs["run_state"].result = raw
+        _kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "stage3"}\n\n'
 
     monkeypatch.setattr(app, "_stream_stage", fake_stream)
@@ -466,8 +466,8 @@ def test_step_by_step_uses_effective_doc_type_for_priority_scope(monkeypatch):
     raw = _wrapped(payload)
 
     def fake_stream(_messages, _max_tokens, _stage, **_kwargs):
-        fake_stream._last_result = raw
-        fake_stream._last_stop_reason = "end_turn"
+        _kwargs["run_state"].result = raw
+        _kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "stage3"}\n\n'
 
     monkeypatch.setattr(app, "_stream_stage", fake_stream)
@@ -492,8 +492,8 @@ def test_step_by_step_completion_payload_preserves_detail_on_invalid_bundle(monk
     raw = _wrapped(payload)
 
     def fake_stream(_messages, _max_tokens, _stage, **_kwargs):
-        fake_stream._last_result = raw
-        fake_stream._last_stop_reason = "end_turn"
+        _kwargs["run_state"].result = raw
+        _kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "stage3"}\n\n'
 
     monkeypatch.setattr(app, "_stream_stage", fake_stream)
@@ -524,14 +524,14 @@ def test_express_completion_payload_transports_concise_bundle(monkeypatch, valid
     raw = _wrapped(payload)
 
     def fake_stream(_messages, _max_tokens, stage, **_kwargs):
-        fake_stream._last_result = (
+        _kwargs["run_state"].result = (
             "Stage 1 project extraction."
             if stage == 1
             else "Stage 2 assessment."
             if stage == 2
             else raw
         )
-        fake_stream._last_stop_reason = "end_turn"
+        _kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk": "stage"}\n\n'
 
     def fake_research(*_args, **_kwargs):

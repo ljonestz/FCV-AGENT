@@ -897,7 +897,8 @@ def test_collapsed_disclosures_show_item_counts_on_both_routes():
     # One readiness flag plus one minor climate point; pinned reports plus the server items not already pinned.
     assert "<span>Smaller checks for the project team to confirm (2)</span>" in html
     guides = html[html.index('fr-h1-txt">Relevant WBG Guidance<'):html.index('fr-h1-txt">Limitations<')]
-    assert f"<span>Selected WBG resources for the team ({guides.count('class=\"fr-guide\"')})</span>" in guides
+    guide_count = guides.count('class="fr-guide"')
+    assert f"<span>Selected WBG resources for the team ({guide_count})</span>" in guides
     assert "(0)" not in run_js("process.stdout.write(api.disclosure('Empty', '<p></p>', 0));")
 
 

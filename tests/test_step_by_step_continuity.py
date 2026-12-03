@@ -21,8 +21,8 @@ def stream(monkeypatch):
 
     def fake(messages, max_tokens, stage, **kwargs):
         calls.append((stage, messages))
-        fake._last_result = {1: S1, 2: S2, 3: "Recommendations."}[stage]
-        fake._last_stop_reason = "end_turn"
+        kwargs["run_state"].result = {1: S1, 2: S2, 3: "Recommendations."}[stage]
+        kwargs["run_state"].stop_reason = "end_turn"
         yield 'data: {"chunk":"offline"}\n\n'
 
     def research(*args, **kwargs):

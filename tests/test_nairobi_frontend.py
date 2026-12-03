@@ -151,7 +151,7 @@ const alert=value=>{{alertText=String(value);}};
 const button={{disabled:false,innerHTML:'Download'}};
 {download}
 downloadManagementBrief('html',button).then(()=>{{
-  if(captured.url!=='/api/download-management-brief')throw new Error('wrong management brief route');
+  if(captured.url!=='api/download-management-brief')throw new Error('wrong management brief route');
   const body=JSON.parse(captured.options.body);
   for(const key of ['concise_readout','priorities','fcv_rating','fcv_responsiveness_rating','doc_type','active_lenses','format']){{if(!(key in body))throw new Error('missing '+key);}}
   if(body.format!=='html'||body.doc_type!=='PAD'||body.active_lenses.length!==0)throw new Error('wrong payload values');

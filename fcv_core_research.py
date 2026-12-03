@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from live_source_policy import (
+    PROVIDER_SUMMARY_CAUTION,
     clean_project_ids,
     country_relevance,
     is_denied,
@@ -59,9 +60,12 @@ _relevance = country_relevance
 
 
 def _caution_suffix(source: dict[str, Any]) -> str:
+    notes = []
     if source.get("trust_tier") == "caution":
-        return " (caution: outside the standard trusted list)"
-    return ""
+        notes.append("outside the standard trusted list")
+    if source.get("provider_summary") is True:
+        notes.append(PROVIDER_SUMMARY_CAUTION)
+    return f" (caution: {'; '.join(notes)})" if notes else ""
 
 
 def _citation_blocks(block: Any) -> list[Any]:
@@ -227,6 +231,8 @@ def normalize_core_research_response(
             }
             if is_context_only:
                 source["context_only"] = True
+            if _value(citation, "provider_summary") is True:
+                source["provider_summary"] = True
             candidates.append(source)
             seen.add(excerpt_key)
 
