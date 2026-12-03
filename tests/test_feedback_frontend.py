@@ -72,7 +72,9 @@ def test_relative_urls_and_inline_errors():
 def test_strip_is_a_sibling_after_the_readout_and_not_exported():
     text = js()
     assert "fcv-feedback-strip" in text
-    assert "getElementById('stage-disp')" in text and "insertAdjacentElement('afterend'" in text
+    # Mounted after #act-area so it is the last thing on the output page, below the follow-on box.
+    assert "getElementById('act-area')" in text and "insertAdjacentElement('afterend'" in text
+    assert "Feedback or report a bug</button>" in text
     assert "feedback" not in READOUT.read_text(encoding="utf-8").lower()
     source = html()
     # The strip host is never created inside the readout markup that Copy / Share / Download build.

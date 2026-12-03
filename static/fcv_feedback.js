@@ -1,8 +1,9 @@
 /* Feedback pill (every page) and one-line rating strip under the final readout.
    Self-contained: mounts its own DOM, talks to api/feedback (relative URLs, the app is served
    under a sub-path on Posit Connect) and renders nothing when the feature is disabled.
-   The strip lives in its own host element that is a SIBLING after #stage-disp, so nothing that
-   Copy, Share .html or the Word/HTML downloads serialise can include it. */
+   The strip lives in its own host element, a SIBLING after #act-area (the last output container,
+   below the follow-on question box), so nothing that Copy, Share .html or the Word/HTML downloads
+   serialise can include it. */
 (function (root) {
   'use strict';
 
@@ -319,7 +320,7 @@
     var wrap = el('<div id="fcv-feedback-root" class="fcv-fb-root" data-feedback-ui="1">' +
       '<div class="fcv-fb-pop" id="fcv-fb-pop" role="dialog" aria-label="Feedback" hidden></div>' +
       '<button class="fcv-fb-pill" type="button" aria-expanded="false" aria-controls="fcv-fb-pop">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feedback</button></div>');
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feedback or report a bug</button></div>');
     document.body.appendChild(wrap);
     state.pill = wrap.querySelector('.fcv-fb-pill');
     state.pop = wrap.querySelector('.fcv-fb-pop');
@@ -333,14 +334,16 @@
 
   function stripHost() {
     if (state.strip && state.strip.isConnected) return state.strip;
-    var disp = document.getElementById('stage-disp');
-    if (!disp) return null;
+    // Last thing on the output page: after the follow-on and next-step areas. Falls back to the
+    // readout container if the page lacks #act-area.
+    var anchor = document.getElementById('act-area') || document.getElementById('stage-disp');
+    if (!anchor) return null;
     var host = document.createElement('section');
     host.id = 'fcv-feedback-strip';
     host.className = 'fcv-fb-strip';
     host.setAttribute('aria-label', 'Rate this run');
     host.setAttribute('data-feedback-ui', '1');
-    disp.insertAdjacentElement('afterend', host); // sibling AFTER the readout container, never inside it
+    anchor.insertAdjacentElement('afterend', host); // sibling AFTER the output containers, never inside them
     state.strip = host;
     return host;
   }
