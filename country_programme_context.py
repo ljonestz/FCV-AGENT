@@ -38,7 +38,7 @@ from mai_search import SNIPPET_MAX_CHARS
 from sector_lenses.climate_analysis import ContextEvidenceRef
 
 WDS_API_URL = "https://search.worldbank.org/api/v2/wds"
-WDS_FIELDS = "id,display_title,docty,docdt,url,projn,majtheme,sector,abstracts"
+WDS_FIELDS = "id,display_title,docty,docdt,url,projectid,projn,majtheme,sector,abstracts"
 WDS_CPF_DOCTYPES = (
     "Country Partnership Framework^Country Engagement Note^Performance and Learning Review"
 )
@@ -305,9 +305,9 @@ def _extract_wds_tags(raw: object) -> str:
 
 
 def _extract_project_id(raw: object) -> str:
-    text = str(raw or "").strip().upper()
-    if len(text) == 7 and text.startswith("P") and text[1:].isdigit():
-        return text
+    for tok in _tokenize_alnum(str(raw or "")):
+        if len(tok) == 7 and tok.startswith("p") and tok[1:].isdigit():
+            return tok.upper()
     return ""
 
 
@@ -424,7 +424,7 @@ class WdsAndMaiContextProvider:
                 continue
             if is_plr and have_plr:
                 continue
-            title = str(row.get("display_title") or docty or "Country Strategy").strip()
+            title = " ".join(str(row.get("display_title") or docty or "Country Strategy").split())
             doc_date = str(row.get("docdt") or "").strip()[:10]
             drop, is_stale, note = evaluate_cpf_staleness(doc_date, title, today=self._today)
             if drop:
@@ -509,14 +509,14 @@ class WdsAndMaiContextProvider:
     def _portfolio_record_from_row(
         country: str, sector: str, row: dict[str, Any], kind: str, metadata_only: bool
     ) -> ProgrammeRecord:
-        pid = _extract_project_id(row.get("projn"))
+        pid = _extract_project_id(row.get("projectid")) or _extract_project_id(row.get("projn"))
         rid = f"wds-{row.get('id') or pid or 'op'}"
         doc_date = str(row.get("docdt") or "").strip()[:10]
         summary = "" if metadata_only else _extract_wds_abstract(row.get("abstracts"))
         return ProgrammeRecord(
             record_id=rid,
             kind=kind,
-            title=str(row.get("display_title") or pid or kind.upper()).strip(),
+            title=" ".join(str(row.get("display_title") or pid or kind.upper()).split()),
             country=country,
             sector=_extract_wds_tags(row.get("sector")) or sector,
             doc_date=doc_date,

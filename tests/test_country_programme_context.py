@@ -69,7 +69,7 @@ def test_wds_uses_count_exact_and_prioritizes_sector_and_icr_lessons():
             return _wds_payload([
                 {
                     "id": "cpf-new",
-                    "display_title": "Somalia - Country Partnership Framework FY24-28",
+                    "display_title": "Somalia - Country Partnership\n            Framework FY24-28",
                     "docty": "Country Partnership Framework",
                     "docdt": "2024-01-31T00:00:00Z",
                     "url": "http://documents.worldbank.org/curated/en/123",
@@ -95,10 +95,11 @@ def test_wds_uses_count_exact_and_prioritizes_sector_and_icr_lessons():
             },
             {
                 "id": "icr-water",
-                "display_title": "Bioglech Rural Water Resilience ICR",
+                "display_title": "Bioglech Rural Water Resilience\n            ICR",
                 "docty": "Implementation Completion and Results Report",
                 "docdt": "2024-06-15T00:00:00Z",
-                "projn": "P165497",
+                "projectid": "P165497",
+                "projn": "SO-Somali Electricity Access Project -- P165497",
                 "sector": [{"Name": "Water Supply"}],
                 "url": "https://documents.worldbank.org/curated/en/icr-water",
                 "abstracts": {"cdata!": "Some of the lessons learned include: community water committees need conflict mediation."},
@@ -108,7 +109,7 @@ def test_wds_uses_count_exact_and_prioritizes_sector_and_icr_lessons():
                 "display_title": "Somalia Urban Water Supply Project",
                 "docty": "Project Appraisal Document",
                 "docdt": "2025-01-10T00:00:00Z",
-                "projn": "P178032",
+                "projn": "SO-Somali Urban Water -- P178032",
                 "sector": [{"Name": "Water, Sanitation and Waste Management"}],
                 "url": "https://documents.worldbank.org/curated/en/pad-water",
                 "abstracts": "Constructs resilient water infrastructure in secondary towns.",
