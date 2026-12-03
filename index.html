@@ -6293,9 +6293,9 @@
         if(!response.ok) throw new Error(snapshot.error||'Report consistency check failed.');
         if(snapshotPayload!==JSON.stringify({climate_assessment:climateVerifiedAssessment,climate_reader:climateVerifiedReader})) throw new Error('The report changed during export. Please export again.');
       }catch(error){alert('Could not export HTML. '+error.message);return;}
-      const body=(typeof exportClassificationHtml==='function'?exportClassificationHtml():'')+screenerCaveatHtml()+renderClimateVerifiedAssessment(climateVerifiedReader);
+      const body=screenerCaveatHtml()+renderClimateVerifiedAssessment(climateVerifiedReader);
       const printBehavior=climatePrintDisclosureScript();
-      const documentHtml='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Climate-FCV Screening Note</title><style>'+css+'</style></head><body><main style="max-width:960px;margin:32px auto;padding:0 24px">'+body+'</main>'+printBehavior+'</body></html>';
+      const documentHtml='<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Climate-FCV Screening Note</title><style>'+css+'</style></head><body><main style="max-width:960px;margin:32px auto;padding:0 24px">'+(typeof exportClassificationHtml==='function'?exportClassificationHtml():'')+body+'</main>'+printBehavior+'</body></html>';
       const blob=new Blob([documentHtml],{type:'text/html;charset=utf-8'});
       const url=URL.createObjectURL(blob);
       const link=document.createElement('a');

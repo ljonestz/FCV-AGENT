@@ -44,9 +44,10 @@ _EMBEDDED_LEVEL = {
     "CONFIDENTIAL": "confidential",
     "OFFICIAL USE ONLY": "official_use",
 }
-_CONFIDENTIAL_HEADING_NEXT_RE = re.compile(
-    r"\s+(?:INFORMATION|DATA|RECORDS|MATERIALS|SOURCES|GRIEVANCE|REPORTING|CONSULTATIONS|DISCLOSURE)(?![A-Za-z])"
-)
+_CONFIDENTIAL_HEADING_WORDS = frozenset({
+    "INFORMATION", "DATA", "RECORDS", "MATERIALS", "SOURCES",
+    "GRIEVANCE", "REPORTING", "CONSULTATIONS", "DISCLOSURE",
+})
 _DISCLOSURE_RE = re.compile(r"public disclosure (?:authorized|copy)")
 _STRIP_CHARS = " \t\r\n*_#|[](){}<>\"'.,;:-" + chr(0x2013) + chr(0x2014) + chr(0x2022)
 _PREFIX_SEPS = (" ", ":", "-", chr(0x2013), chr(0x2014))
@@ -111,6 +112,21 @@ def _match_pure_marking(norm: str) -> tuple[str, bool]:
     return (level, has_prefix) if level != UNKNOWN else (UNKNOWN, False)
 
 
+def _followed_by_heading_word(text: str, pos: int) -> bool:
+    """True when text[pos:] begins with whitespace followed by a policy-heading word."""
+    tail = text[pos:]
+    if not tail or not tail[0].isspace():
+        return False
+    rest = tail.lstrip()
+    letters: list[str] = []
+    for ch in rest:
+        if ch.isalpha():
+            letters.append(ch)
+        else:
+            break
+    return "".join(letters) in _CONFIDENTIAL_HEADING_WORDS
+
+
 def _line_marking(line: str) -> tuple[str, str, bool]:
     """(level, kind, has_prefix) for one line; kind is 'pure' or 'embedded'."""
     stripped = line.strip()
@@ -124,7 +140,7 @@ def _line_marking(line: str) -> tuple[str, str, bool]:
     best = UNKNOWN
     for match in _EMBEDDED_RE.finditer(stripped):
         phrase = match.group(1)
-        if phrase == "CONFIDENTIAL" and _CONFIDENTIAL_HEADING_NEXT_RE.match(stripped, match.end()):
+        if phrase == "CONFIDENTIAL" and _followed_by_heading_word(stripped, match.end()):
             continue  # an all-caps heading such as CONFIDENTIAL INFORMATION
         best = highest([best, _EMBEDDED_LEVEL[phrase]])
     return (best, "embedded", False) if best != UNKNOWN else (UNKNOWN, "", False)
