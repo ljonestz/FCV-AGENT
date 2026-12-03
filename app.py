@@ -46,6 +46,12 @@ from fcv_core_research import (
     normalize_core_research_response,
 )
 from fcv_distillation import distill_doc_parts_stream
+from country_programme_context import (
+    detect_uploaded_cpf,
+    fetch_country_programme_context,
+    format_stage1_programme_context,
+    to_climate_context_evidence,
+)
 from live_source_policy import extract_project_ids
 import regime_router
 import review_stage as review_stage_mod
@@ -1136,6 +1142,7 @@ def _iter_verified_climate_assessment(
     instrument_type="Unknown",
     operation_context=None,
     maximum_wait_seconds=14 * 60,
+    extra_context_evidence=(),
 ):
     """Run verified-v2 with keepalives and a bounded paid-call lifetime."""
     result_queue = queue.Queue()
@@ -1154,6 +1161,7 @@ def _iter_verified_climate_assessment(
                 doc_type=doc_type,
                 instrument_type=instrument_type,
                 operation_context=operation_context,
+                extra_context_evidence=extra_context_evidence,
             )))
         except Exception as exc:
             result_queue.put(("error", exc))
@@ -9222,10 +9230,58 @@ def build_stage1_research_plan(
 STAGE1_RESEARCH_BUDGET_SECONDS = 150
 
 
+def _run_programme_context_task(
+    *,
+    countries: list[str],
+    sector: str,
+    uploaded_has_cpf: bool,
+    assessment_id: str,
+    project_profile: dict[str, Any],
+    deadline: float,
+    budget_seconds: int,
+):
+    _, _, document_text, terms = _mai_research_inputs(
+        countries[0] if countries else "", sector, project_profile
+    )
+    try:
+        use_mai = llm_provider() == "mai"
+    except ValueError:
+        use_mai = False
+    if use_mai:
+        try:
+            with _make_mai_search(timeout=min(45.0, max(10.0, float(budget_seconds)))) as search:
+                return fetch_country_programme_context(
+                    countries=countries,
+                    sector=sector,
+                    uploaded_has_cpf=uploaded_has_cpf,
+                    assessment_id=assessment_id,
+                    document_text=document_text,
+                    protected_terms=terms,
+                    deadline=deadline,
+                    mai_search_client=search,
+                )
+        except Exception:
+            use_mai = False
+    return fetch_country_programme_context(
+        countries=countries,
+        sector=sector,
+        uploaded_has_cpf=uploaded_has_cpf,
+        assessment_id=assessment_id,
+        document_text=document_text,
+        protected_terms=terms,
+        deadline=deadline,
+        mai_search_client=None,
+    )
+
+
 def _iter_stage1_research(
     research_plan: dict[str, Any],
     assessment_id: str = "",
     budget_seconds: int = STAGE1_RESEARCH_BUDGET_SECONDS,
+    *,
+    include_programme_context: bool = False,
+    uploaded_has_cpf: bool = False,
+    candidate_countries: list[str] | None = None,
 ):
     """Run core and optional Climate research concurrently with keepalives.
 
@@ -9256,6 +9312,7 @@ def _iter_stage1_research(
             "bank_status": "unavailable",
             "warning_code": "",
         },
+        "country_programme_context": None,
     }
     futures = {}
     bank = None
@@ -9324,7 +9381,7 @@ def _iter_stage1_research(
                 "Climate bank search context unavailable: assessment_id=%s",
                 assessment_id or "unknown",
             )
-    pool = ThreadPoolExecutor(max_workers=2)
+    pool = ThreadPoolExecutor(max_workers=3 if include_programme_context else 2)
     try:
         if cached_core:
             results["core_brief"] = cached_core.get("brief", "")
@@ -9350,6 +9407,18 @@ def _iter_stage1_research(
                 assessment_id,
                 deadline=deadline,
             )] = "climate"
+        if include_programme_context and country and country.strip().lower() != "unknown":
+            prog_countries = list(candidate_countries or []) or [country]
+            futures[pool.submit(
+                _run_programme_context_task,
+                countries=prog_countries,
+                sector=sector,
+                uploaded_has_cpf=uploaded_has_cpf,
+                assessment_id=assessment_id,
+                project_profile=project_profile,
+                deadline=deadline,
+                budget_seconds=budget_seconds,
+            )] = "programme"
 
         while futures:
             remaining = deadline - time.monotonic()
@@ -9373,8 +9442,10 @@ def _iter_stage1_research(
                 try:
                     value = future.result()
                 except Exception:
-                    value = {}
-                if kind == "core":
+                    value = None if kind == "programme" else {}
+                if kind == "programme":
+                    results["country_programme_context"] = value
+                elif kind == "core":
                     results["core_brief"] = value.get("brief", "")
                     if value.get("sources") and value.get("status") in {"sourced", "limited"}:
                         if len(_research_cache) >= CORE_RESEARCH_CACHE_MAX_ENTRIES:
@@ -9843,6 +9914,42 @@ def internal_docs_allowed() -> bool:
         '1', 'true', 'yes', 'on')
 
 
+def internal_context_enabled() -> bool:
+    """True when automatic WBG country programme & portfolio context is enabled."""
+    return os.environ.get('FCV_INTERNAL_CONTEXT_ENABLED', '').strip().lower() in (
+        '1', 'true', 'yes', 'on')
+
+
+def _programme_research_kwargs(
+    want: bool,
+    doc_parts: list[dict[str, Any]],
+    research_country: str,
+    research_plan: dict[str, Any],
+    analysis_state: Any,
+) -> dict[str, Any]:
+    """Return programme-context kwargs only when enabled, preserving legacy test stubs."""
+    if not want:
+        return {}
+    beneficiaries = list((research_plan.get("project_profile") or {}).get("beneficiary_countries") or [])
+    state_countries = list(getattr(analysis_state, "countries", ()) or ())
+    ordered: list[str] = []
+    for name in [research_country, *state_countries, *beneficiaries]:
+        if name and name not in ordered:
+            ordered.append(name)
+    return {
+        "include_programme_context": True,
+        "uploaded_has_cpf": detect_uploaded_cpf(doc_parts),
+        "candidate_countries": ordered,
+    }
+
+
+def _effective_stage1_classification(base_level: str, programme_bundle: Any) -> str | None:
+    """Apply programme-context classification floor (e.g., future internal providers)."""
+    extra = getattr(programme_bundle, "min_classification_level", "") if programme_bundle else ""
+    merged = highest_classification([base_level, extra]) if extra else base_level
+    return merged if merged and merged != 'unknown' else None
+
+
 def upload_notice() -> str:
     return UPLOAD_NOTICE_INTERNAL if internal_docs_allowed() else UPLOAD_NOTICE_PUBLIC
 
@@ -9930,6 +10037,7 @@ def health():
         'llm_provider': provider,
         'feedback_enabled': feedback_enabled(),
         'allow_internal_docs': internal_docs_allowed(),
+        'internal_context_enabled': internal_context_enabled(),
     })
 
 
@@ -10095,6 +10203,7 @@ def get_sector_lenses():
         "warnings": warnings,
         "max_upload_mb": MAX_UPLOAD_MB,
         "allow_internal_docs": internal_docs_allowed(),
+        "internal_context_enabled": internal_context_enabled(),
         "upload_notice": upload_notice(),
     })
 
@@ -10893,6 +11002,11 @@ def run_stage():
         def workflow_events():
             research_brief_text = ''
             research_country = ''
+            programme_bundle = None
+            want_programme_context = (
+                internal_context_enabled()
+                and (data.get('include_programme_context', True) is not False)
+            )
             climate_research = server_climate_research
             climate_grounding = server_climate_grounding
             climate_manifest = climate_grounding.get("bank_manifest", {})
@@ -10965,13 +11079,21 @@ def run_stage():
                         )
                         yield f"data: {json.dumps({'research_status': 'searching', 'country': research_country})}\n\n"
                         for research_event in _iter_stage1_research(
-                            research_plan, assessment_id
+                            research_plan, assessment_id,
+                            **_programme_research_kwargs(
+                                want_programme_context,
+                                doc_parts,
+                                research_country,
+                                research_plan,
+                                analysis_state,
+                            ),
                         ):
                             if 'result' not in research_event:
                                 yield f"data: {json.dumps(research_event)}\n\n"
                                 continue
                             research_result = research_event['result']
                             research_brief_text = research_result['core_brief']
+                            programme_bundle = research_result.get('country_programme_context')
                             climate_research = research_result['climate_research']
                             lens_context_sources = research_result['lens_context_sources']
                             climate_manifest = research_result.get(
@@ -10982,6 +11104,7 @@ def run_stage():
                     except Exception:
                         _research_phase_ok = False
                         research_brief_text = ''
+                        programme_bundle = None
                         climate_research = normalize_climate_research_bundle({})
                         lens_context_sources = []
                         climate_manifest = {
@@ -11053,6 +11176,9 @@ def run_stage():
                             + core_research_analysis_context(research_brief_text) +
                             "\n--- END AUTOMATED WEB RESEARCH ---\n"
                         )})
+                    programme_text = format_stage1_programme_context(programme_bundle)
+                    if programme_text:
+                        content_parts.append({"type": "text", "text": programme_text})
                     climate_context = format_climate_research_context(climate_research)
                     if climate_context:
                         content_parts.append({
@@ -11478,11 +11604,13 @@ def run_stage():
                     'climate_research': climate_research,
                     'climate_grounding': climate_grounding_envelope(climate_grounding),
                     'classification_level': (
-                        detected_classification_level
-                        if stage == 1 and detected_classification_level != 'unknown'
+                        _effective_stage1_classification(detected_classification_level, programme_bundle)
+                        if stage == 1
                         else None
                     ),
                 }
+                if stage == 1 and programme_bundle is not None:
+                    done_data['country_programme_context'] = programme_bundle.to_client_summary()
 
                 if stage == 2:
                     # Climate-FCV renders only the canonical payload; generic FCV
@@ -12052,6 +12180,11 @@ def run_express():
             sector_context = {}
             research_brief_text = ''
             research_country = ''
+            programme_bundle = None
+            want_programme_context = (
+                internal_context_enabled()
+                and (data.get('include_programme_context', True) is not False)
+            )
             climate_research = normalize_climate_research_bundle({})
             climate_manifest = {
                 "bank_status": "unavailable",
@@ -12214,13 +12347,21 @@ def run_express():
                     )
                     yield f"data: {json.dumps({'research_status': 'searching', 'country': research_country})}\n\n"
                     for research_event in _iter_stage1_research(
-                        research_plan, assessment_id
+                        research_plan, assessment_id,
+                        **_programme_research_kwargs(
+                            want_programme_context,
+                            doc_parts,
+                            research_country,
+                            research_plan,
+                            analysis_state,
+                        ),
                     ):
                         if 'result' not in research_event:
                             yield f"data: {json.dumps(research_event)}\n\n"
                             continue
                         research_result = research_event['result']
                         research_brief_text = research_result['core_brief']
+                        programme_bundle = research_result.get('country_programme_context')
                         climate_research = research_result['climate_research']
                         lens_context_sources = research_result['lens_context_sources']
                         climate_manifest = research_result.get(
@@ -12231,6 +12372,7 @@ def run_express():
                 except Exception:
                     _research_phase_ok = False
                     research_brief_text = ''
+                    programme_bundle = None
                     climate_research = normalize_climate_research_bundle({})
                     lens_context_sources = []
                     climate_manifest = {
@@ -12260,7 +12402,10 @@ def run_express():
                         "Project documents inventoried for verified Climate-FCV "
                         "analysis. Context evidence will be assessed separately."
                     )
-                    yield "data: " + json.dumps({
+                    _climate_stage1_cls = _effective_stage1_classification(
+                        detected_classification_level, programme_bundle
+                    )
+                    _climate_stage1_event = {
                         'stage_done': 1,
                         'result': stage1_output,
                         'history': [],
@@ -12278,7 +12423,14 @@ def run_express():
                         'active_lenses': lens_context_s1['active_lenses'],
                         'lens_warnings': lens_context_s1['warnings'],
                         'lens_context_sources': lens_context_sources,
-                    }) + "\n\n"
+                    }
+                    if _climate_stage1_cls:
+                        _climate_stage1_event['classification_level'] = _climate_stage1_cls
+                    if programme_bundle is not None:
+                        _climate_stage1_event['country_programme_context'] = (
+                            programme_bundle.to_client_summary()
+                        )
+                    yield "data: " + json.dumps(_climate_stage1_event) + "\n\n"
 
                     yield f"data: {json.dumps({'stage_start': 2})}\n\n"
                     verified_runtime = load_verified_climate_runtime()
@@ -12291,6 +12443,7 @@ def run_express():
                         doc_type=doc_type,
                         instrument_type=instrument_type,
                         operation_context=verified_operation_context,
+                        extra_context_evidence=to_climate_context_evidence(programme_bundle),
                     ):
                         if 'result' not in verified_event:
                             yield f"data: {json.dumps(verified_event)}\n\n"
@@ -12416,10 +12569,8 @@ def run_express():
                         'lens_warnings': source_warnings,
                         'climate_assessment': verified_assessment,
                         'climate_reader': verified_reader,
-                        'classification_level': (
-                            detected_classification_level
-                            if detected_classification_level != 'unknown'
-                            else None
+                        'classification_level': _effective_stage1_classification(
+                            detected_classification_level, programme_bundle
                         ),
                         **climate_dd_fields,
                     }) + "\n\n"
@@ -12473,6 +12624,9 @@ def run_express():
                         + core_research_analysis_context(research_brief_text) +
                         "\n--- END AUTOMATED WEB RESEARCH ---\n"
                     )})
+                programme_text_x = format_stage1_programme_context(programme_bundle)
+                if programme_text_x:
+                    content_parts.append({"type": "text", "text": programme_text_x})
                 climate_context = format_climate_research_context(climate_research)
                 if climate_context:
                     content_parts.append({
@@ -12616,7 +12770,10 @@ def run_express():
                 lens_evidence_s1 = extract_lens_evidence(
                     stage1_output, [item['id'] for item in lens_context_s1['active_lenses']]
                 ) if lens_context_s1['active_lenses'] else {}
-                yield f"data: {json.dumps({'stage_done': 1, 'result': stage1_display, 'history': conversation_history, 'research_brief': research_brief_text, 'research_country': research_country, 'climate_research': climate_research, 'climate_grounding': climate_grounding_envelope(climate_grounding), 'classification_level': detected_classification_level if detected_classification_level != 'unknown' else None, 'doc_type': doc_type, 'instrument_type': instrument_type, 'temporal_context': temporal_context, 'regime_context': regime_context, 'process_type': process_type if is_impl else None, 'country_classification': country_classification, 'context_flags': context_flags, 'sector_context': sector_context, 'sector_facts': sector_facts_x, 'sector_routing': sector_routing_x, 'change_types': change_types, 'prior_actions': prior_actions, 'dlis': dlis, 'country_set': country_set, 'mpa_context': mpa_context, 'doc_checks': doc_checks, 'country_scope': _cscope_x, 'is_mpa': _is_mpa_x, 'review_mode': review_mode, 'active_lenses': lens_context_s1['active_lenses'], 'lens_warnings': lens_context_s1['warnings'], 'lens_evidence': lens_evidence_s1, 'lens_context_sources': lens_context_sources})}\n\n"
+                _express_stage1_event = {'stage_done': 1, 'result': stage1_display, 'history': conversation_history, 'research_brief': research_brief_text, 'research_country': research_country, 'climate_research': climate_research, 'climate_grounding': climate_grounding_envelope(climate_grounding), 'classification_level': _effective_stage1_classification(detected_classification_level, programme_bundle), 'doc_type': doc_type, 'instrument_type': instrument_type, 'temporal_context': temporal_context, 'regime_context': regime_context, 'process_type': process_type if is_impl else None, 'country_classification': country_classification, 'context_flags': context_flags, 'sector_context': sector_context, 'sector_facts': sector_facts_x, 'sector_routing': sector_routing_x, 'change_types': change_types, 'prior_actions': prior_actions, 'dlis': dlis, 'country_set': country_set, 'mpa_context': mpa_context, 'doc_checks': doc_checks, 'country_scope': _cscope_x, 'is_mpa': _is_mpa_x, 'review_mode': review_mode, 'active_lenses': lens_context_s1['active_lenses'], 'lens_warnings': lens_context_s1['warnings'], 'lens_evidence': lens_evidence_s1, 'lens_context_sources': lens_context_sources}
+                if programme_bundle is not None:
+                    _express_stage1_event['country_programme_context'] = programme_bundle.to_client_summary()
+                yield f"data: {json.dumps(_express_stage1_event)}\n\n"
 
                 # ════════════════════════════════════════════════════════════
                 # STAGE 2 — FCV Assessment

@@ -188,6 +188,20 @@ def core_queries(brief: PublicResearchBrief) -> list[str]:
     ]
 
 
+def resolve_allowlisted_countries(
+    raw_countries: Iterable[str], *, max_countries: int = 3
+) -> tuple[str, ...]:
+    """Return deduplicated allowlisted canonical country names, capped at max_countries."""
+    resolved: list[str] = []
+    for raw in raw_countries or ():
+        name = _resolve_country(str(raw or ""))
+        if name and name not in resolved:
+            resolved.append(name)
+            if len(resolved) >= max(1, max_countries):
+                break
+    return tuple(resolved)
+
+
 def climate_queries(brief: PublicResearchBrief) -> list[str]:
     if not brief.country:
         return []
@@ -197,6 +211,30 @@ def climate_queries(brief: PublicResearchBrief) -> list[str]:
         _join(c, "climate change conflict security nexus"),
         _join(c, s, "sector climate vulnerability"),
     ]
+
+
+def country_programme_queries(
+    brief: PublicResearchBrief, *, include_cpf_query: bool = True
+) -> list[tuple[str, str]]:
+    """Build guarded public queries for CPF pillars/freshness and peer FCV lessons."""
+    if not brief.country:
+        return []
+    c, s, y = brief.country, brief.sector.lower(), brief.year
+    queries: list[tuple[str, str]] = []
+    if include_cpf_query:
+        queries.append((
+            "cpf_summary",
+            _join(c, "World Bank Country Partnership Framework FY pillars", y),
+        ))
+    queries.append((
+        "peer_lesson",
+        _join(
+            "World Bank",
+            s or "development",
+            "project lessons learned fragile conflict affected ICR IEG",
+        ),
+    ))
+    return queries
 
 
 def _has_project_id(tokens: list[str]) -> bool:

@@ -263,6 +263,10 @@
     @media(max-width:860px){.upload-zones{grid-template-columns:1fr}}
     .upload-notice{margin:0;padding:10px 24px;font-size:12.5px;line-height:1.5;color:var(--muted);background:var(--off-white);border-bottom:1px solid var(--border)}
     .upload-notice[hidden]{display:none}
+    .programme-context-opt{margin:0 24px 12px;padding:10px 14px;border-radius:8px;border:1px solid #DBEAFE;background:#F8FBFF;font-size:12.5px;color:#1E293B}
+    .programme-context-opt[hidden]{display:none}
+    .programme-context-lbl{display:flex;align-items:flex-start;gap:9px;cursor:pointer;line-height:1.45}
+    .programme-context-lbl input{margin-top:2px;flex-shrink:0;accent-color:#009FDA}
     .zone-wrap{display:flex;flex-direction:column;border-radius:8px;border:1px solid #E2E8F0;background:#fff;overflow:visible}
     .zone-wrap.zone-p{background:linear-gradient(165deg,#F0F9FF 0%,#fff 55%);border:1.5px solid rgba(0,159,218,.45);box-shadow:0 2px 8px rgba(0,159,218,.07)}
     .zone-wrap.zone-c{background:#FAFDFE;border-color:#CBD5E1}
@@ -2460,6 +2464,13 @@
       <div id="lens-warning" class="lens-warning" style="display:none"></div>
     </section>
 
+    <div id="programme-context-opt" class="programme-context-opt" hidden>
+      <label class="programme-context-lbl">
+        <input type="checkbox" id="include-programme-context" checked>
+        <span>Include automatic World Bank country programme &amp; portfolio context (latest CPF/CEN, recent portfolio PADs/ICRs, and peer FCV lessons)</span>
+      </label>
+    </div>
+
     <!-- ══ OPTIONAL SETTINGS DRAWER (Review stage, Financing instrument, Extra context) ══ -->
     <div class="opt-drawer" id="optional-settings-drawer">
       <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
@@ -2654,10 +2665,19 @@
 
   // Upload notice and classification policy come from the server config; without it, public only.
   function applyUploadPolicy(d){
+    internalContextEnabled=!!(d&&d.internal_context_enabled===true);
+    const progOpt=document.getElementById('programme-context-opt');
+    if(progOpt)progOpt.hidden=!internalContextEnabled;
     if(typeof FCVClassification==='undefined')return;
     FCVClassification.setPolicy(!!(d&&d.allow_internal_docs===true),d&&d.upload_notice);
     const el=document.getElementById('upload-notice');
     if(el){el.textContent=FCVClassification.noticeText();el.hidden=false;}
+  }
+
+  function includeProgrammeContextEnabled(){
+    if(typeof internalContextEnabled==='undefined'||!internalContextEnabled)return false;
+    const cb=document.getElementById('include-programme-context');
+    return !cb||cb.checked!==false;
   }
 
   // Confirm step for a marking that is not accepted; resolves true only when the user confirms.
@@ -3383,6 +3403,7 @@
       lensContextSources=Array.isArray(savedLensState.lensContextSources)?savedLensState.lensContextSources:[];
       researchBrief=typeof savedLensState.researchBrief==='string'?savedLensState.researchBrief:'';
       researchCountry=typeof savedLensState.researchCountry==='string'?savedLensState.researchCountry:'';
+      countryProgrammeContext=savedLensState.countryProgrammeContext&&typeof savedLensState.countryProgrammeContext==='object'?savedLensState.countryProgrammeContext:null;
       climateResearch=savedLensState.climateResearch||{};
       climateGrounding=savedLensState.climateGrounding||{};
       climateVerifiedAssessment=savedLensState.climateVerifiedAssessment||null;
@@ -3449,7 +3470,7 @@
   })();
 
   function restartExpressFromStage1(){
-    researchBrief='';researchCountry='';
+    researchBrief='';researchCountry='';countryProgrammeContext=null;
     localStorage.removeItem('fcv_express_stageOutputs');
     localStorage.removeItem('fcv_express_stageHists');
     localStorage.removeItem('fcv_express_lensState');
@@ -3460,7 +3481,7 @@
   }
 
   function discardExpressRecovery(){
-    researchBrief='';researchCountry='';
+    researchBrief='';researchCountry='';countryProgrammeContext=null;
     localStorage.removeItem('fcv_express_stageOutputs');
     localStorage.removeItem('fcv_express_stageHists');
     localStorage.removeItem('fcv_express_lensState');
@@ -3494,6 +3515,7 @@
       stageHists: stageHists,
       researchBrief: researchBrief,
       researchCountry: researchCountry,
+      countryProgrammeContext: (typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),
       priorityQuestions: priorityQuestions,
       focusQuestionsResult: focusQuestionsResult,
       activeLenses: activeLenses,
@@ -3624,6 +3646,7 @@
         if(state.stageHists) stageHists = state.stageHists;
         researchBrief = typeof state.researchBrief === 'string' ? state.researchBrief : '';
         researchCountry = typeof state.researchCountry === 'string' ? state.researchCountry : '';
+        if(typeof countryProgrammeContext!=='undefined') countryProgrammeContext = state.countryProgrammeContext && typeof state.countryProgrammeContext === 'object' ? state.countryProgrammeContext : null;
         priorityQuestions = state.priorityQuestions || [];
         focusQuestionsResult = state.focusQuestionsResult || null;
         activeLenses = state.version >= 3 && Array.isArray(state.activeLenses) ? state.activeLenses.slice(0,2) : [];
@@ -4077,7 +4100,7 @@
 
   async function runExpress(){
     if(busy)return;
-    researchBrief='';researchCountry='';
+    researchBrief='';researchCountry='';countryProgrammeContext=null;
     busy=true;
     climateVerifiedAssessment=null;climateVerifiedFailure=null;
     climateVerifiedReader=null;
@@ -4110,6 +4133,7 @@
         priority_questions:(priorityQuestions=getPriorityQuestions()),
         active_lenses:activeLenses,
         lens_versions:lensVersions(),
+        ...(typeof internalContextEnabled!=='undefined'&&internalContextEnabled?{include_programme_context:includeProgrammeContextEnabled()}:{}),
         ...(typeof FCVClassification!=='undefined'&&FCVClassification.overrideConfirmed()?{classification_override:true}:{})
       };
     }catch(e){
@@ -4248,6 +4272,7 @@
               if(p.doc_type&&p.doc_type!=='Unknown'){docType=p.doc_type;updateDocTypeBadge();}
               if(p.research_brief)researchBrief=p.research_brief;
               if(p.research_country)researchCountry=p.research_country;
+              if(p.country_programme_context)countryProgrammeContext=p.country_programme_context;
               if(p.instrument_type)instrumentType=p.instrument_type;if(p.regime_context)regimeContext=p.regime_context;if(p.country_scope)countryScope=p.country_scope;if(typeof p.is_mpa!=='undefined'&&p.is_mpa!==null)isMpa=p.is_mpa;
               if(p.temporal_context)temporalContext=p.temporal_context;
               if(p.process_type&&p.process_type!=='Unknown')processType=p.process_type;
@@ -4464,6 +4489,7 @@
   async function runStage(stage,followOn=null){
     if(busy)return;
     if(stage===1&&!followOn){researchBrief='';researchCountry='';}
+    if(stage===1&&!followOn&&typeof countryProgrammeContext!=='undefined')countryProgrammeContext=null;
     busy=true;curS=stage;
     setTabStatus('running',stage);
     setStepper(stage,'active');clearUI();
@@ -4495,6 +4521,7 @@
 
       if(stage===1){
         if(typeof FCVClassification!=='undefined'&&FCVClassification.overrideConfirmed())payload.classification_override=true;
+        if(typeof internalContextEnabled!=='undefined'&&internalContextEnabled)payload.include_programme_context=includeProgrammeContextEnabled();
         const readF=(file,isCtx,role)=>new Promise((res,rej)=>{
           const ft=detectFileType(file.name);
           const r=new FileReader();
@@ -4647,6 +4674,7 @@
                 if(detectedType){docType=detectedType;updateDocTypeBadge();}
                 if(p.research_brief) researchBrief=p.research_brief;
                 if(p.research_country) researchCountry=p.research_country;
+                if(p.country_programme_context) countryProgrammeContext=p.country_programme_context;
                 if(p.instrument_type)instrumentType=p.instrument_type;if(p.regime_context)regimeContext=p.regime_context;if(p.country_scope)countryScope=p.country_scope;if(typeof p.is_mpa!=='undefined'&&p.is_mpa!==null)isMpa=p.is_mpa;
                 if(p.temporal_context)temporalContext=p.temporal_context;
                 if(p.process_type&&p.process_type!=='Unknown')processType=p.process_type;
@@ -5370,7 +5398,7 @@
     if(String(r.evidence_status||'').toLowerCase()==='preview; not approved')notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>Candidate country evidence: preview; not approved.</strong></div></div>');
     if(!route.confirmed)notices.push('<p class="climate-route-warning">Suggested document wording is not shown because the document type or financing route could not be confirmed reliably.</p>');
     const hasPriorities=Array.isArray(r.priorities)&&r.priorities.length>0;
-    return frApi().renderClimate(r,{noticesHtml:notices.join(''),draftingAllowed:route.confirmed,advisoryText:hasPriorities?stage3AdvisoryText('climate'):'',fileNames:readoutFileNames(),researchBrief,ddChecklist:(typeof stageDdState!=='undefined'?stageDdState:null)});
+    return frApi().renderClimate(r,{noticesHtml:notices.join(''),draftingAllowed:route.confirmed,advisoryText:hasPriorities?stage3AdvisoryText('climate'):'',fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),ddChecklist:(typeof stageDdState!=='undefined'?stageDdState:null)});
   }
 
   // Blunt, upfront caveat shown above the Stage 3 readout. Sits in the #stage-disp
@@ -5978,7 +6006,7 @@
     try{localStorage.setItem('fcv_express_stageOutputs',JSON.stringify(outputs));}catch(e){}
     try{localStorage.setItem('fcv_express_stageHists',JSON.stringify(hists));}catch(e){}
     try{localStorage.setItem('fcv_express_curS',curStage);}catch(e){}
-    try{localStorage.setItem('fcv_express_lensState',JSON.stringify({researchBrief,researchCountry,activeLenses,lensVersions:lensVersions(),lensDiagnostic,lensContextSources,climateResearch,climateGrounding,classificationLevel:(typeof FCVClassification!=='undefined'?FCVClassification.sessionLevel():''),climateVerifiedAssessment: climateVerifiedAssessment,climateVerifiedReader: climateVerifiedReader,stageConciseReadout,stageThreePriorities,stageRiskExposure,stageSensitivitySummary,stageResponsivenessSummary,stageDdState:(typeof stageDdState!=='undefined'?stageDdState:null),fcvRating,fcvResponsivenessRating,midCycleWatch,dpfWatch,p4rWatch,regionalWatch,horizonConsiderations,stageSectorProvenance,stageSectorAdditional,docType,instrumentType,countryScope}));}catch(e){}
+    try{localStorage.setItem('fcv_express_lensState',JSON.stringify({researchBrief,researchCountry,countryProgrammeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),activeLenses,lensVersions:lensVersions(),lensDiagnostic,lensContextSources,climateResearch,climateGrounding,classificationLevel:(typeof FCVClassification!=='undefined'?FCVClassification.sessionLevel():''),climateVerifiedAssessment: climateVerifiedAssessment,climateVerifiedReader: climateVerifiedReader,stageConciseReadout,stageThreePriorities,stageRiskExposure,stageSensitivitySummary,stageResponsivenessSummary,stageDdState:(typeof stageDdState!=='undefined'?stageDdState:null),fcvRating,fcvResponsivenessRating,midCycleWatch,dpfWatch,p4rWatch,regionalWatch,horizonConsiderations,stageSectorProvenance,stageSectorAdditional,docType,instrumentType,countryScope}));}catch(e){}
   }
 
   function showExpressProgress(){
@@ -6425,7 +6453,7 @@ ${climatePrintDisclosureScript()}
     restoredFileNames={project:[],context:[]};
     if(typeof resetInstrumentChoice==='function')resetInstrumentChoice();
     if(typeof FCVClassification!=='undefined')FCVClassification.resetFiles();
-    pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';priorityQuestions=[];focusQuestionsResult=null;pqPanelEnabled=true;
+    pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';countryProgrammeContext=null;priorityQuestions=[];focusQuestionsResult=null;pqPanelEnabled=true;
     ['ip','ipack','ic'].forEach(id=>{document.getElementById(id).value='';});
     activeLenses=[];resolvedLensVersions={};lensSuggestions=[];lensDiagnostic={};lensContextSources=[];climateResearch={};climateGrounding={};climateIntegration=null;climateVerifiedAssessment=null;climateVerifiedFailure=null;climateVerifiedReader=null;lensSelectionTouched=false;lensSelectionLocked=false;renderLensSelector();
     midCycleWatch=[];dpfWatch=[];p4rWatch=[];regionalWatch=[];horizonConsiderations='';stageSectorProvenance='';stageSectorAdditional=[];
@@ -6679,6 +6707,8 @@ ${climatePrintDisclosureScript()}
   // ── Research brief state ───────────────────────────────────────────────────
   let researchBrief = '';
   let researchCountry = '';
+  let internalContextEnabled = false;
+  let countryProgrammeContext = null;
 
   // ── Stage 2 state ──────────────────────────────────────────────────────────
   let stage2UnderHood = null;  // {recs_table, dnh_checklist, questions_map, evidence_trail}
@@ -6947,7 +6977,7 @@ ${climatePrintDisclosureScript()}
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,
       smallerPoints:window.FcvReadout.parseSupplementaryPoints(stageOutputs[2]||''),
-      fileNames:readoutFileNames(),researchBrief,partial:normalReadoutIsPartial(climate),researchHtml,
+      fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,
       priorityExtras:forExport?renderNormalExportPriorityExtras:renderNormalPriorityExtras
     });
   }

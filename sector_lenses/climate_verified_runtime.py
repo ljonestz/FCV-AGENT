@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterable
 from datetime import datetime
 from dataclasses import dataclass
 
@@ -943,6 +944,7 @@ def run_verified_from_doc_parts(
     instrument_type: str = "Unknown",
     operation_context: VerifiedOperationContext | None = None,
     wall_clock_seconds: int = 14 * 60,
+    extra_context_evidence: Iterable[ContextEvidenceRef] = (),
 ) -> dict[str, object]:
     """Run verified-v2 from the final extraction and grounding contracts."""
 
@@ -957,6 +959,8 @@ def run_verified_from_doc_parts(
     operation_record = operation_context.as_record()
     context = list(adapt_grounding_evidence(climate_grounding))
     context.extend(_uploaded_context_evidence(doc_parts))
+    if extra_context_evidence:
+        context.extend(extra_context_evidence)
     grounding = climate_grounding if isinstance(climate_grounding, dict) else {}
     assessment = run_verified_climate_pipeline(
         source_documents=list(prepared.documents),
