@@ -2571,3 +2571,32 @@ Phase 2 of the Posit build: staff can screen Official Use Only and Confidential 
 - Proof: `tests/test_official_use_guard.py` builds the real research plan and queries for a synthetic OUO document and checks that no document-only token reaches a query, that lifted sentences, P-numbers, amounts and classification words are blocked, that the stubbed run route logs no document sentence and writes no file.
 - Known limit: the guard blocks names only through protected terms (file name, project elements, P-numbers) and 5-word overlap with the document. A hand-written query with a lone district, village, agency or staff name would pass `check_external_query`. This is safe today because queries are built only from templates (a test asserts the vocabulary), but any future free-text query path must add its own check.
 - Prompts, delimiter schemas, Stage 3 JSON fields and the knowledge base are unchanged.
+
+### 2026-12-04 Readout restructure: executive summary and detailed note (branch feat/readout-exec-summary-restructure)
+
+The Stage 3 readout is reworked on both routes to the agreed editorial rules (`docs/20261204_readout-editorial-rules.md`, target text v7). Decisions and progress are in `docs/20261203_readout-restructure-handoff.md`. The handover for the next session is `docs/20261204_readout-restructure-session-handover.md`. Render only; ITS untouched (parity log entry 2026-12-04, phases 1 to 4).
+
+- **Checklist (phase 1):** 7 structured rows (indicative read, Shows / Missing / To check), open by default, numbered 05. Word Annex A.
+- **Watch list (phase 2):** 3 labelled items in one collapsed disclosure (06). The climate items come from the checklist call. Word Annex B.
+- **Normal route (phase 3):**
+  - Stage 3 asks for a two-paragraph executive summary, two-sentence priority summaries and a stage-aware "Before the [review]" close (`NORMAL_SUMMARY_RULES`, `before_review_prompt_block`).
+  - The browser shows Executive summary and Detailed note tabs when a summary exists.
+  - Word runs 01 to 04, the close and the basis line, with lettered annexes.
+- **Climate route (phase 4):**
+  - The checklist call also returns `climate_readout` (summary, short titles, "Where in the PAD", the close). The verified reader stays byte-identical, so saved exports still pass the snapshot check.
+  - The browser and Word follow the same order as the normal route.
+  - The climate prose layer now asks for suggested text in the PAD's own voice.
+  - Sentences pointing at removed sections are dropped at display only.
+- **Removed on both routes:** the snapshot box, smaller points or points to check, the Limitations section, the subjective-judgement line, the review-snapshot telemetry, timing rows and the sector provenance line. A grey basis line and one "Guidance and sources" disclosure replace them.
+- **Aside (CPF Screener research audit):** `live_source_policy.country_relevance` now accepts adjective and plural forms through a curated demonym table, and the neighbour guards are kept. The CPF source-cap finding does not apply: the core route already keeps 8 sources.
+- **Tests:** about 80 old-layout tests were rewritten. New suites are `tests/test_climate_readout_restructure.py` and the demonym cases in `tests/test_live_source_policy.py`. The full suite passes (2,907 passed, 2 skipped; run as six parallel chunks, about 11 minutes).
+
+**Owner follow-ups:**
+- Paid validation: one normal and one climate run on `fcv-agent-1` with `bank_only` research, which needs a run count, a cost cap and a ledger entry.
+- Confirm the session-2 defaults and the three session-3 choices:
+  - no [placeholders] in climate suggested text (brackets stay banned);
+  - the static climate .html export keeps its older layout;
+  - Word omits 02 when there are no findings.
+- Then the Posit deploy.
+
+**Rollback:** revert the PR merge; production stays on `b66f1f73e91e` until a manual deploy.
