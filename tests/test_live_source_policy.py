@@ -197,3 +197,16 @@ def test_country_relevance_demonyms_keep_neighbour_guards():
     assert country_relevance("Somalia", "Drought", "Rains failed in the Somali Region of Ethiopia.") == (False, True)
     # Ambiguous forms stay out: "Congolese" alone is context only for either Congo.
     assert country_relevance("Congo, Dem. Rep.", "Mining", "Congolese miners protested.") == (False, True)
+
+
+def test_country_relevance_demonyms_for_displaced_people_point_to_the_host():
+    """Refugee and diaspora phrasing is about the host country (2026-12-04 review)."""
+    assert country_relevance("Somalia", "Kenya camps", "Somali refugees in Dadaab, Kenya") == (False, True)
+    assert country_relevance("West Bank and Gaza", "Lebanon", "Palestinian refugees in Lebanon") == (False, True)
+    assert country_relevance("Afghanistan", "Iran", "Afghan migrants in Iran face deportation.") == (False, True)
+    assert country_relevance("Somalia", "Returns", "Somali refugees returned to Somalia.") == (True, False)
+
+
+def test_country_relevance_demonyms_for_world_bank_official_names():
+    assert country_relevance("Kyrgyz Republic", "Border", "Kyrgyz border guards clashed.") == (True, False)
+    assert country_relevance("Lao People's Democratic Republic", "Farming", "Lao farmers lost crops.") == (True, False)

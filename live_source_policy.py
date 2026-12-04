@@ -192,9 +192,10 @@ COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
     "jordan": ("jordanian",),
     "kenya": ("kenyan",),
     "kosovo": ("kosovar", "kosovan"),
-    "kyrgyz": ("kyrgyz", "kyrgyzstani"),
+    "kyrgyz republic": ("kyrgyz", "kyrgyzstani"),
     "kyrgyzstan": ("kyrgyz", "kyrgyzstani"),
     "lao pdr": ("lao", "laotian"),
+    "lao people's democratic republic": ("lao", "laotian"),
     "laos": ("lao", "laotian"),
     "lebanon": ("lebanese",),
     "liberia": ("liberian",),
@@ -254,6 +255,16 @@ def _form_pattern(form: str) -> str:
 
 def _demonym_patterns(key: str) -> list[str]:
     return [_form_pattern(form) for form in COUNTRY_DEMONYMS.get(key, ())]
+
+
+# "Somali refugees in Dadaab, Kenya" is about the host country: a demonym naming displaced or diaspora
+# people is removed before the target is matched (2026-12-04 review). The country name still counts.
+_DISPLACED_NOUNS = r"(?:refugees?|asylum[\s-]+seekers?|diaspora|migrants?|exiles?|nationals)"
+
+
+def _displaced_phrases(key: str) -> list[str]:
+    return [_form_pattern(form)[:-len("(?![a-z0-9-])")] + r"[\s-]+" + _DISPLACED_NOUNS
+            for form in COUNTRY_DEMONYMS.get(key, ())]
 
 
 def _country_key(country: str) -> str:
@@ -352,7 +363,8 @@ def _target_mentions(
         )
         for pattern in drc_patterns:
             folded = re.sub(pattern, " ", folded)
-    for pattern in _DEMONYM_EXCLUDE.get(_OFFICIAL_PREFIX_RE.sub("", key) or key, ()):
+    short = _OFFICIAL_PREFIX_RE.sub("", key) or key
+    for pattern in (*_DEMONYM_EXCLUDE.get(short, ()), *_displaced_phrases(short)):
         folded = re.sub(pattern, " ", folded)
     return any(re.search(pattern, folded) for pattern in target_patterns)
 

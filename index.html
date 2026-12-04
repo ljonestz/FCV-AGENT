@@ -1996,6 +1996,7 @@
 .fr-readout .fr-view-tab{font:inherit;font-size:13.5px;padding:7px 14px;border:1px solid var(--fr-border);border-bottom:0;border-radius:6px 6px 0 0;background:var(--fr-tint2);color:var(--fr-navy);cursor:pointer;margin-bottom:-1px}
 .fr-readout .fr-view-tab[aria-selected="true"]{background:#fff;font-weight:700;border-top:3px solid var(--fr-blue)}
 .fr-readout .fr-view[hidden]{display:none}
+@media print{.fr-readout .fr-view[hidden]{display:block}.fr-readout .fr-view-tabs{display:none}.fr-readout .fr-view-summary{border-bottom:1px solid #cbd5e1;margin-bottom:18px;padding-bottom:12px}}
 .fr-readout .fr-sc-ov-text+.fr-sc-ov-text{margin-top:10px}
 .fr-readout ol.fr-sum-pri{padding-left:22px;margin:6px 0 14px}
 .fr-readout ol.fr-sum-pri li{margin-bottom:11px;line-height:1.5}
@@ -6238,6 +6239,8 @@
       summary: execSummary,
       classification_label: typeof FCVClassification!=='undefined'?FCVClassification.currentLabel():'',
       priorities: stageThreePriorities,
+      // Normal route: the priorities lead and the "Before the [review]" close (2026-12-04 review fix).
+      concise_readout: (stageConciseReadout && typeof stageConciseReadout === 'object') ? stageConciseReadout : null,
       sensitivity_summary: stageSensitivitySummary || '',
       responsiveness_summary: stageResponsivenessSummary || '',
       ...(stageDdState || {}),

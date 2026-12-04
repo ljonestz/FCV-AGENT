@@ -4393,7 +4393,7 @@ def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context
         stage_prompt = stage_prompt + review_stage_mod.checklist_prompt_block(column)
         if '"before_review"' in stage_prompt:
             stage_prompt = stage_prompt + review_stage_mod.before_review_prompt_block(
-                review_stage, regime_context, doc_type)
+                review_stage, regime_context, doc_type, review_mode=review_mode)
     return stage_prompt
 
 
@@ -4411,9 +4411,9 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
         'dd_checklist_column': review_stage_mod.checklist_column_label(column, regime_context, review_stage) if column else '',
         'dd_checklist_intro': review_stage_mod.CHECKLIST_INTRO if column else '',
         'dd_checklist_read_definitions': review_stage_mod.READ_DEFINITIONS if column else '',
-        'next_review_label': review_stage_mod.next_review_label(review_stage, regime_context, doc_type),
+        'next_review_label': review_stage_mod.next_review_label(review_stage, regime_context, doc_type, review_mode),
         'after_review_label': review_stage_mod.after_review_label(
-            review_stage_mod.next_review_label(review_stage, regime_context, doc_type)),
+            review_stage_mod.next_review_label(review_stage, regime_context, doc_type, review_mode)),
         'dd_checklist_calibration': review_stage_mod.checklist_calibration_note(column) if column else '',
         'dd_checklist_note': note,
         'watch_list': review_stage_mod.normalize_watch_list((parsed or {}).get('watch_list')),
@@ -4535,9 +4535,14 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
     column, _note = review_stage_mod.checklist_column(review_stage, regime, review_mode)
     reader = reader if isinstance(reader, dict) else {}
     ranks = [p.get('rank') for p in reader.get('priorities') or [] if isinstance(p, dict)]
-    readout_block = review_stage_mod.climate_readout_prompt_block(review_stage, regime)
+    # A reader with no priorities gets no readout (the detailed note covers it); with no checklist
+    # column either, there is nothing to ask for, so no call is made.
+    readout_block = (review_stage_mod.climate_readout_prompt_block(review_stage, regime, review_mode=review_mode)
+                     if ranks else '')
     parsed = {}
     try:
+        if not column and not readout_block:
+            raise LookupError('nothing to ask for')
         if call is None:
             def call(prompt):
                 response = get_client().messages.create(
@@ -4548,6 +4553,8 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
         text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block)) or ''
         match = re.search(r'\{[\s\S]*\}', text)
         parsed = json.loads(match.group(0)) if match else {}
+    except LookupError:
+        parsed = {}
     except Exception as error:  # noqa: BLE001 - optional add-on; never fail the run
         app.logger.warning('Climate due-diligence checklist omitted: %s', type(error).__name__)
         parsed = {}
@@ -7617,6 +7624,10 @@ def extract_priorities(
                     and _concise_gap_is_aligned(priority, gap)
                 ):
                     item["gap"] = item.get("why", "")
+                # The executive-summary line gets the same grounding check as the gap; an ungrounded
+                # one is dropped, so the summary view falls back to `why` (2026-12-04 review).
+                if item.get("summary") and not _concise_gap_is_aligned(priority, item["summary"]):
+                    item.pop("summary", None)
             items.append(item)
         concise_ok = all(item is not None for item in items)
     if concise_ok:

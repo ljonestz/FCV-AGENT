@@ -120,3 +120,32 @@ def test_word_climate_note_uses_annexes_basis_line_and_short_titles(tmp_path):
     assert "Check the IOM figure." in text
     assert title_key("pad - project description") == "PAD - Project Description"
     assert title_key("results framework and m&e") == "Results Framework and M&E"
+
+
+def test_implementation_reviews_never_get_a_design_review_label():
+    """2026-12-04 review: an approved PAD under implementation is not heading to a Decision Review."""
+    assert rs.next_review_label("", {"document_type": "PAD"}, "PAD") == "Decision Review"
+    assert rs.next_review_label("", {"document_type": "PAD"}, "PAD", "implementation") == "next review"
+    assert rs.next_review_label("appraisal", {}, "", "implementation") == "next review"
+    assert rs.next_review_label("", {}, "Restructuring Paper", "implementation") == "restructuring review"
+    assert "BEFORE THE NEXT REVIEW" in rs.before_review_prompt_block("", {"document_type": "PAD"}, "PAD",
+                                                                     review_mode="implementation")
+
+
+def test_readout_digest_keeps_every_priority_when_the_reader_is_long():
+    long = "x" * 1700
+    reader = dict(CLIMATE_READER,
+                  assessment_themes=[{"title": f"T{i}", "paragraphs": [long]} for i in range(5)],
+                  priorities=[{"rank": n, "title": f"P{n}", "narrative": long * 2} for n in range(1, 6)])
+    digest = json.loads(rs._reader_digest(reader, 24000, readout=True))
+    assert [p["rank"] for p in digest["priorities"]] == [1, 2, 3, 4, 5]
+    assert len(json.dumps(digest, ensure_ascii=False)) <= 24000
+
+
+def test_climate_call_is_skipped_when_there_is_nothing_to_ask_for(monkeypatch):
+    from app import climate_review_stage_done_fields
+    calls = []
+    monkeypatch.setattr(rs, "checklist_column", lambda *a, **k: (None, ""))
+    done = climate_review_stage_done_fields(dict(CLIMATE_READER, priorities=[]), "", {}, "design",
+                                            call=lambda prompt: calls.append(prompt) or "{}")
+    assert calls == [] and done["climate_readout"] == {}

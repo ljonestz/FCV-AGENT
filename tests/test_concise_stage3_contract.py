@@ -684,9 +684,10 @@ def test_downloads_remain_detailed_only():
         "renderNormalFcvSummary",
         "renderClimateVerifiedSummary",
         "renderSummaryPriorityAccordion",
-        "stageConciseReadout",
     ):
         assert forbidden not in exports
+    # 2026-12-04 review: the Word close reads the concise readout, so the payload carries it as data only.
+    assert "concise_readout: (stageConciseReadout && typeof stageConciseReadout === 'object')" in exports
     assert "buildNormalReadout(stageOutputs[3]||'',true,_briefHtml)" in exports  # readout carries the advisory
     assert "review_mode: reviewMode || 'design'" in exports
 
@@ -1297,13 +1298,16 @@ def test_standard_route_keeps_exec_summary_close_and_priority_summary():
     payload["concise_readout"]["before_review"] = {"for_review": "Commit in the ESCP.", "after_approval": "The manual can follow."}
     payload["concise_readout"]["review_close"] = ["Aim.", "Questions.", "Follow."]
     for p in payload["priorities"]:
-        p["concise"]["summary"] = "No rule ties mapping to siting. Add a siting step to the Operations Manual."
+        p["concise"]["summary"] = ("Access arrangements in Bentiu do not track changing conditions. "
+                                   "Add an access trigger to the implementation arrangements.")
+    payload["priorities"][1]["concise"]["summary"] = "No rule ties mapping to siting in Lagos."  # off-topic
     result = extract_priorities(_wrapped(payload), active_lens_ids=[])
     readout = result["concise_readout"]
     assert readout["summary"] == ["First paragraph.", "Second paragraph."]
     assert readout["before_review"] == {"for_review": "Commit in the ESCP.", "after_approval": "The manual can follow."}
     assert readout["review_close"] == ["Aim.", "Questions.", "Follow."]
-    assert result["priorities"][0]["concise"]["summary"].startswith("No rule ties")
+    assert result["priorities"][0]["concise"]["summary"].startswith("Access arrangements in Bentiu")
+    assert "summary" not in result["priorities"][1]["concise"]  # 2026-12-04 review: ungrounded line dropped
 
 
 def test_standard_route_without_new_fields_still_validates():
@@ -1331,3 +1335,14 @@ def test_done_fields_carry_the_after_review_label():
     assert fields["next_review_label"] == "Technical Design Review"
     assert fields["after_review_label"] == "At Implementation Readiness"
     assert app.review_stage_done_fields({}, "appraisal", {}, "design")["after_review_label"] == "After approval"
+
+
+def test_ungrounded_priority_summary_is_dropped_but_grounded_one_kept():
+    """2026-12-04 review: the executive-summary line passes the same anchor check as the gap."""
+    import app as app_module
+    priority = {"title": "Set conflict-sensitive siting rules for rangeland water points",
+                "the_gap": "No rule ties the conflict mapping to where water points and stock routes go.",
+                "why_it_matters": "Water points sited without the mapping could block herder routes.",
+                "actions": [{"document_element": "Operations Manual", "guidance": "Add a siting step."}]}
+    assert app_module._concise_gap_is_aligned(priority, "No rule ties the conflict mapping to where water points go.")
+    assert not app_module._concise_gap_is_aligned(priority, "Budget execution in Lagos lags behind schedule.")

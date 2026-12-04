@@ -386,17 +386,21 @@ _CONCEPT_RE = re.compile(r"\b(?:pcn|concept|pid)\b", re.IGNORECASE)
 _APPRAISAL_RE = re.compile(r"\bpad\b|appraisal", re.IGNORECASE)
 
 
-def next_review_label(review_stage, regime_context=None, doc_type: str = "") -> str:
+def next_review_label(review_stage, regime_context=None, doc_type: str = "",
+                      review_mode: str = "design") -> str:
     """Name of the upcoming review for the "Before the ... review" close.
 
     A selected stage wins; otherwise the regime and document type decide. Two-step new-model
     documents with no selection cannot be told apart (TD or IR), so they get "next review".
+    Implementation reviews never get a design-stage label: an approved PAD under implementation
+    is heading to supervision, a restructuring or Additional Financing, not a Decision Review.
     """
     stage = normalize_review_stage(review_stage)
     dt = str(doc_type or (regime_context or {}).get("document_type", "") or "")
+    implementation = str(review_mode or "").strip().lower() == "implementation"
     fixed = {"td": "Technical Design Review", "ir": "Implementation Readiness Review",
              "one_review": "One Review", "appraisal": "Decision Review", "concept": "Concept Review"}
-    if stage in fixed:
+    if stage in fixed and not implementation:
         return fixed[stage]
     is_af, is_rs = bool(_AF_RE.search(dt)), bool(_RESTRUCTURING_RE.search(dt))
     if stage == "af_restructuring" or is_af or is_rs:
@@ -405,6 +409,8 @@ def next_review_label(review_stage, regime_context=None, doc_type: str = "") -> 
         if is_rs and not is_af:
             return "restructuring review"
         return "Additional Financing or restructuring review"
+    if implementation:
+        return "next review"
     if _is_new_model(regime_context):
         model = str((regime_context or {}).get("processing_model", "") or "").strip().lower()
         return "One Review" if model == "one_step" else "next review"
@@ -467,11 +473,11 @@ def after_review_label(label: str) -> str:
 
 
 def before_review_prompt_block(review_stage, regime_context=None, doc_type: str = "",
-                               field_prefix: str = "concise_readout.") -> str:
+                               field_prefix: str = "concise_readout.", review_mode: str = "design") -> str:
     """Stage 3 instruction for the concise before_review and review_close fields.
 
     ``field_prefix`` names the JSON object that holds them ("readout." on the Climate-FCV call)."""
-    label = next_review_label(review_stage, regime_context, doc_type)
+    label = next_review_label(review_stage, regime_context, doc_type, review_mode)
     horizon = _REVIEW_HORIZONS.get(label) or _h(
         "the commitments in the documents under review", "implementation and supervision")
     settle, follow = horizon["settle"], horizon["follow"]
@@ -646,25 +652,44 @@ def _reader_digest(reader, limit=14000, *, readout: bool = False) -> str:
                 "suggested_lead": item.get("responsible_function"),
             })
         overview = reader.get("summary_overview")
+        rest = {key: value for key, value in digest.items() if key != "priorities"}
         digest = {
+            # Priorities first, so a long reader never loses its later priorities (2026-12-04 review).
+            "priorities": priorities,
             "overview": overview if reader.get("summary_overview_status") == "generated" else [],
             "strengths": reader.get("executive_strengths") or [],
             "potential_gaps": reader.get("executive_gaps") or [],
             "judgments": [{"dimension": j.get("dimension"), "rationale": j.get("rationale")}
                           for j in reader.get("judgments") or [] if isinstance(j, dict)],
-            **digest,
-            "priorities": priorities,
+            **rest,
         }
+        # Shrink the longest free text before serialising; never slice the JSON itself.
+        for cap in (1000, 700, 450, 300):
+            if len(json.dumps(digest, ensure_ascii=False)) <= limit:
+                break
+            for item in digest["priorities"]:
+                item["narrative"] = item["narrative"][:cap]
+            for theme in digest["assessment_findings"]:
+                theme["text"] = str(theme.get("text") or "")[:cap]
+        while len(json.dumps(digest, ensure_ascii=False)) > limit and any(
+                digest.get(k) for k in ("smaller_points", "document_points_to_confirm", "core_questions")):
+            for key in ("smaller_points", "document_points_to_confirm", "core_questions"):
+                if digest.get(key):
+                    digest[key] = digest[key][:-1]
+                    break
+        return json.dumps(digest, ensure_ascii=False)
     return json.dumps(digest, ensure_ascii=False)[:limit]
 
 
-def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: str = "") -> str:
+def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: str = "",
+                                 review_mode: str = "design") -> str:
     """Instruction for the Climate-FCV ``readout`` object: executive summary, short priority
     titles, summaries and locations, and the before-review close (readout restructure, 2026-12-04)."""
     from fcv_snapshot_rules import CLIMATE_SUMMARY_RULES
 
     return (CLIMATE_SUMMARY_RULES
-            + before_review_prompt_block(review_stage, regime_context, doc_type, field_prefix="readout."))
+            + before_review_prompt_block(review_stage, regime_context, doc_type, field_prefix="readout.",
+                                         review_mode=review_mode))
 
 
 def climate_checklist_prompt(column, reader, readout_block: str = "") -> str:
