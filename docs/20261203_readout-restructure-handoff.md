@@ -120,3 +120,37 @@ considerations merged into one Implementation note line with Who acts / Resource
 - **Word:** main body 01-04 + basis line; Annex A checklist, B watch list, C guidance and sources.
 - **Open verification:** Somalia "nearly 62,000 drought displacements across five districts" (check the IOM source); OPCS stage mapping.
 - **Next:** target text frozen at v7 → editorial rules doc → branch `feat/readout-exec-summary-restructure` → implement + nine defects → paid validation runs (owner authorisation).
+
+## Implementation progress (branch `feat/readout-exec-summary-restructure`)
+
+Done (targeted suites green: test_review_stage, test_fcv_readout, test_overview_box, test_concise_stage3_contract, test_climate_word_layout, test_browser_readout_wiring, test_word_style, test_climate_verified_render):
+- `391b642` **Checklist:**
+  - 7 structured rows: `read` / `shows` / `missing` / `check`; legacy `note` rows still render.
+  - `checklist_column_label`, plus the `next_review_label` helper and done field.
+  - Browser checklist open by default, with a numbered heading; Word annex on both routes. Fixes defect 6.
+- `0e8196a` **Watch list:**
+  - Normal prompts ask for 3 labelled items with the source rule.
+  - The climate checklist call also returns `watch_list` (browser 06 and a climate Word annex).
+  - One collapsed "Points to follow during supervision (n)" disclosure.
+- `4a16703` **Caution box:** adds the first-pass sentence (Word `BE_AWARE` and browser `screenerCaveatHtml`).
+
+Remaining phases:
+1. **Stage 3 schema and prompts (normal):**
+   - New concise fields: a two-paragraph `exec_summary`, a per-priority `summary` (gap sentence plus action-and-where sentence), and `before_review` `{for_review, after_approval}`.
+   - A detailed closing subsection (3 paragraphs) using `next_review_label`.
+   - 01 Overall Assessment as 2 paragraphs (no Snapshot split).
+   - v7 plain-style rules in `fcv_snapshot_rules.py`; drop the Timing field and [S+R] tags.
+   - Parity log.
+2. **Browser restructure** (`fcv_readout.js` plus `index.html`):
+   - Executive summary / Detailed note tabs, and remove the Snapshot box from the detailed note.
+   - Order: 05 checklist, 06 watch list.
+   - Remove "Smaller Points" and the Limitations section; replace them with the grey basis line (standard wording, absence rule, contact) and one "Guidance and sources" disclosure that merges guidance and research. Tests assert `fr-limits-sec`, so update them.
+3. **Word** (`download_report` plus climate `write_reader_docx`):
+   - Main body 01-04 plus the closing subsection and the basis line.
+   - Annex A checklist, B watch list, C guidance and sources.
+   - Stop `split_opening_assessment` and the Snapshot box; merge "05 Strategic Priorities" into 04 (defect 7); intro placement (defect 8).
+4. **Climate:**
+   - Executive summary (prose layer), short priority titles plus a "Where in the PAD" column, PAD-voice suggested text.
+   - Fix the leak of "[Verify before sharing", raw slugs, and the review-snapshot telemetry (defects 1-5).
+   - Defect 9: orphan sector-lens line.
+5. **Wrap-up:** full suite, `/code-review`, journal entry, claude.md, then the PR. Then paid validation (one normal and one climate run; owner authorisation and ledger), then the Posit deploy by the owner.
