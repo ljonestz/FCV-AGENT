@@ -2217,22 +2217,13 @@ def write_reader_docx(
     dd_rows = review_stage_mod.normalize_dd_checklist(dd.get("dd_checklist"))
     if dd_rows:
         column_label = _text(dd.get("dd_checklist_column"))
-        cal_note = _text(dd.get("dd_checklist_calibration"))
         report.doc.add_page_break()
-        report.h1("Annex: FCV Due-Diligence Checklist")
-        intro_text = (
-            (cal_note + " " if cal_note else "")
-            + "The questions follow the FCV due-diligence review"
-            + (f" ({column_label})" if column_label else "")
-            + ". The notes say what the package shows on each question and where to look; "
-            "they are not ratings."
-        )
-        report.info_box(intro_text, size=9.5, keep=True)
+        report.h1("Annex: FCV Due-Diligence Checklist" + (f" ({column_label})" if column_label else ""))
+        report.info_box(review_stage_mod.checklist_word_intro(dd), size=9.5, keep=True)
         report.data_table(
-            ["#", "Question", "Notes"],
-            [0.35, 2.75, CONTENT_W - 3.1],
-            [[str(i), f"{row['element']}: {row['question']}", row["note"]]
-             for i, row in enumerate(dd_rows, start=1)],
+            ["#", "Question", "Indicative read and notes"],
+            [0.35, 2.45, CONTENT_W - 2.8],
+            review_stage_mod.checklist_word_rows(dd_rows),
             keep_together=False,
         )
 

@@ -109,7 +109,9 @@ def test_checklist_prompt_lists_column_ids_and_forbids_labels():
     for element, _ in rs.CHECKLIST_ELEMENTS:
         assert f'"{element}_ir"' in prompt
     assert "_td\"" not in prompt
-    assert "no ratings, scores, yes/no answers, status words" in prompt
+    assert "Use status words only in read." in prompt
+    assert '"read": "largely" | "partly" | "not_evident" | "not_material"' in prompt
+    assert "exactly 7 objects" in prompt
     # Stage 2 gets the framing but never the checklist instruction.
     assert '"dd_checklist"' not in append_review_stage_blocks("X", 2, "ir", NEW_TWO_STEP, "design")
 
@@ -132,12 +134,13 @@ def test_extract_priorities_passes_checklist_and_done_fields():
     regime = rs.apply_review_stage(LEGACY, "ir")
     done = review_stage_done_fields(parsed, "ir", regime, "design")
     assert [r["question_id"] for r in done["dd_checklist"]] == ["context_ir", "results_ir"]
-    assert done["dd_checklist_column"] == rs.COLUMN_LABELS["ir"]
+    assert done["dd_checklist_column"] == "Implementation Readiness"
+    assert done["next_review_label"] == "Implementation Readiness Review"
     assert done["dd_checklist_calibration"] == rs.CALIBRATION_NOTES["ir"]
     assert done["review_stage_label"] == "Implementation Readiness review"
     assert "legacy-process" in done["review_stage_notice"]
     legacy_done = review_stage_done_fields(parsed, "", LEGACY, "design")
-    assert legacy_done["dd_checklist_column"] == rs.COLUMN_LABELS["key"]
+    assert legacy_done["dd_checklist_column"] == "Appraisal / Decision Review"
     assert extract_priorities("no json")["dd_checklist"] == []
 
 
@@ -153,8 +156,7 @@ def test_readout_renders_collapsed_checklist_without_labels():
 const html = frApi().renderNormal({{stage3Markdown:'', sensitivitySummary:'S.', responsivenessSummary:'R.',
   priorities:[], riskExposure:{{}}, ddChecklist:{state}}});
 if (!html.includes('Due-Diligence Checklist')) throw new Error('section missing');
-if (!html.includes('<details class="fr-disc">')) throw new Error('not collapsed');
-if (html.match(/<details class="fr-disc" open/)) throw new Error('should be collapsed');
+if (!html.match(/<details class="fr-disc" open>/)) throw new Error('checklist should open by default');
 if (!html.includes('Have teams validated the FCV analysis')) throw new Error('question missing');
 if (!html.includes('see Section II')) throw new Error('note missing');
 if (html.includes('Partial:')) throw new Error('status label leaked');
@@ -230,12 +232,12 @@ def test_climate_done_fields_call_for_td_and_concept_light_check():
     assert len(calls) == 1
     assert [r["question_id"] for r in done["dd_checklist"]] == ["context_td"]
     assert done["dd_checklist"][0]["note"] == "The Overview flags no RRA."
-    assert done["dd_checklist_column"] == rs.COLUMN_LABELS["td"]
+    assert done["dd_checklist_column"] == "Technical Design"  # a TD selection pins the new model
     assert "Light upstream check" in done["dd_checklist_calibration"]
 
     concept = climate_review_stage_done_fields({}, "concept", {}, "design", call=fake)
     assert len(calls) == 2 and [r["question_id"] for r in concept["dd_checklist"]] == ["context_td"]
-    assert concept["dd_checklist_column"] == rs.COLUMN_LABELS["td"]
+    assert concept["dd_checklist_column"] == "Concept / Technical Design"
 
 
 def test_climate_done_fields_omit_checklist_when_the_call_fails():
@@ -316,3 +318,60 @@ def test_word_export_shows_model_fallback_notice_only_when_present():
     assert FALLBACK in _download({"model_fallback_notice": FALLBACK})
     assert "rate limit" not in _download({})
     assert "rate limit" not in _download({"model_fallback_notice": "  "})
+
+
+# ── 2026-12-04: structured rows with an indicative read (readout restructure) ──
+
+STRUCTURED = [
+    {"question_id": f"{e}_key", "read": r, "shows": f"Shows {e}.", "missing": f"Missing {e}.",
+     "check": f"Check {e} (Priority 1)."}
+    for (e, _), r in zip(rs.CHECKLIST_ELEMENTS,
+                         ["partly", "Largely addressed", "not evident", "partly", "partly", "largely", "not_material"])
+]
+
+
+def test_structured_rows_keep_all_seven_with_read_labels_and_composed_note():
+    rows = rs.normalize_dd_checklist(STRUCTURED, "key")
+    assert len(rows) == 7
+    assert [r["read"] for r in rows] == ["partly", "largely", "not_evident", "partly", "partly", "largely", "not_material"]
+    assert rows[1]["read_label"] == "Largely addressed"
+    assert rows[0]["note"] == "Shows: Shows context. Missing: Missing context. To check: Check context (Priority 1)."
+    assert rs.normalize_dd_checklist(rows, "key") == rows  # idempotent (Word re-normalises stored rows)
+    assert rs.normalize_read("Not yet addressed") == "not_evident" and rs.normalize_read("") == ""
+
+
+def test_structured_rows_render_read_and_fields_in_browser_and_word():
+    state = {"dd_checklist": rs.normalize_dd_checklist(STRUCTURED, "key"),
+             "dd_checklist_column": "Appraisal / Decision Review",
+             "dd_checklist_intro": rs.CHECKLIST_INTRO, "dd_checklist_read_definitions": rs.READ_DEFINITIONS}
+    script = _readout_harness() + f"""
+const html = frApi().renderNormal({{stage3Markdown:'', priorities:[], riskExposure:{{}}, ddChecklist:{json.dumps(state)}}});
+for (const want of ['Indicative read: Partly addressed', '<strong>Shows:</strong>', '<strong>To check:</strong>',
+  'FCV due-diligence questions · Appraisal / Decision Review (7)', 'Not evident in the documents reviewed:']) {{
+  if (!html.includes(want)) throw new Error('missing ' + want);
+}}
+if ((html.match(/fr-dd-row/g) || []).length !== 7) throw new Error('expected seven rows');
+"""
+    result = _run_node(script)
+    assert result.returncode == 0, result.stderr
+    body = _download(state)
+    assert "Indicative read: Not material for this operation" in body
+    assert "To check: Check actors (Priority 1)." in body
+    assert "Largely addressed: the documents cover the question" in body
+
+
+def test_checklist_and_next_review_labels_follow_the_stage():
+    new = {"preparation_regime": "new_model", "processing_model": "two_step"}
+    legacy = {"preparation_regime": "legacy_transitional"}
+    assert rs.checklist_column_label("key", legacy) == "Appraisal / Decision Review"
+    assert rs.checklist_column_label("key", new) == "One Review"
+    assert rs.next_review_label("td", new) == "Technical Design Review"
+    assert rs.next_review_label("ir", new) == "Implementation Readiness Review"
+    assert rs.next_review_label("one_review", new) == "One Review"
+    assert rs.next_review_label("", legacy, "PAD") == "Decision Review"
+    assert rs.next_review_label("", legacy, "PCN") == "Concept Review"
+    assert rs.next_review_label("", new) == "next review"
+    assert rs.next_review_label("", {**new, "processing_model": "one_step"}) == "One Review"
+    assert rs.next_review_label("af_restructuring", legacy, "Additional Financing paper") == "Additional Financing review"
+    assert rs.next_review_label("af_restructuring", legacy, "Restructuring paper") == "restructuring review"
+    assert rs.next_review_label("", {}, "") == "next review"

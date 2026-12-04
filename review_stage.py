@@ -191,9 +191,31 @@ LEGACY_CHECKLIST_NOTE = (
     "and this operation follows the legacy preparation process."
 )
 
-CHECKLIST_MIN_ROWS = 4
-CHECKLIST_MAX_ROWS = 6
+# 2026-12-04 readout restructure: every review shows all seven questions, each with an
+# indicative read and Shows / Missing / To check notes (docs/20261204_readout-editorial-rules.md).
+CHECKLIST_MIN_ROWS = 7
+CHECKLIST_MAX_ROWS = 7
 _NOTE_MAX_CHARS = 420
+_FIELD_MAX_CHARS = 360
+
+READS: dict[str, str] = {
+    "largely": "Largely addressed",
+    "partly": "Partly addressed",
+    "not_evident": "Not evident in the documents reviewed",
+    "not_material": "Not material for this operation",
+}
+READ_DEFINITIONS = (
+    "Largely addressed: the documents cover the question, with minor gaps. "
+    "Partly addressed: some elements are in place and material gaps remain. "
+    "Not evident in the documents reviewed: nothing on this question was found in the documents supplied. "
+    "Not material for this operation: the question does not apply, and the row says why."
+)
+CHECKLIST_INTRO = (
+    "One row for each of the seven due-diligence questions: what the documents show, what is missing, "
+    "and what the FCV reviewer could check, with the related priority in brackets. The indicative read "
+    "is the tool's first pass for the reviewer to confirm, correct or override; it is not a rating of "
+    "the project."
+)
 
 _REVIEW_FOCUS = {
     "td": ("whether the FCV context, key risks and relevant diagnostics have been identified; whether "
@@ -337,6 +359,62 @@ def checklist_column(review_stage, regime_context: dict | None, review_mode: str
     return "key", ""
 
 
+def _is_new_model(regime_context) -> bool:
+    return str((regime_context or {}).get("preparation_regime", "") or "").strip().lower() == "new_model"
+
+
+def checklist_column_label(column, regime_context=None, review_stage=None) -> str:
+    """Short stage label for the checklist header, e.g. "Appraisal / Decision Review" for a legacy PAD."""
+    column = str(column or "").strip().lower()
+    if column == "td":
+        return "Technical Design" if _is_new_model(regime_context) else "Concept / Technical Design"
+    if column == "ir":
+        return "Implementation Readiness"
+    if column == "impl":
+        return "Additional Financing / Restructuring / Implementation"
+    if column == "key":
+        stage = normalize_review_stage(review_stage)
+        if stage == "one_review" or (stage == AUTO and _is_new_model(regime_context)):
+            return "One Review"
+        return "Appraisal / Decision Review"
+    return ""
+
+
+_AF_RE = re.compile(r"\b(?:additional\s+financing|af)\b", re.IGNORECASE)
+_RESTRUCTURING_RE = re.compile(r"\brestructur\w*", re.IGNORECASE)
+_CONCEPT_RE = re.compile(r"\b(?:pcn|concept|pid)\b", re.IGNORECASE)
+_APPRAISAL_RE = re.compile(r"\bpad\b|appraisal", re.IGNORECASE)
+
+
+def next_review_label(review_stage, regime_context=None, doc_type: str = "") -> str:
+    """Name of the upcoming review for the "Before the ... review" close.
+
+    A selected stage wins; otherwise the regime and document type decide. Two-step new-model
+    documents with no selection cannot be told apart (TD or IR), so they get "next review".
+    """
+    stage = normalize_review_stage(review_stage)
+    dt = str(doc_type or (regime_context or {}).get("document_type", "") or "")
+    fixed = {"td": "Technical Design Review", "ir": "Implementation Readiness Review",
+             "one_review": "One Review", "appraisal": "Decision Review", "concept": "Concept Review"}
+    if stage in fixed:
+        return fixed[stage]
+    is_af, is_rs = bool(_AF_RE.search(dt)), bool(_RESTRUCTURING_RE.search(dt))
+    if stage == "af_restructuring" or is_af or is_rs:
+        if is_af and not is_rs:
+            return "Additional Financing review"
+        if is_rs and not is_af:
+            return "restructuring review"
+        return "Additional Financing or restructuring review"
+    if _is_new_model(regime_context):
+        model = str((regime_context or {}).get("processing_model", "") or "").strip().lower()
+        return "One Review" if model == "one_step" else "next review"
+    if _CONCEPT_RE.search(dt):
+        return "Concept Review"
+    if _APPRAISAL_RE.search(dt):
+        return "Decision Review"
+    return "next review"
+
+
 def checklist_calibration_note(column: str) -> str:
     return CALIBRATION_NOTES.get(str(column or "").strip().lower(), "")
 
@@ -363,8 +441,8 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
         f'- "{question_id(element, column)}" ({label}): {CHECKLIST_QUESTIONS[element][column]}'
         for element, label in CHECKLIST_ELEMENTS
     ]
+    count_rule = "an array of exactly 7 objects, one for each question below, in the order listed"
     if column == "td":
-        count_rule = "an array of 3 to 4 objects (light upstream check)"
         stage_rule = (
             "CALIBRATION (EARLY / UPSTREAM STAGE - TD / CONCEPT / PCN): Keep expectations light and "
             "proportionate to an early review. Check FCV context and risks, theory of change, "
@@ -375,7 +453,6 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
             "and targets that are not expected until IR/Appraisal." + nl
         )
     elif column in ("ir", "key"):
-        count_rule = f"an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects"
         stage_rule = (
             "CALIBRATION (PRE-APPROVAL READINESS - IR / ONE REVIEW / APPRAISAL / PAD): Test "
             "implementation readiness across final targeting/exclusion logic, SORT residual risks, "
@@ -386,7 +463,6 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
             "subproject site instruments, and unsigned TPM contracts; do not penalize those as gaps." + nl
         )
     elif column == "impl":
-        count_rule = f"an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects"
         stage_rule = (
             "CALIBRATION (MID-CYCLE - AF / RESTRUCTURING / IMPLEMENTATION): Focus on how FCV, "
             "security, displacement, or governance shifts affect CPF/PDO alignment, E&S risk "
@@ -394,7 +470,6 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
             "delivery performance. Do NOT expect a full redo of the original FCV diagnostic." + nl
         )
     else:
-        count_rule = f"an array of {CHECKLIST_MIN_ROWS} to {CHECKLIST_MAX_ROWS} objects"
         stage_rule = ""
     climate_rule = ""
     if is_climate:
@@ -415,19 +490,27 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
             )
     return (
         nl + nl + "DUE-DILIGENCE CHECKLIST (one extra top-level field in the same JSON block)" + nl
-        + f'Add "dd_checklist": {count_rule}, one for '
-        + "each of the most relevant questions below, in the order listed. Leave out a question when the "
-        + "analysis has nothing material to say on it (for example, no interface with security or "
-        + 'non-state actors). Each object is {"question_id": "<id below>", "note": "<one or two plain '
-        + 'sentences>"}.' + nl
+        + f'Add "dd_checklist": {count_rule}. Each object is {{"question_id": "<id below>", '
+        + '"read": "largely" | "partly" | "not_evident" | "not_material", "shows": "<what the documents '
+        + 'show, with the section or component>", "missing": "<what was not found in the documents '
+        + 'supplied>", "check": "<what the FCV reviewer could verify, with related priorities in '
+        + 'brackets, e.g. (Priorities 1 and 3)>"}. Each of shows, missing and check is one or two plain '
+        + "sentences, about 50 to 80 words per row in total." + nl
         + stage_rule
         + climate_rule
-        + "The note says what the package shows on that question and where to look (a section of this "
-        + "note, a priority, or a named section of the project document). Do not restate the analysis; "
-        + "point to it. Where the question repeats one of the FCV Operational Manual's key questions, say "
-        + "so in a few words. Write plain notes only: no ratings, scores, yes/no answers, status words "
-        + "(such as met, partial, gap, adequate) or labels. Do not copy the question text; the interface "
-        + "shows it." + nl
+        + "READS (an indicative first pass for the FCV reviewer to confirm, correct or override; not a "
+        + "rating of the project): largely = the documents cover the question, with minor gaps; partly = "
+        + "some elements are in place and material gaps remain (a partial safeguard is partly, not "
+        + "not_evident); not_evident = nothing on this question was found in the documents supplied; "
+        + "not_material = the question does not apply to this operation (say why in shows and leave "
+        + "missing and check empty). Use not_material rarely." + nl
+        + "RULES: Point to the analysis (a section of this note, a priority, or a named section of the "
+        + "project document) rather than restating it. Frame missing as not found in the documents "
+        + "supplied, not as fact about the project. On implementation feasibility, ask in check whether "
+        + "the Procurement/HEIS, FM and ESF flexibilities for FCV settings have been considered; do not "
+        + "assert that they are absent unless the documents say so. Name political economy analysis under "
+        + "country context or security and elite actors where it matters. Use status words only in read. "
+        + "Do not copy the question text; the interface shows it." + nl
         + "Questions:" + nl + nl.join(rows) + nl
     )
 
@@ -475,7 +558,7 @@ def climate_checklist_prompt(column, reader) -> str:
         "You are preparing the due-diligence checklist for a completed Climate-FCV review of a "
         "World Bank operation. Use only the assessment below; do not add facts, figures or sources."
         + checklist_prompt_block(column, is_climate=True)
-        + nl + "In each note, point to the Executive Summary, an assessment finding, a priority or a "
+        + nl + "In shows and check, point to the Executive Summary, an assessment finding, a priority or a "
         "document point by its title where possible." + nl
         + 'Return only a JSON object: {"dd_checklist": [...]}. No other text.' + nl + nl
         + "ASSESSMENT (JSON):" + nl + _reader_digest(reader)
@@ -489,13 +572,42 @@ _STATUS_PREFIX = re.compile(
 )
 
 
+def _clip(text, limit: int) -> str:
+    text = _STATUS_PREFIX.sub("", str(text or "").strip()).strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    stop = cut.rfind(". ")
+    return cut[: stop + 1] if stop > 80 else cut.rstrip() + "..."
+
+
+def normalize_read(value) -> str:
+    """Map a model read (key or label text) to a READS key, else ""."""
+    v = re.sub(r"[\s\-]+", "_", str(value or "").strip().lower())
+    if not v:
+        return ""
+    if v in READS:
+        return v
+    if v.startswith(("not_evident", "not_yet", "not_addressed")):
+        return "not_evident"
+    if v.startswith("not_material") or v in ("n/a", "na", "not_applicable"):
+        return "not_material"
+    if v.startswith(("largely", "mostly")):
+        return "largely"
+    if v.startswith("part"):
+        return "partly"
+    return ""
+
+
 def normalize_dd_checklist(raw, column=None) -> list[dict]:
     """Validate the model's ``dd_checklist`` rows.
 
-    Keeps only known question ids (the column's ids when ``column`` is given),
-    drops duplicates and empty notes, strips a leading status word, caps the
-    note length and the row count, and returns rows in the bank's order with
-    the question text attached.
+    Keeps only known question ids (the column's ids when ``column`` is given), drops
+    duplicates and empty rows, maps ``read`` to a READS key, strips leading status words
+    from the text fields, caps field lengths and the row count, and returns rows in the
+    bank's order with the question text attached. Structured rows (read / shows / missing /
+    check) also carry a composed ``note`` so older renderers keep working; legacy rows with
+    only ``note`` (saved sessions) are kept as they were.
     """
     if not isinstance(raw, list):
         return []
@@ -510,17 +622,60 @@ def normalize_dd_checklist(raw, column=None) -> list[dict]:
         if column and col != column:
             continue
         label, question = question_text(qid)
-        note = _STATUS_PREFIX.sub("", str(item.get("note", "") or "").strip()).strip()
-        if not question or not note or qid in seen:
+        if not question or qid in seen:
             continue
-        if len(note) > _NOTE_MAX_CHARS:
-            cut = note[:_NOTE_MAX_CHARS]
-            stop = cut.rfind(". ")
-            note = cut[: stop + 1] if stop > 80 else cut.rstrip() + "..."
+        shows = _clip(item.get("shows"), _FIELD_MAX_CHARS)
+        missing = _clip(item.get("missing"), _FIELD_MAX_CHARS)
+        check = _clip(item.get("check"), _FIELD_MAX_CHARS)
+        structured = bool(shows or missing or check)
+        if structured:
+            note = " ".join(part for part in (
+                f"Shows: {shows}" if shows else "",
+                f"Missing: {missing}" if missing else "",
+                f"To check: {check}" if check else "",
+            ) if part)
+        else:
+            note = _clip(item.get("note"), _NOTE_MAX_CHARS)
+        if not note:
+            continue
         seen.add(qid)
-        rows.append({"question_id": qid, "element": label, "question": question, "note": note,
-                     "_order": order.get(element, 99)})
+        row = {"question_id": qid, "element": label, "question": question, "note": note,
+               "_order": order.get(element, 99)}
+        read = normalize_read(item.get("read"))
+        if read:
+            row["read"] = read
+            row["read_label"] = READS[read]
+        if structured:
+            row.update({"shows": shows, "missing": missing, "check": check})
+        rows.append(row)
     rows.sort(key=lambda r: r["_order"])
     for row in rows:
         row.pop("_order", None)
     return rows[:CHECKLIST_MAX_ROWS]
+
+
+def checklist_word_intro(dd: dict) -> str:
+    """Intro text above the Word checklist annex (both routes)."""
+    dd = dd if isinstance(dd, dict) else {}
+    intro = str(dd.get("dd_checklist_intro") or "").strip() or CHECKLIST_INTRO
+    defs = str(dd.get("dd_checklist_read_definitions") or "").strip() or READ_DEFINITIONS
+    return intro + " " + defs
+
+
+def checklist_word_rows(rows) -> list[list[str]]:
+    """[#, question, notes] cells for the Word checklist table; structured rows get a read line
+    and Shows / Missing / To check lines, legacy rows keep their single note."""
+    out = []
+    for i, row in enumerate(rows or [], start=1):
+        if row.get("shows") or row.get("missing") or row.get("check"):
+            lines = []
+            if row.get("read_label"):
+                lines.append(f"Indicative read: {row['read_label']}")
+            for label, key in (("Shows", "shows"), ("Missing", "missing"), ("To check", "check")):
+                if row.get(key):
+                    lines.append(f"{label}: {row[key]}")
+            notes = "\n".join(lines)
+        else:
+            notes = (f"Indicative read: {row['read_label']}\n" if row.get("read_label") else "") + row["note"]
+        out.append([str(i), f"{row['element']}: {row['question']}", notes])
+    return out

@@ -4388,7 +4388,10 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
         'review_stage_label': review_stage_mod.REVIEW_STAGES.get(stage, {}).get('label', ''),
         'review_stage_notice': review_stage_mod.stage_conflict_notice(regime_context, review_stage),
         'dd_checklist': rows,
-        'dd_checklist_column': review_stage_mod.COLUMN_LABELS.get(column, '') if column else '',
+        'dd_checklist_column': review_stage_mod.checklist_column_label(column, regime_context, review_stage) if column else '',
+        'dd_checklist_intro': review_stage_mod.CHECKLIST_INTRO if column else '',
+        'dd_checklist_read_definitions': review_stage_mod.READ_DEFINITIONS if column else '',
+        'next_review_label': review_stage_mod.next_review_label(review_stage, regime_context, doc_type),
         'dd_checklist_calibration': review_stage_mod.checklist_calibration_note(column) if column else '',
         'dd_checklist_note': note,
     }
@@ -14444,7 +14447,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label')},
         )
         verified_buf.seek(0)
         from flask import send_file
@@ -15530,22 +15533,14 @@ def download_report():
             dd_rows = review_stage_mod.normalize_dd_checklist(data.get('dd_checklist'))
             if dd_rows:
                 column_label = str(data.get('dd_checklist_column') or '').strip()
-                cal_note = str(data.get('dd_checklist_calibration') or '').strip()
                 doc.add_page_break()
-                _add_section_heading('Annex: FCV Due-Diligence Checklist')
-                report.info_box(
-                    (cal_note + ' ' if cal_note else '')
-                    + 'The questions follow the FCV due-diligence review'
-                    + (f' ({column_label})' if column_label else '')
-                    + '. The notes say what the package shows on each question and where to look; '
-                    'they are not ratings.',
-                    size=9.5, keep=True,
-                )
+                _add_section_heading('Annex: FCV Due-Diligence Checklist'
+                                     + (f' ({column_label})' if column_label else ''))
+                report.info_box(review_stage_mod.checklist_word_intro(data), size=9.5, keep=True)
                 report.data_table(
-                    ['#', 'Question', 'Notes'],
-                    [0.35, 2.75, CONTENT_W - 3.1],
-                    [[str(i), f"{row['element']}: {row['question']}", row['note']]
-                     for i, row in enumerate(dd_rows, start=1)],
+                    ['#', 'Question', 'Indicative read and notes'],
+                    [0.35, 2.45, CONTENT_W - 2.8],
+                    review_stage_mod.checklist_word_rows(dd_rows),
                     keep_together=False,
                 )
 

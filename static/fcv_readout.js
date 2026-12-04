@@ -502,9 +502,9 @@
     }
 
     // Collapsed disclosure; a positive item count is shown after the summary, e.g. "... to confirm (6)".
-    function disclosure(summary, bodyHtml, count) {
+    function disclosure(summary, bodyHtml, count, open) {
       const label = Number.isInteger(count) && count > 0 ? `${summary} (${count})` : summary;
-      return `<details class="fr-disc"><summary class="fr-disc-sum"><span>${esc(label)}</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body">${bodyHtml}</div></details>`;
+      return `<details class="fr-disc"${open ? ' open' : ''}><summary class="fr-disc-sum"><span>${esc(label)}</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body">${bodyHtml}</div></details>`;
     }
 
     function checkItems(items) {
@@ -591,20 +591,31 @@
     return labels.filter(l => counts[l.key]).map(l => ({ text: `${prefix || ''}${counts[l.key]} ${l.text}`, cls: l.cls }));
   }
 
-  // Due-diligence checklist (2026-11-29): default-on, stage-calibrated, unnumbered collapsible disclosure in the bottom reference band.
-  function ddChecklistSection(k, dd) {
+  // Due-diligence checklist (2026-11-29; 2026-12-04 restructure): all seven questions, open by default. Structured
+  // rows show a muted indicative read and Shows / Missing / To check; saved sessions with a single note still render.
+  function ddChecklistSection(k, dd, h) {
     if (!dd || typeof dd !== 'object') return '';
     const rows = (Array.isArray(dd.dd_checklist) ? dd.dd_checklist : [])
-      .filter(r => r && typeof r === 'object' && r.question && r.note).slice(0, 6);
+      .filter(r => r && typeof r === 'object' && r.question && r.note).slice(0, 7);
     if (!rows.length) return '';
-    const items = rows.map((r, i) => `<div class="fr-check fr-dd-row"><span class="fr-check-num">${String(i + 1).padStart(2, '0')}</span><div><h4 class="fr-check-title">${k.esc(r.element || '')}</h4><p class="fr-dd-q" dir="auto">${k.esc(r.question)}</p><p dir="auto" class="fr-p">${k.esc(r.note)}</p></div></div>`).join('');
+    const field = (label, text) => text ? `<p dir="auto" class="fr-p fr-dd-field"><strong>${label}:</strong> ${k.esc(text)}</p>` : '';
+    const items = rows.map((r, i) => {
+      const read = r.read_label ? `<p class="fr-dd-read" dir="auto">Indicative read: ${k.esc(r.read_label)}</p>` : '';
+      const body = (r.shows || r.missing || r.check)
+        ? field('Shows', r.shows) + field('Missing', r.missing) + field('To check', r.check)
+        : `<p dir="auto" class="fr-p">${k.esc(r.note)}</p>`;
+      return `<div class="fr-check fr-dd-row"><span class="fr-check-num">${String(i + 1).padStart(2, '0')}</span><div><h4 class="fr-check-title">${k.esc(r.element || '')}</h4><p class="fr-dd-q" dir="auto">${k.esc(r.question)}</p>${read}${body}</div></div>`;
+    }).join('');
     const colLabel = String(dd.dd_checklist_column || '').trim();
-    const calNote = String(dd.dd_checklist_calibration || '').trim();
-    const summaryLabel = colLabel ? `Due-Diligence Checklist · ${colLabel}` : 'Due-Diligence Checklist for this review';
-    const intro = calNote
-      ? `<p class="fr-intro"><strong>${k.esc(calNote)}</strong> Notes say what the package shows on each question and where to look; they are not ratings.</p>`
+    const structured = rows.some(r => r.read_label || r.shows || r.missing || r.check);
+    const summaryLabel = colLabel ? `FCV due-diligence questions · ${colLabel}` : 'FCV due-diligence questions';
+    const introText = String(dd.dd_checklist_intro || '').trim();
+    const defs = String(dd.dd_checklist_read_definitions || '').trim();
+    const intro = structured && introText
+      ? `<p class="fr-intro">${k.esc(introText)}${defs ? ` <span class="fr-dd-defs">${k.esc(defs)}</span>` : ''}</p>`
       : `<p class="fr-intro">These questions follow the FCV due-diligence review${colLabel ? ` (${k.esc(colLabel)})` : ''}. The notes say what the package shows on each question and where to look; they are not ratings.</p>`;
-    return k.section('fr-dd', k.disclosure(summaryLabel, intro + items, rows.length));
+    const heading = typeof h === 'function' ? h('Due-Diligence Checklist') : '';
+    return k.section('fr-dd', heading + k.disclosure(summaryLabel, intro + items, rows.length, true));
   }
 
   // Sector content (design v3, readout option C): one grey provenance line, plus a closed panel of at most two
@@ -724,7 +735,7 @@
     const guides = NORMAL_GUIDANCE.map(g => guideItem(k, g, '')).join('');
     if (guides) html += k.section('fr-guidance', h('Relevant WBG Guidance') + k.disclosure('Selected WBG resources for the team', guides, NORMAL_GUIDANCE.length));
 
-    html += ddChecklistSection(k, dd);
+    html += ddChecklistSection(k, dd, h);
 
     // A failed web search leaves only a one-line notice as the brief; say so plainly instead of showing it as sources.
     const researchFailed = RESEARCH_FAILED_RE.test(String(d.researchBrief || ''));
@@ -990,7 +1001,7 @@
     if (guides) html += k.section('fr-guidance', h('Relevant WBG Guidance') + k.disclosure('Selected WBG resources for the team', guides, guideList.length));
 
     // Due-diligence checklist (2026-11-29): unnumbered collapsible disclosure in the bottom reference band.
-    html += ddChecklistSection(k, o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null);
+    html += ddChecklistSection(k, o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null, h);
 
     // The partial-run banner points here, so say what was withheld in the run's own words.
     const withheldNotes = [
