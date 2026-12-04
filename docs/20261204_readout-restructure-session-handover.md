@@ -45,8 +45,18 @@
 4. The advisory sentence moved to the top of the detailed note, in both the browser and Word.
 5. The after-label depends on the stage: "After approval" (Decision Review, One Review, IR, AF and restructuring), "At Implementation Readiness" (TD), "At appraisal" (Concept) and "Later" (unknown stage).
 
+## Session 3 update (2026-12-04)
+- **Phase 4 (climate) is done:** commit `94a9b69`, with details in the restructure handoff's progress list. The full suite passed at 2,907 tests with 2 skipped, run as six parallel chunks.
+- **Research aside:** the country check now accepts demonyms (commit `9f110e0`). The CPF source-cap issue does not apply here.
+- **Open choices for the owner (made by default):**
+  - Climate suggested text has no [placeholders], because the verified pipeline bans square brackets.
+  - The static .html export (`render_reader_html`) keeps its older layout.
+  - Word omits 02 when a reader has no findings.
+- **Preview:** `output/20261204_phase4/make_climate_preview.py` builds the .html and .docx, with screenshots in `output/20261204_phase4/shots/`.
+- **Next:** item 2 (wrap-up) below, then paid validation.
+
 ## Next steps
-1. **Phase 4, climate (verified pipeline):**
+1. **Phase 4, climate (verified pipeline), DONE in session 3:**
    - The reader must stay byte-identical. Any new fields travel alongside it, like the checklist and watch list from the extra call (`climate_review_stage_done_fields`).
    - Needed:
      - an executive summary (consider adding it to that extra call rather than the prose layer);
