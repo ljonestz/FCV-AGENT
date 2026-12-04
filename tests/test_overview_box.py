@@ -77,22 +77,26 @@ def test_normal_box_bolds_only_the_opening_sentence_in_browser_and_word():
     assert "depends on tariff decisions." in bold and "procurement design" not in bold
 
 
-def test_snapshot_rules_in_both_route_prompts():
-    from fcv_snapshot_rules import SNAPSHOT_RULES
+def test_snapshot_rules_in_climate_prompt_and_summary_rules_in_normal_prompt():
+    from fcv_snapshot_rules import NORMAL_SUMMARY_RULES, SNAPSHOT_RULES
     from sector_lenses.climate_verified_prompts import build_verified_stage_prompt
     normal_prompt = app._stage3_apply_section_specs(app.DEFAULT_PROMPTS["3"]) + app._stage3_contract_text()
     climate_prompt = build_verified_stage_prompt("reader_compiler", {})
-    for prompt in (normal_prompt, climate_prompt):
-        assert "SNAPSHOT AND OPENING RULES" in prompt and "Write fresh wording for this project." in prompt
-        assert "overall assessment verdict, never as a plain-language project brochure" in prompt
-        assert "about 80 to 100 words in total" in prompt
-    assert "ONE BOLD SENTENCE, 35-60" not in normal_prompt and "100-115 words each" not in climate_prompt
-    assert "about 80-100 words" in normal_prompt and "about 95-120 words" in normal_prompt
+    assert "SNAPSHOT AND OPENING RULES" in climate_prompt and "Write fresh wording for this project." in climate_prompt
+    assert "overall assessment verdict, never as a plain-language project brochure" in climate_prompt
+    assert "about 80 to 100 words in total" in climate_prompt
+    # Normal route (2026-12-04 restructure): two-paragraph Overall Assessment, no snapshot or segue.
+    assert "SNAPSHOT AND OPENING RULES" not in normal_prompt and "bold segue sentence" not in normal_prompt
+    assert "OVERALL ASSESSMENT AND SUMMARY RULES" in normal_prompt
+    assert "about 110-150 words, two paragraphs" in normal_prompt and "180-260 words, two paragraphs" in normal_prompt
+    assert "do not restate its size, financing, dates" in normal_prompt
+    assert "100-115 words each" not in climate_prompt
     assert "about 290-355 words overall" in climate_prompt and "about 320 combined summary words" in climate_prompt
-    assert "least settled" not in SNAPSHOT_RULES.lower()
+    for rules in (SNAPSHOT_RULES, NORMAL_SUMMARY_RULES):
+        assert "least settled" not in rules.lower()
+        assert "{" not in rules and "}" not in rules
+        assert "—" not in rules and "–" not in rules
     assert "least settled" not in climate_prompt.lower()
-    assert "{" not in SNAPSHOT_RULES and "}" not in SNAPSHOT_RULES
-    assert "\u2014" not in SNAPSHOT_RULES and "\u2013" not in SNAPSHOT_RULES
 
 
 def test_word_and_browser_agree_when_no_opening_assessment_heading():
@@ -127,7 +131,8 @@ def test_implementation_review_prompt_has_no_conflicting_opening_spec():
               "status during implementation.\n\n### Implementation Context (150\u2013200 words, ONE PARAGRAPH)\nSynthesise the "
               "3\u20134 key FCV dynamics that have shaped implementation to date and that the remaining period must navigate.")
     out = app._stage3_apply_section_specs(sample)
-    assert "ONE BOLD SENTENCE" not in out and "SNAPSHOT AND OPENING RULES" in out and "bold segue sentence" in out
+    assert "ONE BOLD SENTENCE" not in out and "OVERALL ASSESSMENT AND SUMMARY RULES" in out
+    assert "no segue back to the Opening Assessment" in out
 
 
 def test_verify_and_heading_helpers_are_linear_and_correct():

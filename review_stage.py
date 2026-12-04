@@ -415,6 +415,88 @@ def next_review_label(review_stage, regime_context=None, doc_type: str = "") -> 
     return "next review"
 
 
+# What the documents under review should settle, and what can follow, by upcoming review
+# (editorial rules 2026-12-04; provisional until OPCS confirms the mapping).
+def _h(settle: str, follow: str) -> dict:
+    return {"settle": settle, "follow": follow}
+
+
+_REVIEW_HORIZONS = {
+    "Technical Design Review": _h(
+        "the context and diagnostics, the PDO and theory of change, targeting, the delivery model "
+        "given access and security, whether procurement, FM and ESF flexibilities are needed, and "
+        "whether FCV opportunities exist",
+        "Implementation Readiness can take the final Operations Manual, detailed triggers, "
+        "baselines and readiness to operate"),
+    "Implementation Readiness Review": _h(
+        "arrangements, accountabilities, risk measures, grievance mechanisms and monitoring, ready "
+        "to operate",
+        "only items held by a dated ESCP commitment or an effectiveness or disbursement condition "
+        "can follow, then first sites and Mid-Term Review checks"),
+    "One Review": _h(
+        "design and readiness together, since there is no later design review",
+        "only dated commitments and effectiveness or disbursement conditions can follow; open "
+        "design choices never wait"),
+    "Decision Review": _h(
+        "the commitments in the PAD, ESCP, PPSD and Results Framework",
+        "after approval, Operations Manual detail, state or local plans and first sites can "
+        "follow only where a condition or dated commitment holds them"),
+    "Concept Review": _h(
+        "the diagnosis, the theory of change, targeting and the delivery model given access and "
+        "security",
+        "appraisal can take the detailed instruments and commitments"),
+    "Additional Financing review": _h(
+        "what is needed to approve the added or scaled activities: performance so far and "
+        "fiduciary and E&S readiness for the new scope",
+        "rollout of the added activities under dated commitments, then the next ISR"),
+    "restructuring review": _h(
+        "the proposed changes, revised risks, theory of change and results, and any legal or "
+        "implementation amendments",
+        "rollout of the changed parts, then the next ISR and Mid-Term Review"),
+    "Additional Financing or restructuring review": _h(
+        "what is needed to approve the added activities or the proposed changes, with revised "
+        "risks and results",
+        "rollout under dated commitments, then the next ISR"),
+}
+
+
+def after_review_label(label: str) -> str:
+    """Lead-in for the second line of the close: what can follow the named review."""
+    return {"Technical Design Review": "At Implementation Readiness",
+            "Concept Review": "At appraisal", "next review": "Later"}.get(label, "After approval")
+
+
+def before_review_prompt_block(review_stage, regime_context=None, doc_type: str = "") -> str:
+    """Stage 3 instruction for the concise before_review and review_close fields."""
+    label = next_review_label(review_stage, regime_context, doc_type)
+    horizon = _REVIEW_HORIZONS.get(label) or _h(
+        "the commitments in the documents under review", "implementation and supervision")
+    settle, follow = horizon["settle"], horizon["follow"]
+    after = after_review_label(label)
+    nl = "\n"
+    return (
+        nl + nl + f"BEFORE THE {label.upper()} (concise_readout.before_review and concise_readout.review_close)" + nl
+        + f"- The upcoming review is the {label}. Before it, the documents under review should settle "
+        + f"{settle}. What can follow: {follow}." + nl
+        + "- An item can wait only if a dated ESCP commitment, an effectiveness or disbursement "
+        + "condition, or a later review already holds it; otherwise the documents under review should "
+        + "commit to it now. Say which of these holds each deferred item." + nl
+        + "- before_review.for_review: one or two plain sentences, 35 to 70 words, saying what the "
+        + "documents under review need to commit to, naming the document for each item. Tie it to the "
+        + "summary's main message. No housekeeping and no pointer to the detailed note." + nl
+        + "- before_review.after_approval: one or two plain sentences, 25 to 55 words, saying what "
+        + f"can follow and what holds it (the display labels it \"{after}:\")." + nl
+        + "- review_close: exactly three paragraphs, about 150 to 220 words in total, closing the "
+        + "priority actions in the detailed note. Paragraph 1 states the one aim the priorities share "
+        + "and that not all of them need to be finished by this review. Paragraph 2 says what the "
+        + "review should be able to answer, phrased as questions, then the commitments each document "
+        + "under review can carry with priority numbers in brackets, then any document checks (such "
+        + "as an inconsistent rating or status). Paragraph 3 says what can follow, what holds it, and "
+        + "where supervision takes over. Never write \"reviewers are likely to ask\" or predict what "
+        + "reviewers will do." + nl
+    )
+
+
 def checklist_calibration_note(column: str) -> str:
     return CALIBRATION_NOTES.get(str(column or "").strip().lower(), "")
 

@@ -55,7 +55,7 @@ from country_programme_context import (
 from live_source_policy import extract_project_ids
 import regime_router
 import review_stage as review_stage_mod
-from fcv_snapshot_rules import SNAPSHOT_RULES
+from fcv_snapshot_rules import NORMAL_SUMMARY_RULES
 import stage3_prose
 from sector_cards import integration as sector_cards_mod
 from sector_lenses.climate_native import (
@@ -3290,8 +3290,10 @@ consequential gap or action in the review context. Explain sensitivity versus
 responsiveness when needed to interpret the result. Mention strengths only when
 evidenced; do not force every detailed topic into the overview. Include the existing
 strengths_transition, priorities_transition and closing fields using only claims
-already in the JSON block. For every priority, provide a complete "concise" object
-with title, why and one or two how action bullets. When supported by the canonical
+already in the JSON block. Also provide the two-paragraph executive "summary", the
+"before_review" lines and the three "review_close" paragraphs, following the rules and
+the BEFORE THE REVIEW instruction given later. For every priority, provide a complete "concise" object
+with title, a two-sentence summary, why and one or two how action bullets. When supported by the canonical
 detailed fields, include the optional "gap" field as a 35-50 word, exactly two
 sentence account of the canonical gap and why it matters. The first gap sentence
 must state the plain main point and the second must give the technical explanation.
@@ -3322,8 +3324,8 @@ any earlier instruction that places the JSON block after the narrative.
 # FCV_STAGE3_PROSE_STYLE=legacy to restore the previous management style.
 _STANDARD_STYLE_PARAGRAPH_START = "Write the narrative in a clear technical report style for management."
 _STANDARD_STYLE_PARAGRAPH_END = "repeating the why text of each priority.\n"
-_STAGE3_PROSE_STYLE_PARAGRAPH = """NARRATIVE STYLE FOR THE DETAILED NOTE: The Opening Assessment and the start of
-Operational Context follow the SNAPSHOT AND OPENING RULES below. Write the rest of Operational
+_STAGE3_PROSE_STYLE_PARAGRAPH = """NARRATIVE STYLE FOR THE DETAILED NOTE: The Opening Assessment follows the
+OVERALL ASSESSMENT AND SUMMARY RULES below. Write Operational
 Context, Strengths, Gaps, FCV Risk Exposure and the two Summary paragraphs as connected
 analytical prose for an experienced FCV and operations reader, in the register of a senior
 peer reviewer. Each of these paragraphs opens with a bold first sentence, a topic sentence that states
@@ -3337,7 +3339,9 @@ sparingly. Use canonical Markdown for the narrative.
 
 SUMMARY LAYER ONLY: The plain-language targets in this contract apply only to the JSON
 fields concise_readout and priority.concise. JSON field values are plain text without
-Markdown and use plain management language. In the overview, each strength text and each
+Markdown and use plain management language. The executive summary, the priority summaries
+and the before-review fields follow the OVERALL ASSESSMENT AND SUMMARY RULES and the BEFORE
+THE REVIEW instruction. In the overview, each strength text and each
 how action, start with a short plain main-point sentence and add a concise explanatory
 second sentence where the substance supports it; do not add sentences only to satisfy a
 format. The concise brief should be approximately 650-850 words and fit within two A4 pages.
@@ -3348,9 +3352,8 @@ Keep the concise Summary from repeating the why text of each priority.
 # A description (no sample text) of how strong openings are built.
 _STAGE3_PROSE_QUALITIES = """
 HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
-- Opening Assessment and the start of Operational Context: follow the SNAPSHOT AND OPENING
-  RULES below (snapshot, then a segue sentence and a short opening paragraph).
-- Operational Context, after its opening paragraph: continues with the direction and character
+- Opening Assessment: follow the OVERALL ASSESSMENT AND SUMMARY RULES below (two paragraphs).
+- Operational Context: opens with a bold topic sentence on the main dynamic, then continues with the direction and character
   of the operating environment, not a list of facts. Each following sentence adds one dynamic and
   ties it to this project's footprint, components, delivery channels or beneficiaries,
   with figures where the record supplies them. Explain how at least two of the dynamics
@@ -3364,7 +3367,7 @@ HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
   delivery, name the project element exposed, and say whether it can be closed within
   existing instruments. Write the gaps as two or three connected paragraphs, never as a run
   of one- or two-sentence paragraphs.
-- Outside the snapshot and the opening paragraph, sentences in these sections typically run
+- Outside the Opening Assessment, sentences in these sections typically run
   25 to 45 words and use subordinate clauses to carry cause and consequence. Ordinal ranking ("the most consequential", "the second") is
   fine; scaffolding that turns a paragraph into a list is not.
 - Write fresh prose for this project. Do not reuse wording from any example sentence that
@@ -3374,11 +3377,11 @@ HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
 # Section specifications aligned with the target style.
 _STAGE3_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25-35 words)\nA single bolded sentence summarising the project's overall FCV integration status.",
-     "### Opening Assessment (SNAPSHOT: four or five natural sentences, about 80-100 words in total, not bold)\nThe snapshot shown at the top of the note; follow the SNAPSHOT AND OPENING RULES."),
+     "### Opening Assessment (TWO PARAGRAPHS, about 110-150 words in total, each opening with a bold sentence)\nThe Overall Assessment that opens the detailed note; follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
     ("### Operational Context (150-200 words, ONE PARAGRAPH)\nSynthesise 3-4 converging FCV risks creating a uniquely challenging operating environment for THIS project.",
-     "### Operational Context (a bold segue sentence and a short opening paragraph, then one further paragraph of 100-160 words)\nOpen with the segue and opening paragraph set out in the SNAPSHOT AND OPENING RULES. Then synthesise the remaining converging FCV risks for THIS project and explain how they compound one another and the design's assumptions."),
-    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 80-100 words, four or five natural sentences (snapshot rules)\n"),
-    ("- Operational Context: 150-200 words\n", "- Operational Context: segue and opening paragraph (about 95-120 words), then 100-160 words\n"),
+     "### Operational Context (TWO PARAGRAPHS, 180-260 words in total)\nOpen with a bold topic sentence on the main contextual dynamic, with no segue back to the Opening Assessment. Synthesise the converging FCV risks for THIS project and explain how they compound one another and the design's assumptions."),
+    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 110-150 words, two paragraphs (overall assessment rules)\n"),
+    ("- Operational Context: 150-200 words\n", "- Operational Context: 180-260 words, two paragraphs\n"),
     ("### Strengths (80-150 words, prose)", "### Strengths (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
     ("### Gaps (100-130 words, prose)", "### Gaps (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
 ]
@@ -3386,9 +3389,9 @@ _STAGE3_SECTION_SPECS = [
 # Implementation-review template (en-dash ranges): same snapshot shape (2026-11-27; revised 2026-11-29).
 _STAGE3_IMPL_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25–35 words)\nSummarise the project's current FCV integration status during implementation.",
-     "### Opening Assessment (SNAPSHOT: four or five natural sentences, about 80-100 words in total, not bold)\nThe snapshot of the project's current FCV integration status during implementation; follow the SNAPSHOT AND OPENING RULES."),
+     "### Opening Assessment (TWO PARAGRAPHS, about 110-150 words in total, each opening with a bold sentence)\nThe Overall Assessment of the project's current FCV integration status during implementation; follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
     ("### Implementation Context (150–200 words, ONE PARAGRAPH)\nSynthesise the 3–4 key FCV dynamics that have shaped implementation to date and that the remaining period must navigate.",
-     "### Implementation Context (a bold segue sentence and a short opening paragraph, then one further paragraph of 100-160 words)\nOpen with the segue and opening paragraph set out in the SNAPSHOT AND OPENING RULES. Then synthesise the remaining key FCV dynamics that have shaped implementation to date and that the remaining period must navigate."),
+     "### Implementation Context (TWO PARAGRAPHS, 180-260 words in total)\nOpen with a bold topic sentence on the main dynamic, with no segue back to the Opening Assessment. Synthesise the key FCV dynamics that have shaped implementation to date and that the remaining period must navigate."),
 ]
 
 
@@ -3405,7 +3408,7 @@ def _stage3_contract_text() -> str:
     end = contract.find(_STANDARD_STYLE_PARAGRAPH_END, start)
     if start < 0 or end < 0:
         return contract
-    paragraph = _STAGE3_PROSE_STYLE_PARAGRAPH + _STAGE3_PROSE_QUALITIES + SNAPSHOT_RULES
+    paragraph = _STAGE3_PROSE_STYLE_PARAGRAPH + _STAGE3_PROSE_QUALITIES + NORMAL_SUMMARY_RULES
     return contract[:start] + paragraph + contract[end + len(_STANDARD_STYLE_PARAGRAPH_END):]
 
 
@@ -3446,12 +3449,26 @@ _STANDARD_CONCISE_READOUT_SCHEMA = '''  "concise_readout": {
     ],
     "strengths_transition": "One sentence linking the strengths to the priorities",
     "priorities_transition": "One sentence introducing the priority actions",
-    "closing": "One or two sentences synthesizing the implications without adding new claims"
+    "closing": "One or two sentences synthesizing the implications without adding new claims",
+    "summary": [
+      "Executive summary paragraph 1: the FCV setting, with one key fact and figure, and what the design gets right",
+      "Executive summary paragraph 2: opens by linking back to paragraph 1, then the main gaps, what could go wrong and where they can still be settled"
+    ],
+    "before_review": {
+      "for_review": "What the documents under review need to commit to before the upcoming review",
+      "after_approval": "What can follow, and the condition, dated commitment or later review that holds it"
+    },
+    "review_close": [
+      "Paragraph 1: the one aim the priorities share",
+      "Paragraph 2: what the review should be able to answer and which document carries each commitment",
+      "Paragraph 3: what can follow and where supervision takes over"
+    ]
   },
 '''
 
 _STANDARD_CONCISE_PRIORITY_SCHEMA = '''      "concise": {
         "title": "Plain-language action title",
+        "summary": "Exactly two plain sentences for the executive summary: the gap and what could happen, then the action and the document or section where it goes",
         "gap": "Optional 35-50 word, exactly two-sentence, grounded account of the canonical gap and why it matters",
         "why": "Required 20-35 word project-specific gap, delivery consequence and FCV mechanism",
         "how": [
@@ -4374,6 +4391,9 @@ def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context
             review_stage, regime_context, review_mode, doc_type=doc_type
         )
         stage_prompt = stage_prompt + review_stage_mod.checklist_prompt_block(column)
+        if '"before_review"' in stage_prompt:
+            stage_prompt = stage_prompt + review_stage_mod.before_review_prompt_block(
+                review_stage, regime_context, doc_type)
     return stage_prompt
 
 
@@ -4392,6 +4412,8 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
         'dd_checklist_intro': review_stage_mod.CHECKLIST_INTRO if column else '',
         'dd_checklist_read_definitions': review_stage_mod.READ_DEFINITIONS if column else '',
         'next_review_label': review_stage_mod.next_review_label(review_stage, regime_context, doc_type),
+        'after_review_label': review_stage_mod.after_review_label(
+            review_stage_mod.next_review_label(review_stage, regime_context, doc_type)),
         'dd_checklist_calibration': review_stage_mod.checklist_calibration_note(column) if column else '',
         'dd_checklist_note': note,
         'watch_list': review_stage_mod.normalize_watch_list((parsed or {}).get('watch_list')),
@@ -7089,7 +7111,7 @@ def _normalize_concise_readout(
             return None
         strengths.append({"title": title, "text": text})
 
-    return {
+    result = {
         "strengths_transition": strengths_transition,
         "priorities_transition": priorities_transition,
         "closing": closing,
@@ -7097,6 +7119,29 @@ def _normalize_concise_readout(
         "overview": overview,
         "strengths": strengths,
     }
+    if allow_standard:
+        # Executive summary and the stage-aware close (2026-12-04): optional, so older
+        # saved sessions and partial outputs still validate; the display falls back.
+        summary = _clean_concise_paragraphs(value.get("summary"), 2)
+        if summary:
+            result["summary"] = summary
+        before = value.get("before_review")
+        if isinstance(before, dict):
+            for_review = _clean_concise_string(before.get("for_review"))
+            after_approval = _clean_concise_string(before.get("after_approval"))
+            if for_review:
+                result["before_review"] = {"for_review": for_review, "after_approval": after_approval}
+        review_close = _clean_concise_paragraphs(value.get("review_close"), 3)
+        if review_close:
+            result["review_close"] = review_close
+    return result
+
+
+def _clean_concise_paragraphs(value: Any, limit: int) -> list[str]:
+    """Return up to ``limit`` non-empty cleaned paragraph strings from a list (or one string)."""
+    items = value if isinstance(value, list) else [value] if isinstance(value, str) else []
+    paragraphs = [_clean_concise_string(item) for item in items if isinstance(item, str)]
+    return [para for para in paragraphs if para][:limit]
 
 
 def _normalize_project_cycle(value: Any) -> dict[str, str] | None:
@@ -7177,6 +7222,9 @@ def _normalize_concise_priority(
     }
     if allow_standard:
         result["gap"] = gap
+        summary = _clean_concise_string(value.get("summary"))
+        if summary:
+            result["summary"] = summary
     return result
 
 
@@ -14448,7 +14496,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'watch_list')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list')},
         )
         verified_buf.seek(0)
         from flask import send_file

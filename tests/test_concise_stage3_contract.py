@@ -1287,3 +1287,47 @@ def test_step_stage3_path_has_one_normalized_watch_assignment_block():
     assert stage3_path.count("horizonConsiderations=typeof p.horizon_considerations==='string'?p.horizon_considerations:''") == 1
 
 
+
+
+# --- Executive summary and stage-aware close (readout restructure, 2026-12-04) ---
+
+def test_standard_route_keeps_exec_summary_close_and_priority_summary():
+    payload = _payload()
+    payload["concise_readout"]["summary"] = ["First paragraph.", " Second paragraph. ", "extra"]
+    payload["concise_readout"]["before_review"] = {"for_review": "Commit in the ESCP.", "after_approval": "The manual can follow."}
+    payload["concise_readout"]["review_close"] = ["Aim.", "Questions.", "Follow."]
+    for p in payload["priorities"]:
+        p["concise"]["summary"] = "No rule ties mapping to siting. Add a siting step to the Operations Manual."
+    result = extract_priorities(_wrapped(payload), active_lens_ids=[])
+    readout = result["concise_readout"]
+    assert readout["summary"] == ["First paragraph.", "Second paragraph."]
+    assert readout["before_review"] == {"for_review": "Commit in the ESCP.", "after_approval": "The manual can follow."}
+    assert readout["review_close"] == ["Aim.", "Questions.", "Follow."]
+    assert result["priorities"][0]["concise"]["summary"].startswith("No rule ties")
+
+
+def test_standard_route_without_new_fields_still_validates():
+    result = extract_priorities(_wrapped(_payload()), active_lens_ids=[])
+    assert result["concise_readout"] is not None
+    assert "summary" not in result["concise_readout"] and "before_review" not in result["concise_readout"]
+
+
+def test_before_review_block_follows_the_stage_and_needs_the_concise_schema():
+    base = app._embed_core_concise_stage3_schema(app.DEFAULT_PROMPTS["3"], standard=True)
+    assert '"before_review"' in base and '"review_close"' in base and '"summary": "Exactly two plain sentences' in base
+    td = app.append_review_stage_blocks(base, 3, "td", {"preparation_regime": "new_model"}, "design")
+    assert "BEFORE THE TECHNICAL DESIGN REVIEW" in td and '"At Implementation Readiness:"' in td
+    one = app.append_review_stage_blocks(base, 3, "one_review", {}, "design")
+    assert "BEFORE THE ONE REVIEW" in one and "open design choices never wait" in one
+    legacy = app.append_review_stage_blocks(base, 3, "AUTO", {}, "design", doc_type="PAD")
+    assert "BEFORE THE DECISION REVIEW" in legacy and "reviewers are likely to ask\" or predict" in legacy
+    # No concise schema (sector lenses active): no instruction for fields that do not exist.
+    plain = app.append_review_stage_blocks(app.DEFAULT_PROMPTS["3"], 3, "td", {}, "design")
+    assert "concise_readout.before_review" not in plain
+
+
+def test_done_fields_carry_the_after_review_label():
+    fields = app.review_stage_done_fields({}, "td", {"preparation_regime": "new_model"}, "design")
+    assert fields["next_review_label"] == "Technical Design Review"
+    assert fields["after_review_label"] == "At Implementation Readiness"
+    assert app.review_stage_done_fields({}, "appraisal", {}, "design")["after_review_label"] == "After approval"
