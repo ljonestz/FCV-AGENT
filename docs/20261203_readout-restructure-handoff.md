@@ -134,7 +134,21 @@ Done (targeted suites green: test_review_stage, test_fcv_readout, test_overview_
   - One collapsed "Points to follow during supervision (n)" disclosure.
 - `4a16703` **Caution box:** adds the first-pass sentence (Word `BE_AWARE` and browser `screenerCaveatHtml`).
 
-Remaining phases:
+- `8d86c80` **Stage 3 prompts (normal):**
+  - `NORMAL_SUMMARY_RULES` replaces `SNAPSHOT_RULES` on the normal route (climate keeps it).
+  - The Opening Assessment is two paragraphs; Operational Context has no segue.
+  - Optional concise fields: `summary`, `before_review`, `review_close` and the priority `summary`.
+  - `review_stage.before_review_prompt_block` names the review; `after_review_label` is a new done field.
+- `a240a83` **Browser and Word (normal):**
+  - Browser: Executive summary and Detailed note tabs, shown only when `summary` exists.
+  - The detailed note runs 01 to 06, then the grey basis line and one "Guidance and sources" disclosure.
+  - Smaller points, Limitations, the snapshot box, timing and the sector provenance line are removed.
+  - Copy takes the active view.
+  - Word: 01 to 04, the close and the basis line, then Annex A (checklist), B (watch list) and C (guidance).
+  - The Stage 2 tables are in the .html only. Defects 7 and 8 fixed.
+  - Preview: `output/20261204_readout-phase2-preview/`, rendered with headless Edge.
+
+Remaining phases (1 to 3 done for the normal route; see above):
 1. **Stage 3 schema and prompts (normal):**
    - New concise fields: a two-paragraph `exec_summary`, a per-priority `summary` (gap sentence plus action-and-where sentence), and `before_review` `{for_review, after_approval}`.
    - A detailed closing subsection (3 paragraphs) using `next_review_label`.
