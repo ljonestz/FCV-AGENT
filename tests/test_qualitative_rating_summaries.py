@@ -50,7 +50,8 @@ def test_climate_readout_shows_sentences_not_gauges():
 const html = renderClimateVerifiedAssessment({{judgments:[
   {{dimension:'sensitivity', value:'moderate', rationale:{SENS!r}}},
   {{dimension:'responsiveness', value:'limited', rationale:{RESP!r}}}]}});
-if (!html.includes('fr-sc-summary')) throw new Error('summary card missing');
+// 2026-12-04 restructure: no summary cards on the climate route; the judgments sit in section 03.
+if (html.includes('fr-sc-summary') || html.includes('fr-scorecard')) throw new Error('summary card should be gone');
 if (html.includes('fr-meter')) throw new Error('gauge still rendered');
 if (html.includes('>Moderate<') || html.includes('>Limited<')) throw new Error('rating label still displayed');
 if (!html.includes('Its cash transfers add some resilience.')) throw new Error('rationale missing');

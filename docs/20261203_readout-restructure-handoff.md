@@ -148,7 +148,19 @@ Done (targeted suites green: test_review_stage, test_fcv_readout, test_overview_
   - The Stage 2 tables are in the .html only. Defects 7 and 8 fixed.
   - Preview: `output/20261204_readout-phase2-preview/`, rendered with headless Edge.
 
-Remaining phases (1 to 3 done for the normal route; see above):
+- **Phase 4, climate (session 3, 2026-12-04):**
+  - **Checklist call:** the climate checklist call also returns `readout`: `summary`, per-priority `{rank, title, summary, where}`, `before_review` and `review_close` (`fcv_snapshot_rules.CLIMATE_SUMMARY_RULES`). The new done field `climate_readout` travels alongside the reader, which stays byte-identical. The call runs even with no checklist column. `max_tokens` is 9000.
+  - **Browser `renderClimate`:**
+    - Tabs appear only with a summary.
+    - The note runs 01 Overall Assessment, 02 Assessment Findings ("Related priorities: 1 · 2"), 03 Climate and FCV S&R, 04 Ranked Operational Priorities (summary table with "Where in the PAD", one implementation note with the suggested lead, the close), then 05, 06, the basis line, and Guidance and sources.
+    - Smaller points, Limitations, the snapshot box, timing and the closing line are removed.
+  - **Word `write_reader_docx`:** the same order, Annex A, B and C, and the basis line. Verify notes move after the basis line (defect 1), targets are in reader casing (defect 2), and the snapshot hash is removed (defect 3).
+  - **Defect 4:** the climate prose layer's drafting replacement now asks for the PAD's own voice and bans "The project proposes to". Brackets are still banned by the verified pipeline, so the suggested text has no [placeholders].
+  - **Defect 5:** short titles come from the readout; older runs keep the reader titles.
+  - **Reader wording:** sentences that point at removed sections ("points to check below") are dropped at display only.
+- **Research aside (commit `9f110e0`):** the country check now accepts demonyms (CPF audit Q18). The source caps did not apply here: the core route already keeps 8 sources.
+
+Remaining phases (1 to 4 done; see above):
 1. **Stage 3 schema and prompts (normal):**
    - New concise fields: a two-paragraph `exec_summary`, a per-priority `summary` (gap sentence plus action-and-where sentence), and `before_review` `{for_review, after_approval}`.
    - A detailed closing subsection (3 paragraphs) using `next_review_label`.

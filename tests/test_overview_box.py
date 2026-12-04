@@ -74,12 +74,13 @@ def test_word_normal_route_has_no_snapshot_box_and_keeps_the_opening_in_01():
     assert "Sensitivity judgment." in text
 
 
-def test_climate_box_is_still_labelled_snapshot():
+def test_climate_route_has_no_snapshot_box_and_opens_with_overall_assessment():
+    # Restructure 2026-12-04: the Climate-FCV detailed note drops the Snapshot box and S/R tiles.
     from tests.test_fcv_readout import CLIMATE_READER, climate
     html = climate(CLIMATE_READER)
-    box = html[html.index('class="fr-sc-overview"'):]
-    assert box.startswith('class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">Snapshot</div>')
-    assert "This snapshot is a high-level AI reading" in html
+    assert 'class="fr-sc-overview"' not in html and ">Snapshot<" not in html
+    assert "This snapshot is a high-level AI reading" not in html
+    assert "Overall Assessment" in html
 
 
 def test_snapshot_rules_in_climate_prompt_and_summary_rules_in_normal_prompt():

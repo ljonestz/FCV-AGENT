@@ -4526,27 +4526,35 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
 
     The checklist comes from one extra call over the finished reader (the reader itself
     must stay byte-identical to its canonical rebuild, so the rows travel alongside it).
-    Any failure omits the checklist rather than substituting weaker text."""
+    Any failure omits the checklist rather than substituting weaker text.
+
+    The same call returns the readout fields (2026-12-04): the executive summary, short priority
+    titles, summaries and "Where in the PAD" locations, and the before-review close, as
+    ``climate_readout``. A run with priorities but no usable readout shows the detailed note alone."""
     regime = review_stage_mod.apply_review_stage(dict(operation_context or {}), review_stage)
     column, _note = review_stage_mod.checklist_column(review_stage, regime, review_mode)
+    reader = reader if isinstance(reader, dict) else {}
+    ranks = [p.get('rank') for p in reader.get('priorities') or [] if isinstance(p, dict)]
+    readout_block = review_stage_mod.climate_readout_prompt_block(review_stage, regime)
     parsed = {}
-    if column:
-        try:
-            if call is None:
-                def call(prompt):
-                    response = get_client().messages.create(
-                        model=MODEL_STANDARD, max_tokens=3500,
-                        messages=[{'role': 'user', 'content': prompt}],
-                    )
-                    return ''.join(getattr(block, 'text', '') for block in response.content)
-            text = call(review_stage_mod.climate_checklist_prompt(column, reader)) or ''
-            match = re.search(r'\{[\s\S]*\}', text)
-            parsed = json.loads(match.group(0)) if match else {}
-        except Exception as error:  # noqa: BLE001 - optional add-on; never fail the run
-            app.logger.warning('Climate due-diligence checklist omitted: %s', type(error).__name__)
-            parsed = {}
-    return review_stage_done_fields(parsed if isinstance(parsed, dict) else {},
-                                    review_stage, regime, review_mode)
+    try:
+        if call is None:
+            def call(prompt):
+                response = get_client().messages.create(
+                    model=MODEL_STANDARD, max_tokens=9000,
+                    messages=[{'role': 'user', 'content': prompt}],
+                )
+                return ''.join(getattr(block, 'text', '') for block in response.content)
+        text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block)) or ''
+        match = re.search(r'\{[\s\S]*\}', text)
+        parsed = json.loads(match.group(0)) if match else {}
+    except Exception as error:  # noqa: BLE001 - optional add-on; never fail the run
+        app.logger.warning('Climate due-diligence checklist omitted: %s', type(error).__name__)
+        parsed = {}
+    parsed = parsed if isinstance(parsed, dict) else {}
+    fields = review_stage_done_fields(parsed, review_stage, regime, review_mode)
+    fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
+    return fields
 
 
 def extract_horizon_considerations(stage3_output: str) -> str:
@@ -14556,7 +14564,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list', 'climate_readout')},
         )
         verified_buf.seek(0)
         from flask import send_file

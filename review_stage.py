@@ -466,8 +466,11 @@ def after_review_label(label: str) -> str:
             "Concept Review": "At appraisal", "next review": "Later"}.get(label, "After approval")
 
 
-def before_review_prompt_block(review_stage, regime_context=None, doc_type: str = "") -> str:
-    """Stage 3 instruction for the concise before_review and review_close fields."""
+def before_review_prompt_block(review_stage, regime_context=None, doc_type: str = "",
+                               field_prefix: str = "concise_readout.") -> str:
+    """Stage 3 instruction for the concise before_review and review_close fields.
+
+    ``field_prefix`` names the JSON object that holds them ("readout." on the Climate-FCV call)."""
     label = next_review_label(review_stage, regime_context, doc_type)
     horizon = _REVIEW_HORIZONS.get(label) or _h(
         "the commitments in the documents under review", "implementation and supervision")
@@ -475,7 +478,7 @@ def before_review_prompt_block(review_stage, regime_context=None, doc_type: str 
     after = after_review_label(label)
     nl = "\n"
     return (
-        nl + nl + f"BEFORE THE {label.upper()} (concise_readout.before_review and concise_readout.review_close)" + nl
+        nl + nl + f"BEFORE THE {label.upper()} ({field_prefix}before_review and {field_prefix}review_close)" + nl
         + f"- The upcoming review is the {label}. Before it, the documents under review should settle "
         + f"{settle}. What can follow: {follow}." + nl
         + "- An item can wait only if a dated ESCP commitment, an effectiveness or disbursement "
@@ -597,8 +600,12 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
     )
 
 
-def _reader_digest(reader, limit=14000) -> str:
-    """Compact, source-grounded view of a verified Climate-FCV reader for the checklist call."""
+def _reader_digest(reader, limit=14000, *, readout: bool = False) -> str:
+    """Compact, source-grounded view of a verified Climate-FCV reader for the checklist call.
+
+    With ``readout`` the digest also carries the overview, strengths, gaps, judgments and each
+    priority's narrative and drafting target, which the executive summary and the short priority
+    titles need (2026-12-04)."""
     reader = reader if isinstance(reader, dict) else {}
 
     def records(key, fields):
@@ -624,22 +631,58 @@ def _reader_digest(reader, limit=14000) -> str:
         "priorities": records("priorities", ("rank", "title")),
         "smaller_points": records("minor_climate_points", ("point",)),
     }
+    if readout:
+        priorities = []
+        for item in reader.get("priorities") or []:
+            if not isinstance(item, dict):
+                continue
+            drafting = item.get("current_document_drafting") if isinstance(
+                item.get("current_document_drafting"), dict) else {}
+            priorities.append({
+                "rank": item.get("rank"), "title": item.get("title"), "confidence": item.get("confidence"),
+                "narrative": str(item.get("narrative") or "")[:1400],
+                "drafting_target": " - ".join(str(drafting.get(k) or "") for k in (
+                    "target_document", "target_section") if drafting.get(k)),
+                "suggested_lead": item.get("responsible_function"),
+            })
+        overview = reader.get("summary_overview")
+        digest = {
+            "overview": overview if reader.get("summary_overview_status") == "generated" else [],
+            "strengths": reader.get("executive_strengths") or [],
+            "potential_gaps": reader.get("executive_gaps") or [],
+            "judgments": [{"dimension": j.get("dimension"), "rationale": j.get("rationale")}
+                          for j in reader.get("judgments") or [] if isinstance(j, dict)],
+            **digest,
+            "priorities": priorities,
+        }
     return json.dumps(digest, ensure_ascii=False)[:limit]
 
 
-def climate_checklist_prompt(column, reader) -> str:
+def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: str = "") -> str:
+    """Instruction for the Climate-FCV ``readout`` object: executive summary, short priority
+    titles, summaries and locations, and the before-review close (readout restructure, 2026-12-04)."""
+    from fcv_snapshot_rules import CLIMATE_SUMMARY_RULES
+
+    return (CLIMATE_SUMMARY_RULES
+            + before_review_prompt_block(review_stage, regime_context, doc_type, field_prefix="readout."))
+
+
+def climate_checklist_prompt(column, reader, readout_block: str = "") -> str:
     """Single-call prompt for the Climate-FCV route's due-diligence checklist.
 
     The verified climate pipeline has no free-form Stage 3 JSON block, so the checklist is
     a separate call over the finished reader. It uses the same questions and row rules as
-    the normal route and also returns the three-item watch list (2026-12-04)."""
-    if not column:
+    the normal route and also returns the three-item watch list (2026-12-04). With
+    ``readout_block`` the same call also returns the ``readout`` object; without a checklist
+    column it returns the readout alone."""
+    if not column and not readout_block:
         return ""
     nl = chr(10)
-    return (
-        "You are preparing the due-diligence checklist for a completed Climate-FCV review of a "
-        "World Bank operation. Use only the assessment below; do not add facts, figures or sources."
-        + checklist_prompt_block(column, is_climate=True)
+    keys = (['"dd_checklist": [...]', '"watch_list": [...]'] if column else []) + (
+        [('"readout": {"summary": [...], "priorities": [...], "before_review": {"for_review": "...", '
+          '"after_approval": "..."}, "review_close": [...]}')] if readout_block else [])
+    checklist = (
+        checklist_prompt_block(column, is_climate=True)
         + nl + "In shows and check, point to the Executive Summary, an assessment finding, a priority or a "
         "document point by its title where possible." + nl
         + nl + "WATCH LIST: also return \"watch_list\": an array of 3 objects (fewer only if fewer specific "
@@ -648,8 +691,16 @@ def climate_checklist_prompt(column, reader) -> str:
         "\"<two plain sentences: what to watch during supervision, and what the team would check or do>\"}. "
         "Each item is an FCV or climate-FCV risk that is beyond the current preparation scope but relevant to "
         "implementation. Use only facts in the assessment; keep any figure in the assessment's own wording." + nl
-        + 'Return only a JSON object: {"dd_checklist": [...], "watch_list": [...]}. No other text.' + nl + nl
-        + "ASSESSMENT (JSON):" + nl + _reader_digest(reader)
+    ) if column else ""
+    return (
+        ("You are preparing the due-diligence checklist for a completed Climate-FCV review of a "
+         if column else "You are preparing the executive summary for a completed Climate-FCV review of a ")
+        + "World Bank operation. Use only the assessment below; do not add facts, figures or sources."
+        + checklist
+        + (nl + readout_block + nl if readout_block else "")
+        + "Return only a JSON object: {" + ", ".join(keys) + "}. No other text." + nl + nl
+        + "ASSESSMENT (JSON):" + nl + _reader_digest(
+            reader, 24000 if readout_block else 14000, readout=bool(readout_block))
     )
 
 
@@ -791,3 +842,70 @@ def normalize_watch_list(raw) -> list[dict]:
         seen.add(key)
         out.append({"label": label, "text": text})
     return out[:WATCH_LIST_MAX_ITEMS]
+
+
+_READOUT_PARA_MAX = 900
+_READOUT_TITLE_MAX = 110
+_READOUT_SUMMARY_MAX = 460
+_READOUT_WHERE_MAX = 120
+_READOUT_LINE_MAX = 640
+
+
+def _plain(text, limit: int) -> str:
+    """Plain display text: no Markdown emphasis, no em dashes, capped at a sentence end."""
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    text = re.sub(r"\s*\u2014\s*", ", ", text.replace("**", "").replace("__", "")).replace("\u2013", "-")
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    stop = cut.rfind(". ")
+    return cut[: stop + 1] if stop > limit // 3 else cut.rstrip() + "..."
+
+
+def normalize_climate_readout(raw, ranks=None) -> dict:
+    """Validate the Climate-FCV ``readout`` object from the checklist call.
+
+    Returns {} when there is nothing usable. Priority entries are kept only for ranks the reader
+    has (when ``ranks`` is given). Missing pieces are omitted, never replaced with weaker text."""
+    if not isinstance(raw, dict):
+        return {}
+    allowed = {int(r) for r in (ranks or []) if str(r).strip().isdigit()}
+    out: dict = {}
+    summary = [_plain(t, _READOUT_PARA_MAX) for t in (raw.get("summary") or [])
+               if isinstance(t, str) and t.strip()] if isinstance(raw.get("summary"), list) else []
+    if summary:
+        out["summary"] = summary[:2]
+    priorities = []
+    seen: set[int] = set()
+    for item in raw.get("priorities") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            rank = int(item.get("rank"))
+        except (TypeError, ValueError):
+            continue
+        if rank in seen or (allowed and rank not in allowed):
+            continue
+        entry = {"rank": rank}
+        for key, limit in (("title", _READOUT_TITLE_MAX), ("summary", _READOUT_SUMMARY_MAX),
+                           ("where", _READOUT_WHERE_MAX)):
+            value = _plain(item.get(key), limit)
+            if key in ("title", "where"):
+                value = value.rstrip(".")
+            if value:
+                entry[key] = value
+        if len(entry) > 1:
+            seen.add(rank)
+            priorities.append(entry)
+    if priorities:
+        out["priorities"] = sorted(priorities, key=lambda e: e["rank"])
+    br = raw.get("before_review") if isinstance(raw.get("before_review"), dict) else {}
+    for_review = _plain(br.get("for_review"), _READOUT_LINE_MAX)
+    if for_review:
+        out["before_review"] = {"for_review": for_review,
+                                "after_approval": _plain(br.get("after_approval"), _READOUT_LINE_MAX)}
+    close = [_plain(t, _READOUT_PARA_MAX) for t in (raw.get("review_close") or [])
+             if isinstance(t, str) and t.strip()] if isinstance(raw.get("review_close"), list) else []
+    if close:
+        out["review_close"] = close[:3]
+    return out

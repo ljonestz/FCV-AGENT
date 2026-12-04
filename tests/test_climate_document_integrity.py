@@ -124,7 +124,7 @@ def test_integrity_flags_drop_residual_gap_references():
 INTRO = "none is a reason to stop the project"
 
 
-def test_points_to_check_intro_present_in_html_and_docx():
+def test_points_to_check_intro_in_static_html_and_dropped_from_docx():
     model = build_reader_model(_assessment())
     html = render_reader_html(model)
     assert INTRO in html
@@ -132,7 +132,8 @@ def test_points_to_check_intro_present_in_html_and_docx():
     write_reader_docx(model, stream)
     stream.seek(0)
     text = "\n".join(p.text for p in Document(stream).paragraphs)
-    assert INTRO in text
+    # Editorial rules 2026-12-04: the Word note no longer carries a Points to check section.
+    assert INTRO not in text and "Points to check" not in text
 
 
 def _pipeline_with_integrity_review(passed_ids, *, no_priorities=False, review_override=None):

@@ -552,12 +552,12 @@ def test_overview_summary_renders_in_docx_before_executive_readout():
     texts = [p.text for p in _docx_paragraphs(Document(stream))]
     assert any(SENSITIVITY_RATING_QUESTION in text for text in texts)
     assert any("Climate & FCV responsiveness".casefold() in text.casefold() for text in texts)
-    summary_idx = next(i for i, t in enumerate(texts) if "OVERVIEW_MARKER" in t)
-    exec_idx = next(
-        i for i, text in enumerate(texts) if HEADINGS[0].casefold() in text.casefold()
-    )
-    # Legacy saved readers retain their fuller readout after the overview.
-    assert summary_idx < exec_idx
+    # Restructure 2026-12-04: no overview/snapshot box in Word. Legacy saved readers show their
+    # executive readout as the opening of 01 Overall Assessment.
+    assert not any("OVERVIEW_MARKER" in t for t in texts)
+    heading_idx = next(i for i, t in enumerate(texts) if "Overall Assessment" in t)
+    readout_idx = next(i for i, t in enumerate(texts) if "Alpha sentence one." in t)
+    assert heading_idx < readout_idx
 
 
 def test_overview_box_renders_without_summary_when_absent():
@@ -1027,11 +1027,12 @@ def test_html_and_docx_share_headings_and_priority_order():
 
     # HTML and DOCX render the same present headings in the same visual order
     # (robust to conditionally-rendered sections such as the Watch section).
+    # The static HTML keeps its legacy headings; the Word note uses the 2026-12-04 headings.
     by_html = sorted((h for h in HEADINGS if h in html), key=html.index)
-    by_docx = sorted(
-        (h for h in HEADINGS if h in document_text), key=document_text.index
-    )
-    assert by_html == by_docx
+    assert by_html[:1] == [HEADINGS[0]]
+    word_headings = ["Overall Assessment", "Climate and FCV Sensitivity and Responsiveness", "Ranked Operational Priorities"]
+    positions = [document_text.find(h) for h in word_headings]
+    assert all(p >= 0 for p in positions) and positions == sorted(positions), positions
     for index in range(1, 5):
         identifier = f"REC-00{index}"
         assert identifier not in html
@@ -1205,18 +1206,16 @@ def test_docx_matches_balanced_reader_content_and_keeps_all_priorities():
     assert "Suggested targeted text for the current project document." in text
     assert "Distinct operational instrument text for continuity." in text
     assert "Complete drafting paragraph for priority four." in text
+    # Editorial rules 2026-12-04: Word no longer has the Smaller points / Document points to confirm sections.
     normalized_text = text.casefold()
-    assert normalized_text.index("Smaller climate & fragility points".casefold()) < normalized_text.index(
-        "Document points to confirm".casefold()
-    )
-    assert "Confirm heat safeguards for field teams." in text
-    assert "Two sections state different financing totals." in text
+    assert "smaller climate & fragility points" not in normalized_text
+    assert "document points to confirm" not in normalized_text
     assert "01 Can shared institutions reduce resource tensions?" not in text
     assert "02 Will delivery remain workable during floods?" not in text
-    assert text.index("Relevant WBG guidance for this project") < text.index(
-        "Limitations"
-    )
-    assert "Use this source to identify positive peace outcomes." in text
+    # The guidance moved to unnumbered Annex C; there is no Limitations section.
+    assert "Relevant WBG guidance for this project" not in text and "Limitations" not in text
+    assert "Annex C. Guidance and sources" in text
+    # Annex C keeps live links, and the run's own guidance purpose replaces the pinned wording.
     assert "Use this source to identify positive peace outcomes." in text
     assert any(
         relationship.reltype == RT.HYPERLINK
@@ -1247,7 +1246,9 @@ def test_zero_priority_message_is_shared_by_html_and_docx():
 
     message = "No operational priorities were identified in this assessment. Review the assessment findings and points to check below."
     assert rendered.count(message) == 1
-    assert document_text.count(message) == 1
+    # Word has no points-to-check section any more, so its copy drops the pointer (display only, 2026-12-04).
+    assert document_text.count("No operational priorities were identified in this assessment.") == 1
+    assert "points to check below" not in document_text
     assert "No final operational priority was admitted" not in rendered
     assert "No final operational priority was admitted" not in document_text
 
@@ -1387,8 +1388,10 @@ def test_zero_priority_output_hides_admission_and_review_diagnostics():
     )
 
     message = "No operational priorities were identified in this assessment. Review the assessment findings and points to check below."
+    assert rendered.count(message) == 1
+    assert document_text.count("No operational priorities were identified in this assessment.") == 1
+    assert "points to check below" not in document_text
     for output in (rendered, document_text):
-        assert output.count(message) == 1
         assert "37 recommendation" not in output
         assert "revise" not in output
         assert "Review outcome" not in output
@@ -1418,11 +1421,11 @@ def test_docx_writer_accepts_an_in_memory_stream():
     document_text = _docx_text(Document(stream))
     # Concrete evidence status and overview remain visible without a generic draft banner.
     assert BE_AWARE[0] in document_text
-    assert document_text.index(BE_AWARE[0]) < document_text.index("Executive Summary")
-    assert document_text.index(BE_AWARE[0]) < document_text.index("Candidate country evidence: preview; not approved.") < document_text.index("Executive Summary")
+    assert document_text.index(BE_AWARE[0]) < document_text.index("Overall Assessment")
+    assert document_text.index(BE_AWARE[0]) < document_text.index("Candidate country evidence: preview; not approved.") < document_text.index("Overall Assessment")
     # 2026-11-16: judgments replace rating labels and the scale in the Word export.
     assert "Scale: Very limited" not in document_text
-    assert HEADINGS[0] in document_text
+    assert "Overall Assessment" in document_text
 
 
 def test_smoke_runtime_is_watermarked_in_html_and_docx():
@@ -1536,9 +1539,7 @@ def test_guidance_html_is_one_closed_disclosure_and_docx_stays_expanded():
     write_reader_docx(model, stream)
     stream.seek(0)
     text = "\n".join(paragraph.text for paragraph in _docx_paragraphs(Document(stream)))
-    assert "Relevant WBG guidance for this project" in text
-    assert "Where the team can go for more detailed follow-up".casefold() in text.casefold()
-    assert "Use this source to identify positive peace outcomes." in text
+    assert "Annex C. Guidance and sources" in text and "Relevant WBG guidance for this project" not in text
     assert "Use this source to identify positive peace outcomes." in text
 
 def test_guidance_items_keep_only_the_curated_standard_purpose_sentence():
@@ -1803,6 +1804,7 @@ def test_static_html_and_docx_prefer_canonical_summary_overview():
     model["climate_sensitivity_rating"]["overview_summary"] = (
         "LEGACY_RATING_SUMMARY_MARKER must not replace the canonical overview."
     )
+    model["summary_overview_status"] = "generated"  # Word shows the overview only for a generated summary
 
     rendered = render_reader_html(model)
     assert "CANONICAL_SUMMARY_MARKER" in rendered
@@ -1922,12 +1924,12 @@ def test_climate_detailed_exports_place_advisory_and_keep_review_signals():
         assert "Smoke test: validates workflow completion only" in output
         assert "Candidate country evidence: preview; not approved." in output
         assert model["reader_review_notice"] not in output
-        assert "At concept stage" in output
-        assert "During preparation" in output
-        assert "Confirm the OIS date before the concept review." in output
-        assert "Verify route details during preparation." in output
+        # Word dropped the timing lines ("When to address"): the static HTML keeps them.
+        for timing_text in ("At concept stage", "During preparation", "Confirm the OIS date before the concept review.",
+                            "Verify route details during preparation."):
+            assert (timing_text in output) == (output is decoded_html), timing_text
         assert ("Practical considerations and Suggested Text".casefold() in output.casefold()
-                if output is decoded_html else "Implementation notes".casefold() in output.casefold())
+                if output is decoded_html else "Implementation note".casefold() in output.casefold())
         assert "Practical considerations</summary>" not in output
         assert "Suggested Text for an operational instrument".casefold() in output.casefold()
         assert "Suggested drafting for the current document" not in output
@@ -1941,7 +1943,10 @@ def test_climate_detailed_exports_place_advisory_and_keep_review_signals():
     assert advisory in summary_box
     assert decoded_html.index(statement) < decoded_html.index(advisory)
     assert decoded_html.index(advisory) < decoded_html.index('id="climate-priority-1"')
-    assert document_text.index(statement) < document_text.index(advisory)
+    # Word: the advisory sentence sits at the top of the detailed note, before 01, then the plain lead.
+    shown = statement.replace(" Smaller points to check follow these priorities.", "")
+    assert "Smaller points to check" not in document_text
+    assert document_text.index(advisory) < document_text.index("Overall Assessment") < document_text.index(shown)
     timing_block = (
         '<div class="climate-priority-detail-timing">'
         "<p><strong>At concept stage:</strong> Confirm the OIS date before the "
@@ -1951,8 +1956,5 @@ def test_climate_detailed_exports_place_advisory_and_keep_review_signals():
     assert timing_block in decoded_html
     at_concept = "At concept stage: Confirm the OIS date before the concept review.".casefold()
     during_preparation = "During preparation: Verify route details during preparation.".casefold()
-    assert any(at_concept in text.casefold() for text in docx_paragraphs)
-    assert any(during_preparation in text.casefold() for text in docx_paragraphs)
-    assert next(i for i, text in enumerate(docx_paragraphs) if at_concept in text.casefold()) < next(
-        i for i, text in enumerate(docx_paragraphs) if during_preparation in text.casefold()
-    )
+    assert not any(at_concept in text.casefold() for text in docx_paragraphs)
+    assert not any(during_preparation in text.casefold() for text in docx_paragraphs)

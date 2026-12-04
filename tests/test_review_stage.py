@@ -255,7 +255,8 @@ def test_climate_readout_renders_checklist_snapshot_and_responsiveness_note():
     state = _dd_state()
     html = climate(CLIMATE_READER, {"draftingAllowed": True, "noticesHtml": "", "ddChecklist": state})
     assert "Due-Diligence Checklist" in html and "Have teams validated the FCV analysis" in html
-    assert 'class="fr-sc-overview"' in html  # 2026-11-27: overview box replaces the snapshot tiles
+    # 2026-12-04: no snapshot box or tiles on the climate route; 01 Overall Assessment opens the note.
+    assert 'class="fr-sc-overview"' not in html and "fr-sc-tile-summary" not in html and "Overall Assessment" in html
     assert "Not required for every project." in html
     plain = climate(CLIMATE_READER)
     assert "Due-Diligence Checklist" not in plain
@@ -276,7 +277,7 @@ def test_climate_word_carries_checklist_and_responsiveness_intro():
                      + [c.text for t in document.tables for r in t.rows for c in r.cells])
     assert "Due-Diligence Checklist" in text and "see Section II" in text
     assert "Responsiveness is not required of every project." in text
-    assert "Snapshot: " in text
+    assert "Snapshot: " not in text and "Design fits." in text  # no snapshot box in the 2026-12-04 Word note
 
 
 def test_normal_word_has_no_scorecard_and_keeps_the_responsiveness_intro():

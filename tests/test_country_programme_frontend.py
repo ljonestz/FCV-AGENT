@@ -76,7 +76,10 @@ const climateWith = api.renderClimate({{
   priorities: [],
 }}, {{ fileNames: ['PAD.pdf'], researchBrief: '', programmeContext: ctx }});
 assert.ok(climateWith.includes('Country strategy basis: Somalia CPF FY24-28 [FY24-28] (2024-01-31).'));
-assert.ok(climateWith.includes('Background research and sources'));
+assert.ok(climateWith.includes('Guidance and sources'));
+assert.ok(climateWith.includes('World Bank country programme &amp; portfolio context'));
+assert.ok(climateWith.includes('https://documents.worldbank.org/curated/en/123'));
+assert.ok(climateWith.includes('Peer FCV lesson (illustrative only)'));
 console.log('country programme frontend ok');
 """
     res = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=False)

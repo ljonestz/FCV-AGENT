@@ -1,6 +1,7 @@
 """Unit tests for static/fcv_readout.js (Word-aligned Stage 3 readout)."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -205,29 +206,46 @@ CLIMATE_READER = {
 }
 
 
+def plain(html: str) -> str:
+    """Visible text of a rendered fragment (tags dropped)."""
+    return re.sub(r"<[^>]+>", "", html)
+
+
+# Checklist-call payload for the Executive summary tab (Climate-FCV route, editorial rules 2026-12-04).
+CLIMATE_DD = {"next_review_label": "Decision Review", "dd_checklist": [], "climate_readout": {
+    "summary": ["Setting names one fact. The design gets siting right.", "Siting leaves access open."],
+    "priorities": [{"rank": 1, "title": "First short title", "summary": "First gap. Add rules.", "where": "PID, concept"},
+                   {"rank": 2, "title": "Second short title", "summary": "Second gap. Name owners.", "where": ""}],
+    "before_review": {"for_review": "write the rules in.", "after_approval": "owners can follow."},
+    "review_close": ["One aim links the priorities.", "The review should answer two questions.", "The rest can follow."]}}
+
+
 def climate(reader: dict, opts: dict | None = None) -> str:
     return run_js(f"process.stdout.write(api.renderClimate({json.dumps(reader)}, {json.dumps(opts or {'draftingAllowed': True, 'noticesHtml': '<div id=cn></div>'})}));")
 
 
 def test_climate_readout_structure():
     html = climate(CLIMATE_READER)
-    # 2026-11-29 (owner): Executive Summary with prose Strengths & Potential gaps, collapsed Supporting dimensions.
-    order = ["id=cn", "fr-sc-overview", "Snapshot sentence from overview.", 'fr-h1-txt">Executive Summary<', "Strengths",
-             'fr-h1-txt">Assessment Findings<', 'fr-h1-txt">Climate-FCV Sensitivity and Responsiveness<',
-             'fr-h1-txt">Priority Actions for the Task Team<', 'id="fr-priority-1"', 'fr-h1-txt">Smaller Points to Check During Preparation<',
-             'fr-h1-txt">Relevant WBG Guidance<', 'fr-h1-txt">Limitations<']
+    # 2026-12-04 restructure: no snapshot box or tiles; 01 Overall Assessment opens the detailed note, the
+    # Limitations, Smaller Points and Relevant WBG Guidance sections are gone, and the note ends with the
+    # grey basis line and the Guidance and sources disclosure.
+    order = ["id=cn", 'fr-h1-txt">Overall Assessment<', "Snapshot sentence from overview.", "Strengths",
+             'fr-h1-txt">Assessment Findings<', 'fr-h1-txt">Climate and FCV Sensitivity and Responsiveness<',
+             'fr-h1-txt">Ranked Operational Priorities<', 'id="fr-priority-1"', 'class="fr-note fr-basis"', "Guidance and sources"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert html.count('class="fr-ms fr-c') == 0 and 'fr-sc-summary' not in html
+    assert "fr-sc-overview" not in html and 'fr-sc-summary' not in html and "data-fr-tab" not in html
+    for gone in ("Smaller Points", "Relevant WBG Guidance", "fr-limits-sec", "Limitations"):
+        assert gone not in html, gone
+    assert html.count('class="fr-ms fr-c') == 0
     assert "Not required for every project." in html
     assert html.count("Response ") == 4
     assert html.index('id="fr-priority-1"') < html.index('id="fr-priority-2"')
     assert "Draft one." in html
     assert "Operational readiness (Early):" in html and "Climate relevance (High):" in html
     assert 'href="https://example.org/a"' in html and "javascript:" not in html
-    assert "Concept stage only." in html and "Supports judgment." in html
-    assert "<strong>Suggested lead:</strong> Team" in html and "Lead: Team" not in html and "fr-ptable" not in html
-    assert "2 priority actions are identified by the FCV Screener." in html
+    assert "Concept stage only." in html and "Supports judgment." not in html
+    assert "Suggested lead: Team." in html and "Lead: Team" not in html and "fr-ptable" not in html
 
 
 def test_climate_snapshot_uses_executive_readout_when_overview_is_fallback():
@@ -235,7 +253,8 @@ def test_climate_snapshot_uses_executive_readout_when_overview_is_fallback():
                   summary_overview=["The automated Summary could not be independently verified."])
     reader.pop("reader_contract", None)
     html = climate(reader)
-    assert "Exec first sentence. Exec second sentence." in html
+    # Legacy readers (no final-reader contract) open 01 Overall Assessment with the executive readout.
+    assert "Exec first sentence. Exec second sentence." in plain(html)
     assert "could not be independently verified" not in html
 
 
@@ -243,8 +262,7 @@ def test_climate_zero_priorities_and_withheld_drafting():
     reader = dict(CLIMATE_READER, priorities=[], recommendation_message="Recommendations were withheld.")
     html = climate(reader, {"draftingAllowed": False})
     assert "Recommendations were withheld." in html
-    assert 'class="fr-sc-count-num">0<' in html
-    assert "fr-sc-count-def" not in html and "fr-pc" not in html
+    assert "fr-sc-count" not in html and "fr-pc" not in html and "fr-pri-table" not in html
     html = climate(CLIMATE_READER, {"draftingAllowed": False})
     assert "Draft one." not in html
 
@@ -280,8 +298,9 @@ def test_climate_priority_ids_unique_and_dangling_links_dropped():
         assessment_themes=[{"title": "T", "paragraphs": ["p."], "priority_ranks": [7, 1]}])
     html = climate(reader)
     assert html.count('id="fr-priority-1"') == 1 and html.count('id="fr-priority-2"') == 1
-    assert "Priority 7" not in html and "fr-priority-7" not in html
-    assert ">Priority 1</a>" in html
+    assert "fr-priority-7" not in html and ">7<" not in html
+    # Links read "Related priorities: 1" (numbers only).
+    assert "Related priorities: <a" in html and ">1</a>" in html and "Priority 1</a>" not in html
 
 
 def test_climate_missing_confidence_shows_no_pill():
@@ -294,7 +313,10 @@ def test_climate_final_reader_contract_never_uses_executive_readout():
     reader = dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
                   summary_overview=["The automated Summary could not be independently verified."])
     html = climate(reader)
-    assert "No short summary is shown for this run because it could not be checked against the project documents." in html and "could not be independently verified" not in html
+    # The withheld overview is replaced by a note in the basis line, never by another text.
+    basis = html[html.index('class="fr-note fr-basis"'):]
+    assert "No overall assessment is shown for this run because it could not be checked against the project documents" in basis
+    assert "could not be independently verified" not in html
     assert "Exec first sentence" not in html
     assert "Assessment snapshot" not in html
 
@@ -304,10 +326,13 @@ def test_climate_card_practical_considerations_dedup():
         "rank": 1, "title": "A", "narrative": "Why. Reason.\n\nDo this.", "limitation": "Do this.",
         "caution": "Beware <x>.", "enhanced_action": "Extra.", "enhanced_activation": "When ready."}])
     html = climate(reader)
-    assert "Implementation notes and optional follow-up" in html
-    assert "Practical considerations:" in html and "Beware &lt;x&gt;." in html
+    # One "Implementation note" line replaces the collapsed practical / optional-work disclosure.
+    note = html[html.index("Implementation note:"):]
+    note = note[:note.index("</p>")]
+    assert "Beware &lt;x&gt;." in note and "Extra. When ready." in note
     assert html.count("Do this.") == 1
-    assert "Optional further work:" in html and "Extra. When ready." in html
+    for gone in ("Implementation notes and optional follow-up", "Practical considerations", "Optional further work"):
+        assert gone not in html, gone
 
 
 ADVISORY = "The following priorities are suggestions <to> strengthen the project's design."
@@ -335,15 +360,20 @@ def test_normal_and_climate_drafting_labels_use_suggested_text():
     assert '<div class="fr-draft-lbl">Suggested Text</div>' in chtml
     assert '<div class="fr-draft-lbl">Suggested Text for an operational instrument</div>' in chtml
     assert "Suggested drafting" not in chtml
-    assert "Practical considerations" in climate(dict(CLIMATE_READER, priorities=[dict(
+    cautious = climate(dict(CLIMATE_READER, priorities=[dict(
         CLIMATE_READER["priorities"][1], caution="A separate practical caution.")]))
+    assert "Implementation note:" in cautious and "A separate practical caution." in cautious
+    assert "Practical considerations" not in cautious
 
 
 def test_climate_advisory_follows_priority_statement_and_is_optional():
     html = climate(CLIMATE_READER, {"draftingAllowed": True, "advisoryText": ADVISORY})
-    section = html[html.index(">Priority Actions for the Task Team<"):html.index('class="fr-cards"')]
-    assert section.index("Two priorities follow.") < section.index('<p class="fr-advisory">')
-    assert "&lt;to&gt;" in section
+    # 2026-12-04: the advisory sentence moved to the top of the detailed note, before 01, and is no longer
+    # part of the priorities section. It still needs priorities and an advisory text.
+    assert '<p class="fr-advisory">' in html and "&lt;to&gt;" in html
+    assert html.index('<p class="fr-advisory">') < html.index('fr-h1-txt">Overall Assessment<')
+    section = html[html.index('fr-h1-txt">Ranked Operational Priorities<'):html.index('class="fr-cards"')]
+    assert "Two priorities follow." in section and "fr-advisory" not in section
     no_statement = climate(dict(CLIMATE_READER, priority_summary={}), {"draftingAllowed": True, "advisoryText": ADVISORY})
     assert '<p class="fr-advisory">' in no_statement
     assert "fr-advisory" not in climate(CLIMATE_READER)
@@ -355,10 +385,11 @@ def test_climate_readout_omits_reader_review_notice():
     assert "Verification notes identify unresolved claims." not in html
 
 
-def test_limitations_section_does_not_reuse_panel_class():
+def test_climate_has_no_limitations_section():
+    # 2026-12-04: the Limitations section is replaced by the grey basis line, which carries the same lines.
     html = climate(CLIMATE_READER)
-    assert '<section class="fr-section fr-limits-sec">' in html
-    assert html.count('class="fr-limits"') == 1
+    assert "fr-limits-sec" not in html and 'class="fr-limits"' not in html and "Limitations of this screening" not in html
+    assert html.count('class="fr-note fr-basis"') == 1 and "Concept stage only." in html[html.index('class="fr-note fr-basis"'):]
 
 
 def test_lead_rest_renders_after_snapshot_before_context():
@@ -378,8 +409,10 @@ def test_dimension_definitions_identical_on_tile_and_row():
     for d in ["Does the design manage climate-FCV risks and avoid harm?",
               "Could the design generate wider peace and social dividends?"]:
         assert chtml.count(d) == 1, d
+    # Section 03 eyebrows (the Sensitivity and Responsiveness tiles are gone on the climate route).
+    assert ">Climate and FCV Sensitivity<" in chtml and "Climate and FCV Responsiveness" in chtml
     fallback = climate(dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback"))
-    assert ">Climate-FCV sensitivity<" in fallback and ">Climate-FCV responsiveness<" in fallback
+    assert ">Climate and FCV Sensitivity<" in fallback and "fr-sc-tile" not in fallback
 
 
 def test_ratings_section_has_no_advisory_note_and_ops_note_is_labelled():
@@ -390,10 +423,16 @@ def test_ratings_section_has_no_advisory_note_and_ops_note_is_labelled():
 
 
 def test_closing_line_is_last_element_on_both_routes():
-    closing = '<p class="fr-note fr-closing">This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision. For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>'
-    assert climate(CLIMATE_READER).endswith(closing + "</article>")
+    # Climate route (2026-12-04): the closing line is gone; the basis line carries the standard wording and the
+    # contact line, followed only by the Guidance and sources disclosure.
+    chtml = climate(CLIMATE_READER)
+    assert "fr-closing" not in chtml and chtml.endswith("</details></section></article>")
+    cbasis = chtml[chtml.index('class="fr-note fr-basis"'):]
+    assert ("this note is not a compliance, eligibility, adequacy or clearance decision. Where the note says something "
+            "is missing, it means it was not found in the documents supplied. For inquiries about the FCV Project "
+            "Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>") in cbasis
     already = climate(dict(CLIMATE_READER, advisory_notice="This note does not constitute a clearance."))
-    assert "It is not a compliance" not in already
+    assert "It is not a compliance" not in already and "does not constitute a clearance" not in already
     assert "contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group." in already
     # Normal route (2026-12-04): the grey basis line carries the standard wording and the contact line,
     # followed only by the Guidance and sources disclosure.
@@ -408,15 +447,14 @@ def test_climate_fallback_overview_moves_to_limitations():
     reader = dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
                   summary_overview=["A short summary is not shown for this run.", "Use the priorities."])
     html = climate(reader)
-    overview = html[html.index('fr-h1-txt">Executive Summary<'):html.index('fr-h1-txt">Assessment Findings<')]
+    overview = html[html.index('fr-h1-txt">Overall Assessment<'):html.index('fr-h1-txt">Assessment Findings<')]
     assert "A short summary" not in overview and "Assessment snapshot" not in overview
     assert "Strengths" in overview and "Potential gaps" in overview
-    limits = html[html.index('class="fr-limits"'):]
-    # Limitations sits at the end of the note, so the note points to what is above it.
-    assert limits.index("No short summary is shown for this run because it could not be checked against the project documents.</strong> The findings and priority actions above are unaffected.") < limits.index("Concept stage only.")
-    # Single-sentence Limitations paragraphs are not bold.
-    assert '<p dir="auto" class="fr-p">Concept stage only.</p>' in limits
-    assert html.count("No short summary is shown for this run because it could not be checked against the project documents.") == 1 and "A short summary" not in html
+    # The note about the withheld overview moves to the grey basis line, ahead of the evidence limits.
+    basis = html[html.index('class="fr-note fr-basis"'):]
+    note = "No overall assessment is shown for this run because it could not be checked against the project documents"
+    assert basis.index(note) < basis.index("Concept stage only.")
+    assert html.count(note) == 1 and "A short summary" not in html
 
 
 def test_confidence_pill_title_and_climate_target_casing():
@@ -424,7 +462,9 @@ def test_confidence_pill_title_and_climate_target_casing():
         current_document_drafting={"target_document": "pad", "target_section": "project description", "text": "Draft."})])
     html = climate(reader)
     assert 'title="How well the documents support this priority"' in html
-    assert "PAD - Project Description" in html and "<strong>Suggested lead:</strong> Task team" in html and "Task team." not in html
+    # Target in reader casing joined with a comma; the lead sits once in the implementation note.
+    assert "PAD, Project Description" in html and "PAD - Project Description" not in html
+    assert html.count("Suggested lead: Task team.") == 1 and "Task team.." not in html
 
 
 def test_priority_card_header_two_rows_with_title_and_chevron():
@@ -532,17 +572,18 @@ def test_normal_basis_line_carries_provenance_run_notices_and_contact():
     assert "uploaded for this run" not in basis and "retrieved on" not in basis and "partial" not in basis
     assert "\u2014" not in html
 
-def test_limitations_are_collapsed_disclosure_on_the_climate_route():
+def test_guidance_and_sources_are_one_collapsed_disclosure_on_the_climate_route():
+    # 2026-12-04: the Limitations disclosure is gone (limits sit in the basis line); the only disclosure at the
+    # end of the note is the collapsed "Guidance and sources", which stays closed by default.
     chev = '<span class="fr-disc-chev" aria-hidden="true"><svg'
     html = climate(CLIMATE_READER)
-    sec = html[html.index('<section class="fr-section fr-limits-sec">'):]
+    sec = html[html.index('<section class="fr-section fr-guidance">'):]
     sec = sec[:sec.index("</section>")]
-    # Heading and its number stay outside the disclosure.
-    assert sec.index('fr-h1-txt">Limitations<') < sec.index('<details class="fr-disc">')
-    assert '<details class="fr-disc"><summary class="fr-disc-sum"><span>Limitations of this screening</span>' + chev in sec
-    assert "<details class=\"fr-disc\" open" not in sec
-    assert sec.index("</summary>") < sec.index('class="fr-limits"') < sec.index("</details>")
-    assert "fr-limits-sec" not in normal({})
+    assert '<details class="fr-disc"><summary class="fr-disc-sum"><span>Guidance and sources</span>' + chev in sec
+    assert '<details class="fr-disc" open' not in sec
+    assert sec.index("</summary>") < sec.index('class="fr-guide"') < sec.index("</details>")
+    assert html.index('class="fr-note fr-basis"') < html.index('<section class="fr-section fr-guidance">')
+    assert "fr-limits-sec" not in html and "fr-limits-sec" not in normal({})
 
 def test_normal_research_briefing_sits_in_guidance_and_sources():
     html = normal({"researchHtml": "<p>Brief body</p>"})
@@ -591,9 +632,10 @@ def test_tag_justification_sentences_are_stripped_from_card_prose():
 def test_no_meter_caption_and_climate_confidence_pills():
     html = normal({})
     assert 'fr-sc-of' not in html
-    chtml = climate(CLIMATE_READER)
+    # The priority-count tile now lives in the Executive summary tab (present when the checklist call wrote it).
+    chtml = climate(CLIMATE_READER, {"draftingAllowed": True, "ddChecklist": CLIMATE_DD})
     assert 'fr-sc-of' not in chtml
-    count = chtml[chtml.index('class="fr-sc-count fr-sc-count-link"'):chtml.index("</section>", chtml.index('class="fr-sc-count fr-sc-count-link"'))]
+    count = chtml[chtml.index('class="fr-sc-count'):chtml.index("</section>", chtml.index('class="fr-sc-count'))]
     assert ">1 medium confidence<" in count and ">1 low confidence<" in count and "Confidence:" not in count
     assert count.index(">1 medium confidence<") < count.index(">1 low confidence<")
     assert "fr-pill-sep" not in count
@@ -602,15 +644,16 @@ def test_no_meter_caption_and_climate_confidence_pills():
 def test_climate_count_tile_reads_actions_and_confidence_when_uniform():
     reader = dict(CLIMATE_READER, priorities=[dict(p, confidence="medium") for p in CLIMATE_READER["priorities"]]
                   + [dict(CLIMATE_READER["priorities"][0], rank=3, confidence="medium")])
-    html = climate(reader)
-    count = html[html.index('class="fr-sc-count fr-sc-count-link"'):html.index("</section>", html.index('class="fr-sc-count fr-sc-count-link"'))]
+    opts = {"draftingAllowed": True, "ddChecklist": CLIMATE_DD}  # the count tile sits in the Executive summary tab
+    html = climate(reader, opts)
+    count = html[html.index('class="fr-sc-count'):html.index("</section>", html.index('class="fr-sc-count'))]
     assert '<span class="fr-pill fr-pill-conf fr-pill-conf-medium">3 actions · medium confidence</span>' in count
     assert "fr-pill-sep" not in count
-    one = climate(dict(CLIMATE_READER, priorities=[dict(CLIMATE_READER["priorities"][1], confidence="high")]))
+    one = climate(dict(CLIMATE_READER, priorities=[dict(CLIMATE_READER["priorities"][1], confidence="high")]), opts)
     assert ">1 action · high confidence<" in one
     mixed = climate(dict(CLIMATE_READER, priorities=[dict(CLIMATE_READER["priorities"][0], confidence="medium"),
                                                      dict(CLIMATE_READER["priorities"][1], confidence="high"),
-                                                     dict(CLIMATE_READER["priorities"][0], rank=3, confidence="medium")]))
+                                                     dict(CLIMATE_READER["priorities"][0], rank=3, confidence="medium")]), opts)
     assert ">1 high confidence<" in mixed and ">2 medium confidence<" in mixed
 
 
@@ -622,7 +665,7 @@ def test_card_meta_segments_mark_dimension_and_drop_timing():
 
 def test_climate_key_gaps_render_as_prose_in_executive_summary():
     html = climate(CLIMATE_READER)
-    overview = html[html.index('fr-h1-txt">Executive Summary<'):html.index('fr-h1-txt">Assessment Findings<')]
+    overview = html[html.index('fr-h1-txt">Overall Assessment<'):html.index('fr-h1-txt">Assessment Findings<')]
     assert "Potential gaps" in overview and "Gap one." in overview
     assert 'id="fr-s02"><span class="fr-h1-num">02</span><h2 class="fr-h1-txt">Assessment Findings<' in html
     plain = climate(dict(CLIMATE_READER, assessment_themes=[]))
@@ -630,11 +673,12 @@ def test_climate_key_gaps_render_as_prose_in_executive_summary():
     assert "Gap one." in plain.replace("<strong>", "").replace("</strong>", "")
 
 
-def test_climate_practical_considerations_in_collapsed_implementation_notes():
+def test_climate_practical_considerations_in_the_implementation_note_line():
     pri = dict(CLIMATE_READER["priorities"][1], limitation="Rules are not shown.", caution="Test with partners.")
     html = climate(dict(CLIMATE_READER, priorities=[pri]))
-    assert "Implementation notes and optional follow-up" in html
-    assert "Practical considerations:" in html and "Test with partners. Rules are not shown." in html
+    # 2026-12-04: no collapsed disclosure; the caution and limitation sit in one Implementation note line.
+    assert "Implementation notes and optional follow-up" not in html and "Practical considerations" not in html
+    assert "<strong>Implementation note:</strong> Test with partners. Rules are not shown." in html
 
 
 PINNED = ["Maximizing the Peace and Social Dividends of Climate Action", "FCV-Sensitive Climate Action Framework", "Defueling Conflict"]
@@ -653,7 +697,7 @@ def test_pinned_climate_reports_on_climate_route_only_in_order():
     positions = [block.index(f">{t}</a>") for t in PINNED]
     assert positions == sorted(positions)
     assert positions[-1] < block.index(">Good</a>")
-    assert 'Selected WBG resources for the team' in block
+    assert 'Guidance and sources' in block and 'Selected WBG resources for the team' not in block
     normal_block = guidance_block(normal({}))
     assert all(t not in normal_block for t in PINNED)
     assert normal_block.count('class="fr-guide"') == 7
@@ -696,15 +740,16 @@ VERIFY_B = ("[Verify before sharing: Check PF-020 and PF-012 and source blocks 2
             "Confirm the link.]")
 
 
-def test_verify_notes_leave_prose_and_list_once_in_limitations():
+def test_verify_notes_leave_prose_and_list_once_after_the_basis_line():
     reader = dict(CLIMATE_READER, summary_overview=[f"Snapshot sentence. {VERIFY_A}", "Second overview paragraph."],
                   assessment_themes=[{"title": "Climate risks, design and delivery", "paragraphs": [f"Theme para. {VERIFY_B}", f"More. {VERIFY_A}"],
                                       "priority_ranks": [1]}])
     html = climate(reader)
     assert "Verify before sharing:" not in html and "PF-0" not in html and "46ab9ca6aba6" not in html and "28ef88b92d85" not in html
-    info = html[html.index('class="fr-sc-overview"'):html.index("</div>", html.index('class="fr-sc-ov-text"'))]
-    assert ">Snapshot sentence.</p>" in info
-    limits = html[html.index('class="fr-limits"'):]
+    opening = html[html.index('fr-h1-txt">Overall Assessment<'):html.index('fr-h1-txt">Assessment Findings<')]
+    assert "Snapshot sentence." in plain(opening) and "Verify" not in plain(opening)
+    # The notes are listed once, right after the grey basis line (the Limitations section is gone).
+    limits = html[html.index('class="fr-note fr-basis"'):]
     assert ">Points to verify before sharing<" in limits
     items = limits[limits.index("<ul"):limits.index("</ul>")]
     assert items.count("<li") == 2
@@ -741,14 +786,16 @@ def test_legacy_climate_fallback_sentences_are_replaced():
               "Use the ranked operational priorities and points to check as the basis for review. Confirm the stated evidence limitations before relying on the brief."]
     html = climate(dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback", summary_overview=legacy))
     assert "could not be independently verified" not in html and "Use the ranked operational priorities" not in html
-    assert html.count("No short summary is shown for this run because it could not be checked against the project documents.") == 1
+    assert html.count("No overall assessment is shown for this run because it could not be checked against the project documents") == 1
 
 
 def test_climate_drafts_follow_what_the_team_could_do():
     pri = dict(CLIMATE_READER["priorities"][1], caution="A separate caution.", enhanced_action="Extra step.")
     html = climate(dict(CLIMATE_READER, priorities=[pri]))
     card = html[html.index('id="fr-priority-1"'):]
-    assert card.index(">What the team could do<") < card.index('class="fr-draft"') < card.index("Implementation notes and optional follow-up") < card.index("Practical considerations:") < card.index("Optional further work:")
+    # Why this matters, What the team could do, the suggested text, then one Implementation note line.
+    assert card.index(">What the team could do<") < card.index('class="fr-draft"') < card.index("Implementation note:")
+    assert "A separate caution. Extra step." in card[card.index("Implementation note:"):]
 
 
 def test_research_briefing_lists_sources_from_paid_session():
@@ -804,31 +851,34 @@ def test_withheld_climate_summary_leaves_overview_without_a_substitute():
     reader = dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
                   summary_overview=["x"])
     html = climate(reader)
-    overview = html[html.index('fr-h1-txt">Executive Summary<'):html.index('fr-h1-txt">Assessment Findings<')]
+    overview = html[html.index('fr-h1-txt">Overall Assessment<'):html.index('fr-h1-txt">Assessment Findings<')]
     assert "Assessment snapshot" not in overview and "No verified summary" not in overview
-    assert "No short summary is shown for this run" in html[html.index('class="fr-limits"'):]
-    n = html.count('class="fr-theme"')
-    word = {1: "One cross-cutting question", 2: "Two cross-cutting questions", 3: "Three cross-cutting questions"}[n]
-    assert word in html and "Where relevant, each lists the priority actions" in html
+    assert "No overall assessment is shown for this run" in html[html.index('class="fr-note fr-basis"'):]
+    # 02 has no intro sentence any more: the questions follow the heading directly.
+    findings = html[html.index('fr-h1-txt">Assessment Findings<'):html.index('fr-h1-txt">Climate and FCV Sensitivity and Responsiveness<')]
+    assert "cross-cutting question" not in findings and "Where relevant, each lists the priority actions" not in findings
+    assert "fr-intro" not in findings and findings.count('class="fr-theme"') == html.count('class="fr-theme"') >= 1
 
 
-def test_climate_box_holds_first_paragraph_with_bold_judgment():
+def test_climate_overall_assessment_holds_first_paragraph_with_bold_opening():
     reader = dict(CLIMATE_READER, summary_overview_status="generated",
                   summary_overview=["First point. Second point. Third point. Fourth point."])
     html = climate(reader)
-    snap = html[html.index('class="fr-sc-ov-text"'):]
-    snap = snap[:snap.index("</p>")]
-    # 2026-11-27: opening sentence bold, then the rest of the first paragraph in regular weight.
-    assert 'First point. <span class="fr-sc-ov-rest">Second point. Third point. Fourth point.</span>' in snap
+    # 2026-12-04: no snapshot box. The first overview paragraph opens 01 Overall Assessment with its first
+    # sentence in bold and the rest in regular weight, once only.
+    section = html[html.index('fr-h1-txt">Overall Assessment<'):]
+    para = section[section.index('<p'):section.index("</p>")]
+    assert "fr-sc-overview" not in html and "<strong>First point.</strong> Second point. Third point. Fourth point." in para
     assert html.count("Third point.") == 1
 
 
 def test_count_tile_links_to_rendered_priorities_section():
+    # 2026-12-04: the count tile no longer sits in the detailed note; the contents list links the section.
     html = climate(CLIMATE_READER)
-    tile = html[html.index('class="fr-sc-count fr-sc-count-link"'):]
-    href = tile[tile.index('href="#') + 7:tile.index('"', tile.index('href="#') + 7)]
-    assert href.startswith("fr-s") and f'id="{href}"' in html
-    assert html[html.index(f'id="{href}"'):].split("</h2>")[0].endswith("Priority Actions for the Task Team")
+    assert "fr-sc-count" not in html
+    href = re.search(r'<a href="#(fr-s0\d)">Ranked Operational Priorities</a>', html).group(1)
+    assert f'id="{href}"' in html
+    assert html[html.index(f'id="{href}"'):].split("</h2>")[0].endswith("Ranked Operational Priorities")
     assert "__fr_priorities__" not in html
 
 
@@ -836,7 +886,7 @@ def test_partial_climate_limitations_explain_withheld_items():
     reader = dict(CLIMATE_READER, analysis_status="partial", analysis_message="Two findings lacked validated evidence.",
                   recommendation_status="partial", recommendation_message="One action was withheld.")
     limits = climate(reader)
-    limits = limits[limits.index('class="fr-limits"'):]
+    limits = limits[limits.index('class="fr-note fr-basis"'):]  # the basis line replaces the Limitations section
     assert "Withheld findings: Two findings lacked validated evidence." in limits
     assert "Withheld actions: One action was withheld." in limits
 
@@ -864,14 +914,14 @@ def test_climate_limitations_start_with_shared_provenance_lines():
     opts = {"draftingAllowed": True, "fileNames": ["PAD v3.docx", "RRA.docx"],
             "researchBrief": "x\nResearch run timestamp: 2026-11-07T08:20:40+00:00 (retrieval time)."}
     limits = climate(CLIMATE_READER, opts)
-    limits = limits[limits.index('class="fr-limits"'):]
+    limits = limits[limits.index('class="fr-note fr-basis"'):]  # the basis line replaces the Limitations section
     uploaded = limits.index("Documents uploaded for this run: PAD v3, RRA.")
     assert "Where a document could not be read, its content was not used in this screening." in limits
     retrieved = limits.index("Background research was retrieved on 7 November 2026; events after that date are not reflected.")
     assert uploaded < retrieved < limits.index("Concept stage only.")
     assert "Executive Summary" not in limits
     bare = climate(CLIMATE_READER)
-    bare = bare[bare.index('class="fr-limits"'):]
+    bare = bare[bare.index('class="fr-note fr-basis"'):]
     assert "uploaded for this run" not in bare and "retrieved on" not in bare
     shared = json.loads(run_js("process.stdout.write(JSON.stringify(FR.provenanceLimits(['a/PAD.pdf'], '', '')));"))
     assert shared == ["Documents uploaded for this run: PAD. Where the Executive Summary notes that a document could not be read, its content was not used in this screening."]
@@ -881,11 +931,11 @@ def test_collapsed_disclosures_show_item_counts_on_both_routes():
     html = normal({})
     assert "<span>Points to follow during supervision (1)</span>" in html
     html = climate(CLIMATE_READER)
-    # One readiness flag plus one minor climate point; pinned reports plus the server items not already pinned.
-    assert "<span>Smaller checks for the project team to confirm (2)</span>" in html
-    guides = html[html.index('fr-h1-txt">Relevant WBG Guidance<'):html.index('fr-h1-txt">Limitations<')]
-    guide_count = guides.count('class="fr-guide"')
-    assert f"<span>Selected WBG resources for the team ({guide_count})</span>" in guides
+    # 2026-12-04: the smaller-checks disclosure is gone on the climate route; the closing Guidance and sources
+    # disclosure is one collapsed block without an item count.
+    assert "Smaller checks for the project team to confirm" not in html
+    guides = html[html.index('<section class="fr-section fr-guidance">'):]
+    assert guides.count('class="fr-guide"') >= 3 and "<span>Guidance and sources</span>" in guides
     assert "(0)" not in run_js("process.stdout.write(api.disclosure('Empty', '<p></p>', 0));")
 
 
@@ -897,7 +947,8 @@ def test_climate_lead_meta_is_not_duplicated_and_full_lead_sits_in_card_top_stri
     body = summary[summary.index("</summary>"):]
     summary = summary[:summary.index("</summary>")]
     assert "Lead:" not in summary
-    assert "<strong>Suggested lead:</strong> Task Team Leader with the implementing agency safeguards and M&amp;E specialists" in body
+    # The full lead sits in the card's Implementation note line (no top strip any more).
+    assert "Suggested lead: Task Team Leader with the implementing agency safeguards and M&amp;E specialists" in body
     shorten = lambda t: json.loads(run_js(f"process.stdout.write(JSON.stringify(FR.shortenAtWord({json.dumps(t)}, 40)));"))
     assert shorten("Task team") == "Task team"
     assert shorten("Implementing agency, with the ministry of water resources") == "Implementing agency, with the ministry\u2026"

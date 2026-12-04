@@ -205,6 +205,7 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
         "Overview summary marker: the project evidence supports this assessment. "
         "[Verify before sharing: confirm project scope against the signed document.]"
     ]
+    model["summary_overview_status"] = "generated"  # Word shows the overview only for a generated summary
     model["priorities"][0]["caution"] = (
         "Source caveat. [Verify before sharing: check the signed annex for the "
         "priority scope.]"
@@ -245,9 +246,14 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
     blocks = list(_body_blocks(document))
     body = _all_body_text(blocks)
     advisory_index = _contains_index(blocks, BE_AWARE[0])
-    overview_index = _heading_index(blocks, "Executive Summary")
-    overview_text_index = _contains_index(blocks, model["summary_overview"][0])
-    findings_index = _heading_index(blocks, "Assessment findings")
+    overview_index = _heading_index(blocks, "Overall Assessment")
+    # The reviewer note is lifted out of the paragraph, so locate the paragraph by its clean opening.
+    overview_text_index = _contains_index(
+        blocks, "Overview summary marker: the project evidence supports this assessment."
+    )
+    # This fixture has no themes or gap findings, so Word omits the (otherwise empty) 02 heading.
+    assert not any(isinstance(b, Paragraph) and b.style.name.startswith("Heading")
+                   and "assessment findings" in b.text.casefold() for b in blocks)
     ratings_heading_index = _heading_index(
         blocks, "Climate and FCV Sensitivity and Responsiveness"
     )
@@ -257,7 +263,6 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
     responsiveness_heading_index = _rating_heading_index(
         blocks, "peace and social dividends", ratings_heading_index
     )
-    scorecard_index = _scorecard_table_index(blocks)
     status_indices = [
         _contains_index(blocks, "Assessment evidence is incomplete"),
         _contains_index(blocks, "Recommendations need review"),
@@ -265,8 +270,10 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
         _contains_index(blocks, CANDIDATE_PREVIEW_WARNING),
     ]
     priorities_heading_index = _heading_index(blocks, HEADINGS[2])
+    # Word drops the reader's pointer to the removed points-to-check section (display only, 2026-12-04).
     priority_intro_index = _contains_index(
-        blocks, model["priority_summary"]["statement"]
+        blocks, model["priority_summary"]["statement"].replace(
+            " Smaller points to check follow these priorities.", "")
     )
     priority_table_index = _priority_overview_table_index(
         blocks, model["priority_summary"]["titles"]
@@ -282,10 +289,11 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
         blocks, model["priorities"][0]["minimum_action"]
     )
 
-    assert advisory_index < scorecard_index < min(status_indices)
+    # Restructure 2026-12-04: no scorecard or snapshot table; the caution box, status notices and the
+    # advisory sentence come first, then 01 Overall Assessment.
+    assert advisory_index < min(status_indices)
     assert max(status_indices) < overview_index < overview_text_index
-    assert overview_text_index < findings_index < ratings_heading_index
-    assert scorecard_index < overview_index
+    assert overview_text_index < ratings_heading_index
     assert ratings_heading_index < sensitivity_heading_index
     assert sensitivity_heading_index < responsiveness_heading_index
     assert responsiveness_heading_index < priorities_heading_index
@@ -305,38 +313,21 @@ def test_live_climate_word_orders_reader_sections_and_keeps_specific_review_sign
     assert "Recommendations need review" in body
     assert SMOKE_RUNTIME_WARNING in body
     assert CANDIDATE_PREVIEW_WARNING in body
-    assert "Two sections state different financing totals." in body
-    assert "Confirm the controlling total." in body
     assert "Suggested document wording is not shown because" in body
-    assert f"Review snapshot: {SNAPSHOT}" in body
-    assert "[Verify before sharing: confirm project scope against the signed document.]" in body
-    practical_qualification = (
-        "[Verify before sharing: check the signed annex for the priority scope.]"
-    )
-    assert any(
-        practical_qualification in paragraph.text
-        for paragraph in (block for block in blocks if isinstance(block, Paragraph))
-    )
-
-    qualification_run = next(
-        run
-        for paragraph in (
-            block for block in blocks if isinstance(block, Paragraph)
-        )
-        for run in paragraph.runs
-        if "Verify before sharing" in run.text
-    )
-    assert qualification_run.font.color.rgb == RGBColor.from_string(AMBER_TXT)
-    practical_qualification_runs = [
-        run
-        for paragraph in (block for block in blocks if isinstance(block, Paragraph))
-        for run in paragraph.runs
-        if "check the signed annex for the priority scope" in run.text
-    ]
-    assert practical_qualification_runs
-    assert all(
-        run.font.color.rgb == RGBColor.from_string(AMBER_TXT)
-        for run in practical_qualification_runs
+    # Editorial rules 2026-12-04: no points-to-check readiness flags, no review snapshot telemetry.
+    assert "Two sections state different financing totals." not in body
+    assert "Review snapshot" not in body and SNAPSHOT not in body
+    # Reviewer notes are lifted out of the body prose into "Points to verify before sharing", after the
+    # basis line, instead of staying inline in amber.
+    marker = body.casefold().index("points to verify before sharing")
+    assert "Verify before sharing" not in body[:marker]
+    verify_list = body[marker:]
+    assert "Confirm project scope against the signed document." in verify_list
+    assert "Check the signed annex for the priority scope." in verify_list
+    assert not any(
+        "Verify before sharing" in run.text
+        for block in blocks if isinstance(block, Paragraph)
+        for run in block.runs
     )
 
 
@@ -375,6 +366,7 @@ def test_climate_docx_preserves_standalone_qualification_in_amber(tmp_path):
         "[Verify before sharing: confirm the documented financing total.]"
     )
     model["summary_overview"] = [qualification]
+    model["summary_overview_status"] = "generated"
     path = tmp_path / "climate-qualification.docx"
 
     write_reader_docx(model, path)
@@ -384,18 +376,11 @@ def test_climate_docx_preserves_standalone_qualification_in_amber(tmp_path):
         block for block in _body_blocks(document)
         if isinstance(block, Paragraph)
     ]
-    assert any(paragraph.text == qualification for paragraph in paragraphs)
-    highlighted = [
-        run
-        for paragraph in paragraphs
-        for run in paragraph.runs
-        if "Verify before sharing" in run.text
-    ]
-    assert highlighted
-    assert all(
-        run.font.color.rgb == RGBColor.from_string(AMBER_TXT)
-        for run in highlighted
-    )
+    # The standalone reviewer note is lifted out of the body and listed under "Points to verify before sharing".
+    texts = [paragraph.text for paragraph in paragraphs]
+    assert qualification not in texts
+    marker = next(i for i, text in enumerate(texts) if "points to verify before sharing" in text.casefold())
+    assert any("Confirm the documented financing total." in text for text in texts[marker + 1:])
 
 
 def test_normal_report_download_opens_with_shared_advisory_and_narrative_before_ratings():

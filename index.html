@@ -5409,7 +5409,7 @@
     const notices=[];
     const _evidencePartial=r.analysis_status==='partial'&&!!r.analysis_message;
     const _recsPartial=r.recommendation_status==='partial';
-    if(_evidencePartial&&_recsPartial)notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>This run is partial.</strong><p>Some findings and proposed actions were withheld because their evidence could not be validated. A shorter list does not mean fewer risks or gaps. Read the Limitations before sharing.</p></div></div>');
+    if(_evidencePartial&&_recsPartial)notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>This run is partial.</strong><p>Some findings and proposed actions were withheld because their evidence could not be validated. A shorter list does not mean fewer risks or gaps. Read the basis note at the end before sharing.</p></div></div>');
     else if(_evidencePartial)notices.push(`<div class="finalized-pad-notice"><div class="fpn-body"><strong>Assessment evidence is incomplete.</strong><p>${esc(r.analysis_message)}</p></div></div>`);
     if(r.recommendation_status==='incomplete'||(_recsPartial&&!_evidencePartial))notices.push(`<div class="finalized-pad-notice"><div class="fpn-body"><strong>${r.recommendation_status==='incomplete'?'Recommendations stage incomplete':'Recommendations need review'}:</strong> ${esc(r.recommendation_message||'Do not rely on this note as a completed assessment.')}</div></div>`);
     if(String(r.runtime_mode||'').toLowerCase()==='smoke')notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>Smoke test: validates workflow completion only; not a quality benchmark.</strong></div></div>');
@@ -6727,9 +6727,11 @@ ${climatePrintDisclosureScript()}
       dd_checklist_read_definitions:String(p.dd_checklist_read_definitions||''),
       next_review_label:String(p.next_review_label||''),
       after_review_label:String(p.after_review_label||''),
-      watch_list:Array.isArray(p.watch_list)?p.watch_list.filter(w=>w&&typeof w==='object'&&w.label&&w.text).slice(0,3):[]
+      watch_list:Array.isArray(p.watch_list)?p.watch_list.filter(w=>w&&typeof w==='object'&&w.label&&w.text).slice(0,3):[],
+      // Climate-FCV readout fields from the checklist call (2026-12-04): executive summary, short titles, close.
+      climate_readout:(p.climate_readout&&typeof p.climate_readout==='object'&&!Array.isArray(p.climate_readout))?p.climate_readout:{}
     };
-    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage)?state:null;
+    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length)?state:null;
   }
 
   // ── Research brief state ───────────────────────────────────────────────────
