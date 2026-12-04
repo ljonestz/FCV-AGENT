@@ -186,7 +186,7 @@ def _download(extra):
 
 def test_word_export_carries_checklist_rows_in_annex():
     body = _download(_dd_state())
-    assert "Annex: FCV Due-Diligence Checklist" in body
+    assert "Annex A. Due-Diligence Checklist" in body
     assert "Have teams validated the FCV analysis" in body
     assert "see Section II" in body
     assert "Partial:" not in body
@@ -279,10 +279,10 @@ def test_climate_word_carries_checklist_and_responsiveness_intro():
     assert "Snapshot: " in text
 
 
-def test_normal_word_scorecard_and_responsiveness_intro():
+def test_normal_word_has_no_scorecard_and_keeps_the_responsiveness_intro():
     body = _download({"sensitivity_summary": "Design fits the context. More detail.",
                       "responsiveness_summary": "It engages two drivers. More detail."})
-    assert "Snapshot: Design fits the context." in body
+    assert "Snapshot:" not in body and "Design fits the context. More detail." in body
     assert "Responsiveness is not required of every project." in body
 
 

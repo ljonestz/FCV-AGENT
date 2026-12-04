@@ -34,10 +34,9 @@ def test_normal_readout_shows_sentences_not_gauges():
     script = _readout_harness() + f"""
 const html = frApi().renderNormal({{stage3Markdown:'', fcvRating:'Adequate', fcvResponsivenessRating:'Low',
   sensitivitySummary:{SENS!r}, responsivenessSummary:{RESP!r}, priorities:[], riskExposure:{{}}}});
-const top = html.slice(0, html.indexOf('</section>'));
-if (!top.includes('fr-sc-summary')) throw new Error('summary card missing');
-if (!top.includes('third-party monitoring.')) throw new Error('first sentence missing');
-if (top.includes('grievance channel')) throw new Error('card should show one sentence only');
+// 2026-12-04 restructure: no summary cards on the normal route; the judgments sit in section 03.
+if (html.includes('fr-sc-summary') || html.includes('fr-scorecard')) throw new Error('summary card should be gone');
+if (!html.includes('third-party monitoring.')) throw new Error('judgment missing');
 if (html.includes('fr-meter') || html.includes('fr-sc-value')) throw new Error('gauge still rendered');
 if (html.includes('>Adequate<') || html.includes('>Low<')) throw new Error('rating label still displayed');
 if (!html.includes('grievance channel')) throw new Error('full judgment missing from main section');

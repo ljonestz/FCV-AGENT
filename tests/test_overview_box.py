@@ -1,6 +1,6 @@
-"""2026-11-27 (owner): on the normal route the Opening assessment replaces the two S/R snapshot tiles at the
-top (one coloured overview box, priority count on the right) and no longer repeats in the Executive Summary.
-The S/R summaries still drive the full FCV Sensitivity and Responsiveness section below."""
+"""Opening assessment display. Climate route: the snapshot box at the top (2026-11-27). Normal route
+(2026-12-04 restructure): no box; the two-paragraph Opening Assessment opens 01 Overall Assessment and the
+Executive summary tab carries the two-paragraph summary from concise_readout."""
 from io import BytesIO
 from pathlib import Path
 
@@ -13,20 +13,43 @@ from tests.test_fcv_readout import normal
 VERDICT = "The project is FCV-aware but needs sharper adaptation."
 
 
-def test_browser_overview_box_replaces_sr_tiles_and_appears_once():
+SUMMARY = {"summary": ["The corridor sees organised crime. The design pairs safeguards with labour plans.",
+                       "Those plans do not yet cover new sites. Works there could raise harassment risks."],
+           "before_review": {"for_review": "Commit in the ESCP to site plans.", "after_approval": "The manual can follow."},
+           "review_close": ["One aim. Not all by this review.", "Questions. Commitments (Priority 1).", "Follow-up. Supervision."],
+           "priorities_transition": "Each action edits an existing instrument."}
+
+
+def test_browser_normal_route_has_no_snapshot_box_and_opens_with_the_overall_assessment():
+    # 2026-12-04 restructure: the Opening Assessment opens 01 Overall Assessment; no box, no S/R tiles.
     html = normal({})
-    top = html[:html.index("fr-exec")]
-    assert 'class="fr-scorecard fr-scorecard-ov"' in top and 'class="fr-sc-overview"' in top
-    assert VERDICT in top and "fr-sc-tile-summary" not in top and "Snapshot:" not in top
-    assert html.count(VERDICT) == 1 and "Assessment snapshot" not in html
-    # The full S/R judgments still appear lower down.
+    assert "fr-sc-overview" not in html and "fr-sc-tile-summary" not in html and "fr-scorecard" not in html
+    exec_sec = html[html.index('fr-h1-txt">Overall Assessment<'):html.index("fr-risk")]
+    assert VERDICT in exec_sec and html.count(VERDICT) == 1
     assert "Sensitivity is Adequate." in html[html.index("fr-ratings-sec"):]
 
 
-def test_browser_keeps_sr_tiles_without_an_opening_assessment():
-    md = "# Note\n\n## Executive Summary\n\n### Operational Context\n\nThe corridor faces organised crime.\n"
-    html = normal({"stage3Markdown": md})
-    assert "fr-sc-overview" not in html and html.count("fr-sc-tile-summary") == 2
+def test_browser_exec_summary_view_shows_two_paragraphs_priorities_and_the_close():
+    html = normal({"conciseReadout": SUMMARY, "ddChecklist": {"next_review_label": "Decision Review",
+                                                              "after_review_label": "After approval"}})
+    assert 'class="fr-view-tabs"' in html and 'data-fr-tab="summary" aria-selected="true"' in html
+    summary = html[html.index('data-fr-view="summary"'):html.index('data-fr-view="detail"')]
+    assert ('<p class="fr-sc-ov-text" dir="auto">The corridor sees organised crime. <span class="fr-sc-ov-rest">'
+            'The design pairs safeguards with labour plans.</span></p>') in summary
+    assert summary.count('class="fr-sc-ov-text"') == 2 and '<div class="fr-sc-label">Summary</div>' in summary
+    assert '<ol class="fr-sum-pri">' in summary and "fr-sc-count-link" not in summary and "fr-sc-lead" not in summary
+    assert "<strong>For the Decision Review:</strong> Commit in the ESCP to site plans." in summary
+    assert "<strong>After approval:</strong> The manual can follow." in summary
+    detail = html[html.index('data-fr-view="detail"'):]
+    assert detail.startswith('data-fr-view="detail" role="tabpanel" hidden>')
+    assert ">Before the Decision Review<" in detail and "Commitments (Priority 1)." in detail
+    assert '<p class="fr-intro">Each action edits an existing instrument.</p>' in detail
+    assert '<table class="fr-pri-table">' in detail and "<td dir=\"auto\">Results Framework</td>" in detail
+
+
+def test_browser_without_exec_summary_shows_the_detailed_note_only():
+    html = normal({"conciseReadout": {"headline": "H."}})
+    assert "fr-view-tabs" not in html and "data-fr-view" not in html
 
 
 def test_split_opening_assessment():
@@ -36,7 +59,7 @@ def test_split_opening_assessment():
     assert app.split_opening_assessment("No headings.") == ("", "No headings.")
 
 
-def test_word_overview_box_replaces_sr_tiles():
+def test_word_normal_route_has_no_snapshot_box_and_keeps_the_opening_in_01():
     md = "## Executive Summary\n\n### Opening Assessment\n\n**" + VERDICT + "**\n\n### Operational Context\n\nCrime."
     priority = {"title": "Priority 1 · Act", "risk_level": "High", "the_gap": "Gap.", "why_it_matters": "Why.",
                 "actions": []}
@@ -45,36 +68,18 @@ def test_word_overview_box_replaces_sr_tiles():
         "sensitivity_summary": "Sensitivity judgment.", "responsiveness_summary": "Responsiveness judgment."})
     assert resp.status_code == 200
     doc = Document(BytesIO(resp.data))
-    tables = ["\n".join(c.text for c in t.rows[0].cells) for t in doc.tables]
-    box = next(t for t in tables if t.startswith("SNAPSHOT"))
+    assert not any(t.rows[0].cells[0].text.startswith("SNAPSHOT") for t in doc.tables)
     text = _docx_text(doc)
-    assert VERDICT in box and "PRIORITY ACTIONS" in box and "Snapshot" not in text
-    assert text.count(VERDICT) == 1 and "OPENING ASSESSMENT" not in text.upper()
+    assert text.count(VERDICT) == 1 and "OPENING ASSESSMENT" not in text.upper() and "Overall Assessment" in text
     assert "Sensitivity judgment." in text
 
 
-def test_box_is_labelled_snapshot_on_both_routes():
+def test_climate_box_is_still_labelled_snapshot():
     from tests.test_fcv_readout import CLIMATE_READER, climate
-    for html in (normal({}), climate(CLIMATE_READER)):
-        box = html[html.index('class="fr-sc-overview"'):]
-        assert box.startswith('class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">Snapshot</div>')
-        assert "This snapshot is a high-level AI reading" in html
-
-
-def test_normal_box_bolds_only_the_opening_sentence_in_browser_and_word():
-    md = ("## Executive Summary\n\n### Opening Assessment\n\nGuinea's water project depends on tariff decisions. "
-          "Its procurement design is strong. Affordability safeguards would help.\n\n### Operational Context\n\nCrime.")
-    html = normal({"stage3Markdown": md})
-    assert ('>Guinea\'s water project depends on tariff decisions. <span class="fr-sc-ov-rest">Its procurement design '
-            'is strong. Affordability safeguards would help.</span>') in html
-    resp = app.app.test_client().post("/api/download-report", json={
-        "summary": md, "priorities": [{"title": "Priority 1 · Act", "risk_level": "High", "the_gap": "G.",
-                                       "why_it_matters": "W.", "actions": []}], "metadata": {}})
-    doc = Document(BytesIO(resp.data))
-    cell = next(t.rows[0].cells[0] for t in doc.tables if t.rows[0].cells[0].text.startswith("SNAPSHOT"))
-    runs = [r for p in cell.paragraphs for r in p.runs]
-    bold = "".join(r.text for r in runs if r.bold)
-    assert "depends on tariff decisions." in bold and "procurement design" not in bold
+    html = climate(CLIMATE_READER)
+    box = html[html.index('class="fr-sc-overview"'):]
+    assert box.startswith('class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">Snapshot</div>')
+    assert "This snapshot is a high-level AI reading" in html
 
 
 def test_snapshot_rules_in_climate_prompt_and_summary_rules_in_normal_prompt():
@@ -95,7 +100,7 @@ def test_snapshot_rules_in_climate_prompt_and_summary_rules_in_normal_prompt():
     for rules in (SNAPSHOT_RULES, NORMAL_SUMMARY_RULES):
         assert "least settled" not in rules.lower()
         assert "{" not in rules and "}" not in rules
-        assert "—" not in rules and "–" not in rules
+        assert "\u2014" not in rules and "\u2013" not in rules
     assert "least settled" not in climate_prompt.lower()
 
 
@@ -109,10 +114,11 @@ def test_word_and_browser_agree_when_no_opening_assessment_heading():
     assert not any(t.rows[0].cells[0].text.startswith("SNAPSHOT") for t in doc.tables)
 
 
-def test_opening_assessment_heading_with_suffix_still_fills_box():
+def test_opening_assessment_heading_with_suffix_is_dropped_from_the_word_narrative():
     md = "## Executive Summary\n\n### Opening Assessment (snapshot)\n\nShort verdict here.\n\n### Operational Context\n\nCtx."
     assert app.split_opening_assessment(md)[0] == "Short verdict here."
-    assert "fr-sc-overview" in normal({"stage3Markdown": md})
+    out = app.normal_word_narrative(md)
+    assert out.startswith("## Overall Assessment\n\nShort verdict here.") and "Opening Assessment" not in out
 
 
 def test_word_keeps_note_only_opening_in_body():

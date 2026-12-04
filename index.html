@@ -1992,6 +1992,21 @@
 .fr-readout .fr-dd-read{font-size:12px;font-style:italic;color:#6b7685;margin:0 0 5px}
 .fr-readout .fr-dd-field{margin:0 0 6px}
 .fr-readout .fr-dd-defs{color:#6b7685;font-style:italic}
+.fr-readout .fr-view-tabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--fr-border)}
+.fr-readout .fr-view-tab{font:inherit;font-size:13.5px;padding:7px 14px;border:1px solid var(--fr-border);border-bottom:0;border-radius:6px 6px 0 0;background:var(--fr-tint2);color:var(--fr-navy);cursor:pointer;margin-bottom:-1px}
+.fr-readout .fr-view-tab[aria-selected="true"]{background:#fff;font-weight:700;border-top:3px solid var(--fr-blue)}
+.fr-readout .fr-view[hidden]{display:none}
+.fr-readout .fr-sc-ov-text+.fr-sc-ov-text{margin-top:10px}
+.fr-readout ol.fr-sum-pri{padding-left:22px;margin:6px 0 14px}
+.fr-readout ol.fr-sum-pri li{margin-bottom:11px;line-height:1.5}
+.fr-readout ol.fr-sum-pri .fr-pill{margin-left:6px;vertical-align:1px}
+.fr-readout .fr-sum-pri-text{display:block;margin-top:2px}
+.fr-readout .fr-pri-table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13.5px}
+.fr-readout .fr-pri-table th{background:var(--fr-navy);color:#fff;text-align:left;padding:7px 10px;font-weight:600;white-space:nowrap}
+.fr-readout .fr-pri-table td{border-bottom:1px solid var(--fr-border);padding:7px 10px;vertical-align:top}
+.fr-readout .fr-pri-table .fr-pill{white-space:nowrap}
+.fr-readout .fr-review-close{margin-top:18px}
+.fr-readout .fr-basis{font-size:12.5px;line-height:1.55;margin:22px 0 8px;padding-top:10px;border-top:1px solid var(--fr-border)}
 .fr-readout .fr-stage-notice{margin:0 0 10px}
 .fr-readout .fr-meter{display:flex;gap:2px;margin-bottom:5px}
 .fr-readout .fr-ms{flex:1;height:8px;background:#E5E7EB;border-radius:1px}
@@ -5728,9 +5743,11 @@
     return lines.slice(firstBody).join('\n').trim();
   }
 
-  function reportPlainText(html){
+  function reportPlainText(html,view){
     const container=document.createElement('div');
     container.innerHTML=html;
+    // Readouts with Executive summary / Detailed note views copy only the view that is showing.
+    if(view)container.querySelectorAll('[data-fr-view]').forEach(el=>{if(el.getAttribute('data-fr-view')!==view)el.remove();});
     container.querySelectorAll('button,script,style,details.go-deeper,.warn-badge,[data-copy-skip],.fr-sc-scale,.fr-h1-num,.fr-pc-rank,.fr-meter,.fr-toc').forEach(el=>el.remove());
     container.querySelectorAll('details').forEach(el=>el.open=true);
     container.querySelectorAll('a[href]').forEach(el=>{const url=el.getAttribute('href');if(/^https?:\/\//i.test(url))el.append(' ('+url+')');});
@@ -5781,7 +5798,10 @@
       html+='<h2>Responses to your priority points</h2>'+md(focusQuestionsResult.overview||'');
       (focusQuestionsResult.responses||[]).forEach(r=>{html+='<h3>'+esc(r.question||'')+'</h3>'+md(r.direct_answer||'')+md(r.confidence_gap_note||'');});
     }
-    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(reportPlainText(html)):reportPlainText(html),button);
+    const activeTab=typeof document.querySelector==='function'?document.querySelector('#stage-disp .fr-view-tab[aria-selected="true"]'):null;
+    const view=activeTab?activeTab.getAttribute('data-fr-tab'):'';
+    const text=reportPlainText(html,view);
+    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(text):text,button);
   }
 
   function copyOut(){
@@ -6980,7 +7000,7 @@ ${climatePrintDisclosureScript()}
     return frApi().renderNormal({
       advisoryText:hasPriorities?stage3AdvisoryText('normal'):'',
       stage3Markdown:markdownText,fcvRating,fcvResponsivenessRating,
-      sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,
+      sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,conciseReadout:stageConciseReadout,
       riskExposure:stageRiskExposure,priorities:stageThreePriorities,
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,

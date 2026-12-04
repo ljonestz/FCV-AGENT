@@ -139,36 +139,32 @@ def normal(extra: dict) -> str:
 
 def test_normal_readout_section_order_and_content():
     html = normal({})
-    # 2026-11-27: the Opening assessment sits in the top overview box, not in the Executive Summary.
-    order = ["id='n'", "fr-sc-overview", 'fr-h1-txt">Executive Summary<', 'fr-h1-txt">FCV Risk Exposure<',
+    # 2026-12-04 restructure: 01 Overall Assessment opens with the Opening Assessment; no snapshot box.
+    order = ["id='n'", 'fr-h1-txt">Overall Assessment<', "The project is FCV-aware", 'fr-h1-txt">FCV Risk Exposure<',
              'fr-h1-txt">FCV Sensitivity and Responsiveness<', 'fr-h1-txt">Priority Actions for the Task Team<',
-             "priority actions have been identified", 'id="fr-priority-1"', 'fr-h1-txt">Watch List for Supervision<', "id='tail'"]
+             'class="fr-pri-table"', 'id="fr-priority-1"', 'fr-h1-txt">Watch List for Supervision<', "id='tail'",
+             'class="fr-note fr-basis"', "<span>Guidance and sources</span>"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert ">01<" in html and ">07<" in html and ">08<" not in html
-    assert html.index('fr-h1-txt">Watch List for Supervision<') < html.index('fr-h1-txt">Relevant WBG Guidance<') < html.index('fr-h1-txt">Limitations<')
-    assert html.index("id='tail'") < html.index('fr-h1-txt">Limitations<')
-    assert "fr-ptable" not in html and "Strategic Priorities" not in html
-    assert "2 priority actions are identified by the FCV Screener." in html
-    # 2026-11-16: summary cards replace the rating meters; 2026-11-27: one overview box replaces the cards.
-    assert html.count('class="fr-ms fr-c') == 0 and html.count('fr-sc-summary') == 0 and html.count('fr-sc-overview') == 1
-    assert "Address before Decision Review (DM/ROC)" in html and "Required" not in html
-    # 2026-11-27: the legacy S/R focus label is no longer shown on priority cards.
+    assert ">01<" in html and ">05<" in html and ">06<" not in html
+    for gone in ("Relevant WBG Guidance", "Limitations", "Strategic Priorities", "fr-scorecard", "Smaller Points",
+                 "priority actions have been identified"):
+        assert gone not in html
+    assert "fr-ptable" not in html
+    # Timing is the same on every card, so it is not shown; the legacy S/R focus label stays hidden.
+    assert "Address before Decision Review (DM/ROC)" not in html and "Required" not in html
     assert "Sensitivity + Responsiveness" not in html[html.index('id="fr-priority-1"'):]
     assert 'id="fr-priority-1" data-fr-src-index="0" open>' in html and 'id="fr-priority-2" data-fr-src-index="1">' in html
     assert 'class="extra-0"' in html and 'class="extra-1"' in html
     assert "Priority 1 \u00b7 Embed" not in html
-    assert "1 high priority" in html and "1 medium priority" in html
     assert ">High priority</span>" in html and ">Medium priority</span>" in html
     assert ">Suggested actions<" in html and "Essential actions" not in html
-
 
 def test_normal_readout_omits_missing_sections_and_renumbers():
     html = normal({"riskExposure": None, "watchHtml": "", "priorities": []})
     assert "FCV Risk Exposure" not in html and "Watch List" not in html and "Strategic Priorities" not in html
     assert ">02</span><h2 class=\"fr-h1-txt\">FCV Sensitivity" in html
-    assert 'class="fr-sc-count-num">0<' in html
-
+    assert "fr-pri-table" not in html and "Priority Actions for the Task Team" not in html
 
 def test_normal_readout_falls_back_to_full_markdown():
     html = normal({"stage3Markdown": "Plain text only, no headings."})
@@ -317,13 +313,12 @@ def test_climate_card_practical_considerations_dedup():
 ADVISORY = "The following priorities are suggestions <to> strengthen the project's design."
 
 
-def test_normal_advisory_renders_inside_priority_intro_box_and_is_escaped():
+def test_normal_advisory_sits_at_the_top_of_the_detailed_note_and_is_escaped():
+    # 2026-12-04: the advisory sentence joins the caution area, before 01, not a box inside 04.
     html = normal({"advisoryText": ADVISORY})
-    section = html[html.index(">Priority Actions for the Task Team<"):html.index('class="fr-cards"')]
-    assert '<p class="fr-advisory">The following priorities are suggestions &lt;to&gt; strengthen' in section
-    assert section.index("priority actions have been identified") < section.index("fr-advisory")
+    assert html.index('<p class="fr-advisory">The following priorities are suggestions &lt;to&gt; strengthen') < html.index('fr-h1-txt">Overall Assessment<')
     assert "<to>" not in html
-
+    assert "fr-advisory" not in normal({"advisoryText": ADVISORY, "priorities": []})
 
 def test_normal_advisory_is_optional_and_absent_without_priorities():
     assert "fr-advisory" not in normal({})
@@ -370,11 +365,9 @@ def test_lead_rest_renders_after_snapshot_before_context():
     md_text = ("## Executive Summary\n\n**Verdict sentence.** Supporting lead detail.\n\n"
                "### Operational Context\n\nContext body.\n\n### Gaps\n\nGap body.")
     html = normal({"stage3Markdown": md_text})
-    # No Opening Assessment heading: the box is not used (same as Word), so the snapshot stays in place.
-    assert "fr-sc-overview" not in html
-    assert html.index("Assessment snapshot") < html.index("Supporting lead detail.") < html.index("Context body.")
+    assert "fr-sc-overview" not in html and "Assessment snapshot" not in html
+    assert html.index("Verdict sentence.") < html.index("Supporting lead detail.") < html.index("Context body.")
     assert html.index("Supporting lead detail.") < html.index("Gap body.")
-
 
 def test_dimension_definitions_identical_on_tile_and_row():
     html = normal({})
@@ -398,12 +391,18 @@ def test_ratings_section_has_no_advisory_note_and_ops_note_is_labelled():
 
 def test_closing_line_is_last_element_on_both_routes():
     closing = '<p class="fr-note fr-closing">This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision. For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>'
-    assert normal({}).endswith(closing + "</article>")
     assert climate(CLIMATE_READER).endswith(closing + "</article>")
     already = climate(dict(CLIMATE_READER, advisory_notice="This note does not constitute a clearance."))
     assert "It is not a compliance" not in already
     assert "contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group." in already
-
+    # Normal route (2026-12-04): the grey basis line carries the standard wording and the contact line,
+    # followed only by the Guidance and sources disclosure.
+    html = normal({})
+    basis = html[html.index('class="fr-note fr-basis"'):]
+    assert ("this note is not a compliance, eligibility, adequacy or clearance decision. Where the note says something "
+            "is missing, it means it was not found in the documents supplied. For inquiries about the FCV Project "
+            "Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>") in basis
+    assert "fr-closing" not in html and html.endswith("</details></section></article>")
 
 def test_climate_fallback_overview_moves_to_limitations():
     reader = dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
@@ -461,13 +460,12 @@ def test_expand_all_control_only_with_several_cards():
 def test_jump_nav_links_every_numbered_section():
     html = normal({})
     nav = html[html.index('<nav class="fr-toc"'):html.index("</nav>")]
-    assert html.index("fr-scorecard") < html.index('<nav class="fr-toc"') < html.index(">Executive Summary<")
-    for i, title in enumerate(["Executive Summary", "FCV Risk Exposure", "FCV Sensitivity and Responsiveness",
+    assert html.index('<nav class="fr-toc"') < html.index('fr-h1-txt">Overall Assessment<')
+    for i, title in enumerate(["Overall Assessment", "FCV Risk Exposure", "FCV Sensitivity and Responsiveness",
                                "Priority Actions for the Task Team", "Watch List for Supervision"], start=1):
         assert f'<a href="#fr-s{i:02d}">{title}</a>' in nav
         assert f'<header class="fr-h1" id="fr-s{i:02d}">' in html
     assert "data-copy-skip" in nav
-
 
 def test_prose_and_titles_carry_dir_auto_and_copy_skip_markers():
     html = climate(CLIMATE_READER)
@@ -514,54 +512,44 @@ def test_supplementary_points_parse_labels_and_strip_tags():
     assert json.loads(run_js("process.stdout.write(JSON.stringify(FR.parseSupplementaryPoints('## Synthesis\\n- **A:** b')));")) == []
 
 
-def test_normal_smaller_points_section_order_and_skip():
+def test_normal_route_no_longer_shows_smaller_points():
+    # 2026-12-04 restructure: the smaller-checks block is removed from the normal readout.
     html = normal({"smallerPoints": [{"title": "SORT adequacy", "why": "Ratings look low."}]})
-    order = ['fr-h1-txt">Priority Actions for the Task Team<', 'fr-h1-txt">Smaller Points to Check During Preparation<',
-             "Smaller checks for the project team to confirm", "Most can be confirmed quickly during preparation.", 'class="fr-check-title">SORT adequacy<',
-             'fr-h1-txt">Watch List for Supervision<', 'fr-h1-txt">Limitations<']
-    positions = [html.index(marker) for marker in order]
-    assert positions == sorted(positions)
-    assert ">05</span><h2 class=\"fr-h1-txt\">Smaller Points" in html
-    assert 'href="#fr-s05">Smaller Points to Check During Preparation<' in html
-    assert "How to address" not in html
-    assert "Smaller Points" not in normal({"smallerPoints": []})
+    assert "Smaller Points" not in html and "SORT adequacy" not in html
 
-
-def test_normal_limitations_lines_and_closing_after():
+def test_normal_basis_line_carries_provenance_run_notices_and_contact():
     html = normal({"fileNames": ["PAD v3.docx", "RRA.docx"], "researchBrief": "x\nResearch run timestamp: 2026-11-07T08:20:40+00:00 (retrieval time).",
                    "partial": True})
-    lim = html[html.index('fr-h1-txt">Limitations<'):]
-    assert "Documents uploaded for this run: PAD v3, RRA." in lim and "draws only on" not in lim
-    assert "Background research was retrieved on 7 November 2026; events after that date are not reflected." in lim
-    assert "This run is partial; some sections may be missing." in lim
-    assert "Findings are based on the text of the project documents and may miss arrangements described elsewhere." in lim
-    assert lim.index('class="fr-limits"') < lim.index("fr-closing")
+    basis = html[html.index('class="fr-note fr-basis"'):]
+    basis = basis[:basis.index("</p>")]
+    assert "Documents uploaded for this run: PAD v3, RRA." in basis and "draws only on" not in basis
+    assert "Background research was retrieved on 7 November 2026; events after that date are not reflected." in basis
+    assert "This run is partial; some sections may be missing." in basis
+    assert "not an official WBG classification" in basis and "not found in the documents supplied" in basis
     bare = normal({})
-    lim = bare[bare.index('fr-h1-txt">Limitations<'):]
-    assert "uploaded for this run" not in lim and "retrieved on" not in lim and "partial" not in lim
-    assert "Ratings and priorities are advisory" in lim
+    basis = bare[bare.index('class="fr-note fr-basis"'):]
+    basis = basis[:basis.index("</p>")]
+    assert "uploaded for this run" not in basis and "retrieved on" not in basis and "partial" not in basis
     assert "\u2014" not in html
 
-
-def test_limitations_are_collapsed_disclosure_on_both_routes():
+def test_limitations_are_collapsed_disclosure_on_the_climate_route():
     chev = '<span class="fr-disc-chev" aria-hidden="true"><svg'
-    for html in (normal({}), climate(CLIMATE_READER)):
-        sec = html[html.index('<section class="fr-section fr-limits-sec">'):]
-        sec = sec[:sec.index("</section>")]
-        # Heading and its number stay outside the disclosure.
-        assert sec.index('fr-h1-txt">Limitations<') < sec.index('<details class="fr-disc">')
-        assert '<details class="fr-disc"><summary class="fr-disc-sum"><span>Limitations of this screening</span>' + chev in sec
-        assert "<details class=\"fr-disc\" open" not in sec
-        assert sec.index("</summary>") < sec.index('class="fr-limits"') < sec.index("</details>")
+    html = climate(CLIMATE_READER)
+    sec = html[html.index('<section class="fr-section fr-limits-sec">'):]
+    sec = sec[:sec.index("</section>")]
+    # Heading and its number stay outside the disclosure.
+    assert sec.index('fr-h1-txt">Limitations<') < sec.index('<details class="fr-disc">')
+    assert '<details class="fr-disc"><summary class="fr-disc-sum"><span>Limitations of this screening</span>' + chev in sec
+    assert "<details class=\"fr-disc\" open" not in sec
+    assert sec.index("</summary>") < sec.index('class="fr-limits"') < sec.index("</details>")
+    assert "fr-limits-sec" not in normal({})
 
-
-def test_normal_research_briefing_after_limitations_collapsed():
+def test_normal_research_briefing_sits_in_guidance_and_sources():
     html = normal({"researchHtml": "<p>Brief body</p>"})
-    assert html.index('fr-h1-txt">Limitations<') < html.index("Background research and sources") < html.index("fr-closing")
-    assert '<details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true"><svg' in html
-    assert "Background research" not in normal({})
-
-
+    sec = html[html.index('<section class="fr-section fr-guidance">'):]
+    assert html.index('class="fr-note fr-basis"') < html.index("<span>Guidance and sources</span>")
+    assert sec.index('class="fr-guide"') < sec.index("Brief body")
+    assert "Brief body" not in normal({}) and "fr-research-body" not in normal({})
 
 def test_normal_priorities_display_high_medium_low_stably():
     pri = [dict(NORMAL_PRIORITY, title="Low one", risk_level="Low"), dict(NORMAL_PRIORITY, title="Med one", risk_level="Medium"),
@@ -626,12 +614,11 @@ def test_climate_count_tile_reads_actions_and_confidence_when_uniform():
     assert ">1 high confidence<" in mixed and ">2 medium confidence<" in mixed
 
 
-def test_card_meta_segments_mark_dimension_and_timing_for_mobile():
+def test_card_meta_segments_mark_dimension_and_drop_timing():
     html = normal({})
     card = html[html.index('id="fr-priority-1"'):html.index('id="fr-priority-2"')]
     assert '<span class="fr-meta-seg fr-meta-dim"> &middot; Security</span>' in card
-    assert '<span class="fr-meta-seg fr-meta-time"> &middot; Address before Decision Review (DM/ROC)</span>' in card
-
+    assert "fr-meta-time" not in card
 
 def test_climate_key_gaps_render_as_prose_in_executive_summary():
     html = climate(CLIMATE_READER)
@@ -654,6 +641,9 @@ PINNED = ["Maximizing the Peace and Social Dividends of Climate Action", "FCV-Se
 
 
 def guidance_block(html: str) -> str:
+    if 'fr-h1-txt">Relevant WBG Guidance<' not in html:
+        # Normal route (2026-12-04): guidance sits in the closing "Guidance and sources" disclosure.
+        return html[html.index('<section class="fr-section fr-guidance">'):]
     start = html.index('fr-h1-txt">Relevant WBG Guidance<')
     return html[start:html.index('fr-h1-txt">Limitations<')]
 
@@ -728,8 +718,7 @@ def test_verify_notes_leave_prose_and_list_once_in_limitations():
 def test_verify_notes_are_scrubbed_on_the_normal_route():
     html = normal({"sensitivitySummary": f"Sensitivity is Adequate. {VERIFY_A}"})
     assert "Verify before sharing:" not in html and "PF-012" not in html
-    assert "Points to verify before sharing" in html[html.index('class="fr-limits"'):]
-
+    assert "Points to verify before sharing" in html[html.index('class="fr-note fr-basis"'):]
 
 def test_clean_verify_note_keeps_meaningful_lead_clause():
     out = json.loads(run_js("process.stdout.write(JSON.stringify([FR.cleanVerifyNote('Check the PAD annex (source block 0123456789ab): dates differ.'),"
@@ -889,10 +878,8 @@ def test_climate_limitations_start_with_shared_provenance_lines():
 
 
 def test_collapsed_disclosures_show_item_counts_on_both_routes():
-    html = normal({"smallerPoints": [{"title": "A", "why": "x."}, {"title": "B", "why": "y."}]})
-    assert "<span>Smaller checks for the project team to confirm (2)</span>" in html
-    n_guides = json.loads(run_js("process.stdout.write(String(FR.NORMAL_GUIDANCE.length));"))
-    assert f"<span>Selected WBG resources for the team ({n_guides})</span>" in html
+    html = normal({})
+    assert "<span>Points to follow during supervision (1)</span>" in html
     html = climate(CLIMATE_READER)
     # One readiness flag plus one minor climate point; pinned reports plus the server items not already pinned.
     assert "<span>Smaller checks for the project team to confirm (2)</span>" in html
@@ -951,18 +938,18 @@ def test_failed_web_research_is_a_plain_limitation_not_a_sources_box():
 def test_successful_web_research_keeps_the_sources_box():
     html = normal({"researchBrief": "### Core public research: Guinea\nResearch run timestamp: 2026-11-08T07:43:48+00:00",
                    "researchHtml": "<p>Sources</p>"})
-    assert "Background research and sources" in html
+    assert "<p>Sources</p>" in html[html.index("fr-guidance"):]
     assert "Live web research could not be completed" not in html
 
 
-def test_note_preamble_moves_from_snapshot_to_priorities():
-    # 2026-11-08 Guinea paid run: a framing paragraph sits before "## EXECUTIVE SUMMARY".
+def test_note_preamble_opens_the_detailed_note():
+    # 2026-11-08 Guinea paid run: a framing paragraph sits before "## EXECUTIVE SUMMARY". Since 2026-12-04 it is
+    # the detailed note's one introduction, ahead of 01 and outside the assessment text.
     md = ("# FCV Support Note: Guinea Water\n\n"
           "**This note offers peer input on how to strengthen the FCV integration of the PAD.** Every suggestion is framed as an adjustment to the POM.\n\n"
           "## EXECUTIVE SUMMARY\n\n### Opening Assessment\n\n**The project handles fiduciary risk well but not the political risks it creates.**\n\n"
           "### Operational Context\n\nGuinea context paragraph.\n\n### Strengths\n\nStrength prose.\n\n### Gaps\n\nGap prose.\n")
     html = normal({"stage3Markdown": md})
-    snap_end = html.index("Operational context")
-    assert "This note offers peer input" not in html[:snap_end]
-    pri = html.index('fr-cards-sec')
-    assert html.index("This note offers peer input") > pri
+    assert html.index("This note offers peer input") < html.index('fr-h1-txt">Overall Assessment<')
+    assert "This note offers peer input" not in html[html.index('fr-exec'):]
+

@@ -52,7 +52,7 @@ const normalWith = api.renderNormal({{
   programmeContext: ctx,
 }});
 assert.ok(normalWith.includes('Country strategy basis: Somalia CPF FY24-28 [FY24-28] (2024-01-31).'));
-assert.ok(normalWith.includes('Background research and sources'));
+assert.ok(normalWith.includes('World Bank country programme &amp; portfolio context'));
 assert.ok(normalWith.includes('https://documents.worldbank.org/curated/en/123'));
 assert.ok(normalWith.includes('Peer FCV lesson (illustrative only)'));
 
@@ -66,7 +66,7 @@ const normalWithout = api.renderNormal({{
   programmeContext: null,
 }});
 assert.ok(!normalWithout.includes('Country strategy basis:'));
-assert.ok(!normalWithout.includes('Background research and sources'));
+assert.ok(!normalWithout.includes('World Bank country programme'));
 
 const climateWith = api.renderClimate({{
   assessment_status: 'complete',

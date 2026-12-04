@@ -451,7 +451,6 @@ def test_normal_report_download_opens_with_shared_advisory_and_narrative_before_
     body = _all_body_text(blocks)
     narrative_index = _contains_index(blocks, "Narrative ordering marker")
     advisory_indices = [_contains_index(blocks, paragraph) for paragraph in BE_AWARE]
-    scorecard_index = _scorecard_table_index(blocks)
     first_assessment_heading_index = next(
         index
         for index, block in enumerate(blocks)
@@ -459,10 +458,12 @@ def test_normal_report_download_opens_with_shared_advisory_and_narrative_before_
         and block.style.name.startswith("Heading")
     )
     ratings_index = _heading_index(blocks, "FCV Sensitivity")
-    assert max(advisory_indices) < scorecard_index < first_assessment_heading_index
-    assert scorecard_index < narrative_index < ratings_index
+    # 2026-12-04 restructure: no snapshot scorecard on the normal route; caution box, then the narrative.
+    assert max(advisory_indices) < narrative_index < ratings_index
+    assert max(advisory_indices) < first_assessment_heading_index
     assert all(text in body for text in BE_AWARE)
-    assert "At concept stage" in body
+    assert "Confirm the route against the approved project cycle." in body
+    assert "Who acts: Project implementation unit" in body and "At concept stage" not in body
     assert "Supplied metadata project" in _part_text(document.sections[0].first_page_header)
     assert "Narrative title that should not override metadata" not in _part_text(
         document.sections[0].first_page_header
