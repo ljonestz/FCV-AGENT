@@ -244,7 +244,7 @@ PILL = {  # (background, text)
 FONT = "Arial"
 
 # Standard advisory disclaimer shown under the banner on every readout
-BE_AWARE = ['Be aware: LLMs are not magic, and neither is the FCV Project Screener. It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.', 'Assess findings against project objectives, scope and delivery constraints. Responsiveness is not expected for every project; contributing to it often means going above and beyond. Select recommendations that are relevant and feasible.']
+BE_AWARE = ['Be aware: LLMs are not magic, and neither is the FCV Project Screener. This note is an AI-assisted first pass for the task team and FCV reviewers, not a review or clearance. It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.', 'Assess findings against project objectives, scope and delivery constraints. Responsiveness is not expected for every project; contributing to it often means going above and beyond. Select recommendations that are relevant and feasible.']
 
 BODY_SIZE = 10
 PAGE_W, PAGE_H, MARGIN = 8.5, 11.0, 0.9
