@@ -2226,6 +2226,11 @@ def write_reader_docx(
             review_stage_mod.checklist_word_rows(dd_rows),
             keep_together=False,
         )
+    watch_items = review_stage_mod.normalize_watch_list(dd.get("watch_list"))
+    if watch_items:
+        report.h1("Annex: Watch List for Supervision")
+        for item in watch_items:
+            report.body(f"{item['label']}. {item['text']}")
 
     if snapshot_sha256:
         report.small("Review snapshot: " + snapshot_sha256)

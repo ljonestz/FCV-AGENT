@@ -549,8 +549,8 @@ def climate_checklist_prompt(column, reader) -> str:
     """Single-call prompt for the Climate-FCV route's due-diligence checklist.
 
     The verified climate pipeline has no free-form Stage 3 JSON block, so the checklist is
-    a separate call over the finished reader. It uses the same questions and note rules as
-    the normal route and returns {"dd_checklist": [...]} only."""
+    a separate call over the finished reader. It uses the same questions and row rules as
+    the normal route and also returns the three-item watch list (2026-12-04)."""
     if not column:
         return ""
     nl = chr(10)
@@ -560,7 +560,13 @@ def climate_checklist_prompt(column, reader) -> str:
         + checklist_prompt_block(column, is_climate=True)
         + nl + "In shows and check, point to the Executive Summary, an assessment finding, a priority or a "
         "document point by its title where possible." + nl
-        + 'Return only a JSON object: {"dd_checklist": [...]}. No other text.' + nl + nl
+        + nl + "WATCH LIST: also return \"watch_list\": an array of 3 objects (fewer only if fewer specific "
+        "items exist), each {\"label\": \"<short name of the risk> (<tracking vehicle: ISR risk flag, "
+        "Mid-Term Review, RRA update, restructuring trigger or month-18 readiness check>)\", \"text\": "
+        "\"<two plain sentences: what to watch during supervision, and what the team would check or do>\"}. "
+        "Each item is an FCV or climate-FCV risk that is beyond the current preparation scope but relevant to "
+        "implementation. Use only facts in the assessment; keep any figure in the assessment's own wording." + nl
+        + 'Return only a JSON object: {"dd_checklist": [...], "watch_list": [...]}. No other text.' + nl + nl
         + "ASSESSMENT (JSON):" + nl + _reader_digest(reader)
     )
 
@@ -679,3 +685,27 @@ def checklist_word_rows(rows) -> list[list[str]]:
             notes = (f"Indicative read: {row['read_label']}\n" if row.get("read_label") else "") + row["note"]
         out.append([str(i), f"{row['element']}: {row['question']}", notes])
     return out
+
+
+WATCH_LIST_MAX_ITEMS = 3
+_WATCH_LABEL_MAX = 120
+_WATCH_TEXT_MAX = 480
+
+
+def normalize_watch_list(raw) -> list[dict]:
+    """Validate ``watch_list`` items ({label, text}) from the climate checklist call."""
+    if not isinstance(raw, list):
+        return []
+    out: list[dict] = []
+    seen: set[str] = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        label = _clip(item.get("label"), _WATCH_LABEL_MAX).rstrip(".:")
+        text = _clip(item.get("text"), _WATCH_TEXT_MAX)
+        key = (label + " " + text).lower()
+        if not label or not text or key in seen:
+            continue
+        seen.add(key)
+        out.append({"label": label, "text": text})
+    return out[:WATCH_LIST_MAX_ITEMS]

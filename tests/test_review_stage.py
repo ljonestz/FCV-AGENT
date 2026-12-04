@@ -375,3 +375,29 @@ def test_checklist_and_next_review_labels_follow_the_stage():
     assert rs.next_review_label("af_restructuring", legacy, "Additional Financing paper") == "Additional Financing review"
     assert rs.next_review_label("af_restructuring", legacy, "Restructuring paper") == "restructuring review"
     assert rs.next_review_label("", {}, "") == "next review"
+
+
+def test_climate_call_returns_watch_list_and_renders_it():
+    from app import climate_review_stage_done_fields
+    from tests.test_fcv_readout import CLIMATE_READER, climate
+
+    def fake(prompt):
+        assert '"watch_list"' in prompt
+        return json.dumps({"dd_checklist": STRUCTURED[:1] and [{**STRUCTURED[0], "question_id": "context_ir"}],
+                           "watch_list": [{"label": "Enclosure around new points (ISR risk flag)", "text": "Check fencing. Ask herders."},
+                                          {"label": "", "text": "dropped"},
+                                          {"label": "Two", "text": "B."}, {"label": "Three", "text": "C."}, {"label": "Four", "text": "D."}]})
+
+    done = climate_review_stage_done_fields({}, "ir", {}, "design", call=fake)
+    assert [w["label"] for w in done["watch_list"]] == ["Enclosure around new points (ISR risk flag)", "Two", "Three"]
+    html = climate(CLIMATE_READER, {"draftingAllowed": True, "noticesHtml": "", "ddChecklist": done})
+    assert "Watch List for Supervision" in html and "Points to follow during supervision (3)" in html
+    assert "<strong>Enclosure around new points (ISR risk flag).</strong> Check fencing." in html
+
+
+def test_normal_watch_prompt_asks_for_three_labelled_items_with_source_rule():
+    from app import DEFAULT_PROMPTS
+    text = "\n".join(str(v) for v in DEFAULT_PROMPTS.values())
+    assert text.count("List 3 risks or dynamics to track during implementation") >= 1
+    assert "prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources" in text
+    assert "They do not affect the FCV ratings above" not in text

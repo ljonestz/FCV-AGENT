@@ -4394,6 +4394,7 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
         'next_review_label': review_stage_mod.next_review_label(review_stage, regime_context, doc_type),
         'dd_checklist_calibration': review_stage_mod.checklist_calibration_note(column) if column else '',
         'dd_checklist_note': note,
+        'watch_list': review_stage_mod.normalize_watch_list((parsed or {}).get('watch_list')),
     }
 
 
@@ -4512,7 +4513,7 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
             if call is None:
                 def call(prompt):
                     response = get_client().messages.create(
-                        model=MODEL_STANDARD, max_tokens=2000,
+                        model=MODEL_STANDARD, max_tokens=3500,
                         messages=[{'role': 'user', 'content': prompt}],
                     )
                     return ''.join(getattr(block, 'text', '') for block in response.content)
@@ -5987,12 +5988,12 @@ IMPORTANT: The JSON block must come AFTER all narrative text. Do not include any
 After the %%%JSON_END%%% block, add a separate section:
 
 ### Watch List for Supervision
-*These are FCV risks or dynamics the team cannot act on now but should monitor during implementation. They do not affect the FCV ratings above.*
 
-List 2-4 risks or dynamics to track during implementation. Each item must:
+List 3 risks or dynamics to track during implementation (fewer only if fewer specific items exist). Each item must:
 - Identify a specific FCV risk or dynamic that is beyond the current preparation scope but relevant to implementation
-- Name the WBG vehicle through which it should be tracked — one of: ISR risk flag, Mid-Term Review agenda item, RRA update, or restructuring trigger
-- Be written as a brief paragraph (2-3 sentences)
+- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).**
+- Follow the label with two plain sentences: what to watch, and what the team would check or do
+- Where an item cites an external fact, prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources; name the source and its date, mark an undated page "(page undated)", and use the source's own wording for figures. Other sources may be used when named and dated.
 
 Do NOT include vague or catch-all observations. If you cannot name a specific tracking vehicle for an item, omit it.
 Do NOT include these in the JSON block or priority cards — they are narrative-only.
@@ -6622,12 +6623,12 @@ IMPORTANT: Copy `fcv_rating` and `fcv_responsiveness_rating` EXACTLY from Stage 
 After the %%%JSON_END%%% block, add a separate section:
 
 ### Watch List for Supervision
-*These are FCV risks or dynamics the team cannot act on now but should monitor during implementation. They do not affect the FCV ratings above.*
 
-List 2-4 risks or dynamics to track during implementation. Each item must:
+List 3 risks or dynamics to track during implementation (fewer only if fewer specific items exist). Each item must:
 - Identify a specific FCV risk or dynamic that is beyond the current preparation scope but relevant to implementation
-- Name the WBG vehicle through which it should be tracked — one of: ISR risk flag, Mid-Term Review agenda item, RRA update, or restructuring trigger
-- Be written as a brief paragraph (2-3 sentences)
+- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).**
+- Follow the label with two plain sentences: what to watch, and what the team would check or do
+- Where an item cites an external fact, prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources; name the source and its date, mark an undated page "(page undated)", and use the source's own wording for figures. Other sources may be used when named and dated.
 
 Do NOT include vague or catch-all observations. If you cannot name a specific tracking vehicle for an item, omit it.
 Do NOT include these in the JSON block or priority cards — they are narrative-only.
@@ -14447,7 +14448,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'watch_list')},
         )
         verified_buf.seek(0)
         from flask import send_file

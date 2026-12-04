@@ -6705,7 +6705,8 @@ ${climatePrintDisclosureScript()}
       dd_checklist_note:String(p.dd_checklist_note||''),
       dd_checklist_intro:String(p.dd_checklist_intro||''),
       dd_checklist_read_definitions:String(p.dd_checklist_read_definitions||''),
-      next_review_label:String(p.next_review_label||'')
+      next_review_label:String(p.next_review_label||''),
+      watch_list:Array.isArray(p.watch_list)?p.watch_list.filter(w=>w&&typeof w==='object'&&w.label&&w.text).slice(0,3):[]
     };
     return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage)?state:null;
   }

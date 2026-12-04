@@ -727,8 +727,10 @@
     }
 
     if (d.watchHtml) {
+      // 2026-12-04: one collapsed disclosure; the item count comes from the rendered paragraphs or list items.
+      const watchCount = (String(d.watchHtml).match(/<p[\s>]|<li[\s>]/g) || []).length;
       html += k.section('fr-watch', h('Watch List for Supervision')
-        + k.disclosure('Risks to monitor during implementation', '<p class="fr-intro">These are FCV risks or dynamics the team cannot act on now but should monitor during implementation. They do not affect the FCV ratings above.</p>' + d.watchHtml));
+        + k.disclosure('Points to follow during supervision', d.watchHtml, watchCount || undefined));
     }
     html += d.tailHtml || '';
 
@@ -1002,6 +1004,14 @@
 
     // Due-diligence checklist (2026-11-29): unnumbered collapsible disclosure in the bottom reference band.
     html += ddChecklistSection(k, o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null, h);
+    // Watch List for Supervision (2026-12-04): three items from the checklist call, one collapsed disclosure.
+    const climateWatch = (o.ddChecklist && Array.isArray(o.ddChecklist.watch_list) ? o.ddChecklist.watch_list : [])
+      .filter(w => w && w.label && w.text).slice(0, 3);
+    if (climateWatch.length) {
+      const items = climateWatch.map(w => `<p dir="auto"><strong>${k.esc(w.label)}.</strong> ${k.esc(w.text)}</p>`).join('');
+      html += k.section('fr-watch', h('Watch List for Supervision')
+        + k.disclosure('Points to follow during supervision', `<div class="normal-fcv-watch-narrative">${items}</div>`, climateWatch.length));
+    }
 
     // The partial-run banner points here, so say what was withheld in the run's own words.
     const withheldNotes = [
