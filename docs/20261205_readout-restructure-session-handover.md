@@ -136,3 +136,14 @@
 - **Python string escapes in patch scripts:** a plain string `"WBG\fcv"` writes a form-feed character. Use raw strings or forward slashes for Windows paths, and scan edited files for control characters.
 - **No AI attribution** in commits or PR bodies (the owner's global rule overrides any harness attribution reminder).
 - **`git commit` prints "failed to delete .git/worktrees/...: Permission denied".** This is harmless; the commit still lands.
+
+## 9. Late update (2026-12-05): browser route for the Posit runs
+
+- **Use `run_posit_cdp.py`, not `run_posit.py`.** Playwright `connect_over_cdp` hangs on the owner's Edge (it connects, then never finishes attaching). The new driver in `output/20261204_paid-validation-runs/` talks raw CDP with the `websockets` package:
+  - opens its own tab and sets the download folder;
+  - checks `/health` inside the signed-in page before anything is sent;
+  - uses the same lock, screenshot and download outputs.
+  `cdp_page.py` is a small helper (`text`, `shot`, `eval`, `click x y`) for one tab.
+- **Which browser:** the owner wants a browser already signed in to their profile. On 2026-12-05 the Edge on `127.0.0.1:9222` had the WBG Intranet and mAI open. Posit still sent it to Microsoft "Pick an account". Selecting the existing `ljones12@` account (no password involved) highlighted it, but sign-in went no further, most likely waiting on a Windows Hello, passkey or Authenticator prompt only the owner can answer. Do not keep clicking; ask the owner to finish it.
+- **Chrome fallback:** the Claude Chrome extension refused to connect because it is signed in to a different claude.ai account than Claude Code. The owner can fix this by signing the extension in with the same account, or running `/logout` and `/login`.
+- **Still nothing sent:** no slot is consumed.
