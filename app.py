@@ -4452,6 +4452,12 @@ def _stage3_json_template(is_impl=False) -> str:
     return match.group(1).strip()[:12000] if match else ''
 
 
+def _thinking_off_for_model(model: str) -> dict:
+    """Disable default thinking on Claude 5.5 non-tool JSON calls so thinking does not
+    consume the output budget. Sonnet 5.5 rejects 'disabled' and requires 'between_tools'."""
+    return {'type': 'disabled'} if 'haiku' in str(model or '').lower() else {'type': 'between_tools'}
+
+
 def recover_stage3_priorities(stage_output, parsed, reparse, *, template='', call=None):
     """One JSON-only follow-up when the Stage 3 priority block is missing, cut off, invalid,
     empty or over-long. Copies the note's own priorities; never adds new content.
@@ -4477,6 +4483,7 @@ def recover_stage3_priorities(stage_output, parsed, reparse, *, template='', cal
             def call(message):
                 response = get_client().messages.create(
                     model=MODEL_STANDARD, max_tokens=16000,
+                    thinking=_thinking_off_for_model(MODEL_STANDARD),
                     messages=[{'role': 'user', 'content': message}],
                 )
                 return ''.join(getattr(block, 'text', '') for block in response.content)
@@ -4547,11 +4554,17 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
             def call(prompt):
                 response = get_client().messages.create(
                     model=MODEL_STANDARD, max_tokens=9000,
+                    thinking=_thinking_off_for_model(MODEL_STANDARD),
                     messages=[{'role': 'user', 'content': prompt}],
                 )
                 return ''.join(getattr(block, 'text', '') for block in response.content)
         text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block)) or ''
         match = re.search(r'\{[\s\S]*\}', text)
+        if not match:
+            app.logger.warning(
+                'Climate due-diligence checklist omitted: no JSON object in response (chars=%s)',
+                len(text),
+            )
         parsed = json.loads(match.group(0)) if match else {}
     except LookupError:
         parsed = {}
@@ -4561,6 +4574,14 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
     parsed = parsed if isinstance(parsed, dict) else {}
     fields = review_stage_done_fields(parsed, review_stage, regime, review_mode)
     fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
+    if column or readout_block:
+        app.logger.info(
+            'Climate checklist/readout done: dd_rows=%s watch=%s has_readout=%s chars=%s',
+            len(fields.get('dd_checklist') or []),
+            len(fields.get('watch_list') or []),
+            bool(fields.get('climate_readout')),
+            len(locals().get('text', '') or ''),
+        )
     return fields
 
 
@@ -12654,6 +12675,11 @@ def run_express():
                         ),
                         _dd_holder, stage=3,
                     )
+                    if _dd_holder.get('error'):
+                        app.logger.warning(
+                            'Climate due-diligence checklist worker error: %s',
+                            type(_dd_holder['error']).__name__,
+                        )
                     climate_dd_fields = _dd_holder.get('result') or {}
                     yield "data: " + json.dumps({
                         'stage_done': 3,

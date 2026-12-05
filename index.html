@@ -6734,7 +6734,7 @@ ${climatePrintDisclosureScript()}
       // Climate-FCV readout fields from the checklist call (2026-12-04): executive summary, short titles, close.
       climate_readout:(p.climate_readout&&typeof p.climate_readout==='object'&&!Array.isArray(p.climate_readout))?p.climate_readout:{}
     };
-    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length)?state:null;
+    return (rows.length||state.watch_list.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length)?state:null;
   }
 
   // ── Research brief state ───────────────────────────────────────────────────

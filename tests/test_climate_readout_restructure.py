@@ -149,3 +149,45 @@ def test_climate_call_is_skipped_when_there_is_nothing_to_ask_for(monkeypatch):
     done = climate_review_stage_done_fields(dict(CLIMATE_READER, priorities=[]), "", {}, "design",
                                             call=lambda prompt: calls.append(prompt) or "{}")
     assert calls == [] and done["climate_readout"] == {}
+
+
+def test_climate_done_fields_default_client_disables_sonnet55_thinking(monkeypatch):
+    import types
+    import app as app_mod
+
+    seen = []
+    payload = {
+        "dd_checklist": [
+            {"question_id": f"{el}_ir", "read": "partly", "shows": "S.", "missing": "M.", "check": "C."}
+            for el, _ in rs.CHECKLIST_ELEMENTS
+        ],
+        "watch_list": [{"label": "Access risk (ISR)", "text": "Watch access. Check monthly."}],
+        "readout": READOUT,
+    }
+
+    class FakeMessages:
+        def create(self, **kwargs):
+            seen.append(kwargs)
+            return types.SimpleNamespace(content=[types.SimpleNamespace(text=json.dumps(payload))])
+
+    monkeypatch.setattr(app_mod, "MODEL_STANDARD", "claude-sonnet-5-5")
+    monkeypatch.setattr(app_mod, "get_client", lambda: types.SimpleNamespace(messages=FakeMessages()))
+
+    done = app_mod.climate_review_stage_done_fields(CLIMATE_READER, "ir", {}, "design")
+    assert len(seen) == 1
+    assert seen[0]["thinking"] == {"type": "between_tools"}
+    assert len(done["dd_checklist"]) == 7
+    assert len(done["watch_list"]) == 1
+    assert done["climate_readout"]["summary"] == READOUT["summary"]
+
+
+def test_climate_done_fields_logs_warning_on_non_json_reply(caplog):
+    import logging
+    from app import climate_review_stage_done_fields
+
+    with caplog.at_level(logging.WARNING, logger="app"):
+        done = climate_review_stage_done_fields(
+            CLIMATE_READER, "ir", {}, "design", call=lambda prompt: "Thinking only, no braces"
+        )
+    assert done["climate_readout"] == {}
+    assert any("no JSON object in response" in r.message for r in caplog.records)

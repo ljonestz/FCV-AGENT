@@ -102,3 +102,29 @@ def test_more_than_five_priorities_is_not_recovered_by_truncation():
     calls = []
     _text, result = recover_stage3_priorities("x", too_many, extract_priorities, call=calls.append)
     assert result is too_many and calls == []
+
+
+def test_recovery_default_client_disables_sonnet55_thinking(monkeypatch):
+    import types
+    import app as app_mod
+
+    broken = "## Note\nPriority 1: Codify selection rules.\n%%%JSON_START%%%{\"priorities\": [{\"title\": \"Codify"
+    parsed = extract_priorities(broken)
+    seen = []
+
+    class FakeMessages:
+        def create(self, **kwargs):
+            seen.append(kwargs)
+            return types.SimpleNamespace(
+                content=[types.SimpleNamespace(
+                    text="%%%JSON_START%%%" + json.dumps({"priorities": [PRIORITY]}) + "%%%JSON_END%%%"
+                )]
+            )
+
+    monkeypatch.setattr(app_mod, "MODEL_STANDARD", "claude-sonnet-5-5")
+    monkeypatch.setattr(app_mod, "get_client", lambda: types.SimpleNamespace(messages=FakeMessages()))
+
+    _text, recovered = recover_stage3_priorities(broken, parsed, extract_priorities, template=_stage3_json_template())
+    assert len(seen) == 1
+    assert seen[0]["thinking"] == {"type": "between_tools"}
+    assert recovered["error"] is False and recovered["json_recovered"] == "missing"
