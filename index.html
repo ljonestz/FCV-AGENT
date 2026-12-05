@@ -1989,6 +1989,25 @@
 .fr-readout .fr-resp-intro{font-style:italic;margin:0 0 8px}
 .fr-readout .fr-sc-summary+.fr-sc-def{margin-top:auto}
 .fr-readout .fr-dd-q{font-size:13px;font-style:italic;color:var(--fr-navy);margin:2px 0 6px}
+.fr-readout .fr-dd-read{font-size:12px;font-style:italic;color:#6b7685;margin:0 0 5px}
+.fr-readout .fr-dd-field{margin:0 0 6px}
+.fr-readout .fr-dd-defs{color:#6b7685;font-style:italic}
+.fr-readout .fr-view-tabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--fr-border)}
+.fr-readout .fr-view-tab{font:inherit;font-size:13.5px;padding:7px 14px;border:1px solid var(--fr-border);border-bottom:0;border-radius:6px 6px 0 0;background:var(--fr-tint2);color:var(--fr-navy);cursor:pointer;margin-bottom:-1px}
+.fr-readout .fr-view-tab[aria-selected="true"]{background:#fff;font-weight:700;border-top:3px solid var(--fr-blue)}
+.fr-readout .fr-view[hidden]{display:none}
+@media print{.fr-readout .fr-view[hidden]{display:block}.fr-readout .fr-view-tabs{display:none}.fr-readout .fr-view-summary{border-bottom:1px solid #cbd5e1;margin-bottom:18px;padding-bottom:12px}}
+.fr-readout .fr-sc-ov-text+.fr-sc-ov-text{margin-top:10px}
+.fr-readout ol.fr-sum-pri{padding-left:22px;margin:6px 0 14px}
+.fr-readout ol.fr-sum-pri li{margin-bottom:11px;line-height:1.5}
+.fr-readout ol.fr-sum-pri .fr-pill{margin-left:6px;vertical-align:1px}
+.fr-readout .fr-sum-pri-text{display:block;margin-top:2px}
+.fr-readout .fr-pri-table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13.5px}
+.fr-readout .fr-pri-table th{background:var(--fr-navy);color:#fff;text-align:left;padding:7px 10px;font-weight:600;white-space:nowrap}
+.fr-readout .fr-pri-table td{border-bottom:1px solid var(--fr-border);padding:7px 10px;vertical-align:top}
+.fr-readout .fr-pri-table .fr-pill{white-space:nowrap}
+.fr-readout .fr-review-close{margin-top:18px}
+.fr-readout .fr-basis{font-size:12.5px;line-height:1.55;margin:22px 0 8px;padding-top:10px;border-top:1px solid var(--fr-border)}
 .fr-readout .fr-stage-notice{margin:0 0 10px}
 .fr-readout .fr-meter{display:flex;gap:2px;margin-bottom:5px}
 .fr-readout .fr-ms{flex:1;height:8px;background:#E5E7EB;border-radius:1px}
@@ -5391,7 +5410,7 @@
     const notices=[];
     const _evidencePartial=r.analysis_status==='partial'&&!!r.analysis_message;
     const _recsPartial=r.recommendation_status==='partial';
-    if(_evidencePartial&&_recsPartial)notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>This run is partial.</strong><p>Some findings and proposed actions were withheld because their evidence could not be validated. A shorter list does not mean fewer risks or gaps. Read the Limitations before sharing.</p></div></div>');
+    if(_evidencePartial&&_recsPartial)notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>This run is partial.</strong><p>Some findings and proposed actions were withheld because their evidence could not be validated. A shorter list does not mean fewer risks or gaps. Read the basis note at the end before sharing.</p></div></div>');
     else if(_evidencePartial)notices.push(`<div class="finalized-pad-notice"><div class="fpn-body"><strong>Assessment evidence is incomplete.</strong><p>${esc(r.analysis_message)}</p></div></div>`);
     if(r.recommendation_status==='incomplete'||(_recsPartial&&!_evidencePartial))notices.push(`<div class="finalized-pad-notice"><div class="fpn-body"><strong>${r.recommendation_status==='incomplete'?'Recommendations stage incomplete':'Recommendations need review'}:</strong> ${esc(r.recommendation_message||'Do not rely on this note as a completed assessment.')}</div></div>`);
     if(String(r.runtime_mode||'').toLowerCase()==='smoke')notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>Smoke test: validates workflow completion only; not a quality benchmark.</strong></div></div>');
@@ -5407,7 +5426,7 @@
     return '<div class="screener-caveat" role="note" aria-label="Important caveat about this output">'
       +'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
       +'<div class="sc-body">'
-      +'<p><strong>Be aware: LLMs are not magic, and neither is the FCV Project Screener.</strong> It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.</p>'
+      +'<p><strong>Be aware: LLMs are not magic, and neither is the FCV Project Screener.</strong> This note is an AI-assisted first pass for the task team and FCV reviewers, not a review or clearance. It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.</p>'
       +'<p>Assess findings against project objectives, scope and delivery constraints. Responsiveness is not expected for every project; contributing to it often means going above and beyond. Select recommendations that are relevant and feasible.</p>'
       +'</div></div>';
   }
@@ -5725,9 +5744,11 @@
     return lines.slice(firstBody).join('\n').trim();
   }
 
-  function reportPlainText(html){
+  function reportPlainText(html,view){
     const container=document.createElement('div');
     container.innerHTML=html;
+    // Readouts with Executive summary / Detailed note views copy only the view that is showing.
+    if(view)container.querySelectorAll('[data-fr-view]').forEach(el=>{if(el.getAttribute('data-fr-view')!==view)el.remove();});
     container.querySelectorAll('button,script,style,details.go-deeper,.warn-badge,[data-copy-skip],.fr-sc-scale,.fr-h1-num,.fr-pc-rank,.fr-meter,.fr-toc').forEach(el=>el.remove());
     container.querySelectorAll('details').forEach(el=>el.open=true);
     container.querySelectorAll('a[href]').forEach(el=>{const url=el.getAttribute('href');if(/^https?:\/\//i.test(url))el.append(' ('+url+')');});
@@ -5778,7 +5799,10 @@
       html+='<h2>Responses to your priority points</h2>'+md(focusQuestionsResult.overview||'');
       (focusQuestionsResult.responses||[]).forEach(r=>{html+='<h3>'+esc(r.question||'')+'</h3>'+md(r.direct_answer||'')+md(r.confidence_gap_note||'');});
     }
-    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(reportPlainText(html)):reportPlainText(html),button);
+    const activeTab=typeof document.querySelector==='function'?document.querySelector('#stage-disp .fr-view-tab[aria-selected="true"]'):null;
+    const view=activeTab?activeTab.getAttribute('data-fr-tab'):'';
+    const text=reportPlainText(html,view);
+    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(text):text,button);
   }
 
   function copyOut(){
@@ -6215,6 +6239,8 @@
       summary: execSummary,
       classification_label: typeof FCVClassification!=='undefined'?FCVClassification.currentLabel():'',
       priorities: stageThreePriorities,
+      // Normal route: the priorities lead and the "Before the [review]" close (2026-12-04 review fix).
+      concise_readout: (stageConciseReadout && typeof stageConciseReadout === 'object') ? stageConciseReadout : null,
       sensitivity_summary: stageSensitivitySummary || '',
       responsiveness_summary: stageResponsivenessSummary || '',
       ...(stageDdState || {}),
@@ -6229,6 +6255,7 @@
       sector_provenance: stageSectorProvenance || '',
       sector_additional: stageSectorAdditional || [],
       focus_questions: focusQuestionsResult || null,
+      country_programme_context: (typeof countryProgrammeContext !== 'undefined' ? countryProgrammeContext : null),
       active_lenses: activeLenses.map((id,index)=>({id,version:lensVersions()[id]||'',position:index===0?'primary':'secondary'})),
       lens_diagnostic: lensDiagnostic || {},
       lens_context_sources: lensContextSources || [],
@@ -6699,9 +6726,16 @@ ${climatePrintDisclosureScript()}
       dd_checklist:rows,
       dd_checklist_column:String(p.dd_checklist_column||''),
       dd_checklist_calibration:String(p.dd_checklist_calibration||''),
-      dd_checklist_note:String(p.dd_checklist_note||'')
+      dd_checklist_note:String(p.dd_checklist_note||''),
+      dd_checklist_intro:String(p.dd_checklist_intro||''),
+      dd_checklist_read_definitions:String(p.dd_checklist_read_definitions||''),
+      next_review_label:String(p.next_review_label||''),
+      after_review_label:String(p.after_review_label||''),
+      watch_list:Array.isArray(p.watch_list)?p.watch_list.filter(w=>w&&typeof w==='object'&&w.label&&w.text).slice(0,3):[],
+      // Climate-FCV readout fields from the checklist call (2026-12-04): executive summary, short titles, close.
+      climate_readout:(p.climate_readout&&typeof p.climate_readout==='object'&&!Array.isArray(p.climate_readout))?p.climate_readout:{}
     };
-    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage)?state:null;
+    return (rows.length||state.watch_list.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length)?state:null;
   }
 
   // ── Research brief state ───────────────────────────────────────────────────
@@ -6972,7 +7006,7 @@ ${climatePrintDisclosureScript()}
     return frApi().renderNormal({
       advisoryText:hasPriorities?stage3AdvisoryText('normal'):'',
       stage3Markdown:markdownText,fcvRating,fcvResponsivenessRating,
-      sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,
+      sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,conciseReadout:stageConciseReadout,
       riskExposure:stageRiskExposure,priorities:stageThreePriorities,
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,

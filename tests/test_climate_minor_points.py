@@ -96,19 +96,10 @@ def test_reader_and_render_show_two_points_to_check_groups():
     stream.seek(0)
     paragraphs = _docx_body_paragraphs(Document(stream))
     text = "\n".join(paragraphs)
-    normalized = [paragraph.strip().casefold() for paragraph in paragraphs]
-    smaller_heading = "smaller climate & fragility points to consider"
-    confirm_heading = "document points to confirm"
-    heat_point = "heat exposure for site workers is not addressed"
-    placeholder_point = "placeholder value in the results framework"
-    assert smaller_heading in text.casefold()
-    assert confirm_heading in text.casefold()
-    assert heat_point in text.casefold()
-    assert normalized.index(smaller_heading) < normalized.index(confirm_heading)
-    heat_index = normalized.index(heat_point)
-    placeholder_index = normalized.index(placeholder_point)
-    assert normalized[heat_index - 1] == "01"
-    assert normalized[placeholder_index - 1] == "01"
+    # Editorial rules 2026-12-04: the Word note no longer has a Smaller Points / Points to check section.
+    for gone in ("smaller climate & fragility points to consider", "document points to confirm",
+                 "heat exposure for site workers is not addressed", "placeholder value in the results framework"):
+        assert gone not in text.casefold(), gone
 
 
 def test_reader_suppresses_points_section_when_both_groups_are_empty():

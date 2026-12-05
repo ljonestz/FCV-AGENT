@@ -140,7 +140,8 @@ def test_evidence_limitations_project_through_attached_reader_to_html_and_docx()
     write_reader_docx(model, stream)
     stream.seek(0)
     docx_text = "\n".join(p.text for p in Document(stream).paragraphs)
-    assert "Limitations" in docx_text
+    # Word has no Limitations section any more: limitations reach the reader through the basis line.
+    assert "Limitations" not in docx_text
     assert "The concept note does not include final site designs." in docx_text
     assert "No separate conflict assessment was uploaded." in docx_text
 
@@ -158,7 +159,7 @@ def test_limitations_render_without_internal_evidence_or_diagnostics():
     write_reader_docx(model, stream)
     stream.seek(0)
     text = "\n".join(p.text for p in Document(stream).paragraphs)
-    assert "Limitations" in text
+    assert "Limitations" not in text  # Word carries limitations in the basis line instead
     assert "Sources & further reading" not in text
     assert "flood-prone fisheries" not in text
     assert "Evidence key" not in text
@@ -202,8 +203,8 @@ def test_limitations_omit_duplicate_source_descriptions():
         assert "pathway to peace" not in text                 # Defueling Conflict description
         # Internal name-only sources do not produce another reference catalogue.
         assert "no public link is shown until one is confirmed" not in text
-        # Parity: the TTL-friendly points-to-check label is used on every surface.
-        assert "Points to check before the applicable review" in text
+        # The static HTML export keeps the points-to-check label; the Word note dropped that section.
+        assert ("Points to check before the applicable review" in text) == (text is html)
         assert "Review readiness flags for task-team verification" not in text
 
 

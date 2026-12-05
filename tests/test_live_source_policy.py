@@ -168,3 +168,45 @@ def test_project_id_guards_reject_bare_strings_and_junk():
     assert is_own_project_source("https://x.example/P179017", "t", "P179017")
     assert not is_own_project_source("https://x.example/Pa", "P", "P")
     assert not is_own_project_source("https://x.example/Pa", "P", ["P", "", "abc"])
+
+
+def test_country_relevance_accepts_adjective_and_plural_forms():
+    """2026-12-04, after the CPF Screener research audit: demonyms count as the target country."""
+    accepted = (True, False)
+    assert country_relevance("Ethiopia", "Clashes reported", "Ethiopian forces clashed in Amhara.") == accepted
+    assert country_relevance("Ethiopia", "Displacement update", "Thousands of Ethiopians fled the fighting.") == accepted
+    assert country_relevance("Guinea", "Mining town protest", "Guinean authorities said the march was banned.") == accepted
+    assert country_relevance("Nigeria", "Sahel brief", "Nigerian troops moved into Borno.") == accepted
+    assert country_relevance("Niger", "Sahel brief", "Nigerien troops moved toward Tillaberi.") == accepted
+    assert country_relevance("Sudan", "Refugee flows", "Sudanese refugees crossed into Chad.") == accepted
+    assert country_relevance("South Sudan", "Refugee flows", "South Sudanese refugees returned.") == accepted
+    assert country_relevance("Somalia", "Drought", "Somali herders lost livestock.") == accepted
+    assert country_relevance("Yemen, Republic of", "Talks", "Yemeni officials met in Muscat.") == accepted
+    assert country_relevance("Cote d'Ivoire", "Border", "Ivorian police reinforced the border.") == accepted
+
+
+def test_country_relevance_demonyms_keep_neighbour_guards():
+    rejected = (False, False)
+    assert country_relevance("Guinea", "Border trade", "Bissau-Guinean traders crossed the river.") == rejected
+    assert country_relevance("Guinea", "Oil sector", "Equatorial Guinean officials signed the deal.") == rejected
+    assert country_relevance("Niger", "Sahel brief", "Nigerian troops moved into Borno.") == rejected
+    assert country_relevance("Nigeria", "Sahel brief", "Nigerien troops moved toward Tillaberi.") == rejected
+    assert country_relevance("Sudan", "Refugee flows", "South Sudanese refugees returned.") == rejected
+    assert country_relevance("South Sudan", "Army", "The Sudanese army shelled the town.") == rejected
+    # A demonym naming a region of another country is not evidence for the target.
+    assert country_relevance("Somalia", "Drought", "Rains failed in the Somali Region of Ethiopia.") == (False, True)
+    # Ambiguous forms stay out: "Congolese" alone is context only for either Congo.
+    assert country_relevance("Congo, Dem. Rep.", "Mining", "Congolese miners protested.") == (False, True)
+
+
+def test_country_relevance_demonyms_for_displaced_people_point_to_the_host():
+    """Refugee and diaspora phrasing is about the host country (2026-12-04 review)."""
+    assert country_relevance("Somalia", "Kenya camps", "Somali refugees in Dadaab, Kenya") == (False, True)
+    assert country_relevance("West Bank and Gaza", "Lebanon", "Palestinian refugees in Lebanon") == (False, True)
+    assert country_relevance("Afghanistan", "Iran", "Afghan migrants in Iran face deportation.") == (False, True)
+    assert country_relevance("Somalia", "Returns", "Somali refugees returned to Somalia.") == (True, False)
+
+
+def test_country_relevance_demonyms_for_world_bank_official_names():
+    assert country_relevance("Kyrgyz Republic", "Border", "Kyrgyz border guards clashed.") == (True, False)
+    assert country_relevance("Lao People's Democratic Republic", "Farming", "Lao farmers lost crops.") == (True, False)

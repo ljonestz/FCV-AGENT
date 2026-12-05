@@ -149,6 +149,123 @@ _OFFICIAL_PREFIX_RE = re.compile(
 _SUDAN_RE = r"(?<![a-z0-9-])(?<!south )sudan(?![a-z0-9-])"
 _SOUTH_SUDAN_RE = r"south[\s-]+sudan"
 
+# Adjective and people forms by country key (2026-12-04, after the CPF Screener research audit): a passage
+# about "Ethiopian forces" is about Ethiopia even when it never writes "Ethiopia". The plural "s" is added
+# by the pattern. Ambiguous forms are left out on purpose: "Congolese" (both Congos), "Indian", "Central
+# African", "Dominican". Neighbour guards stay in _country_regex (Guinean / Bissau-Guinean, Nigerian /
+# Nigerien, Sudanese / South Sudanese).
+COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
+    "afghanistan": ("afghan", "afghani"),
+    "albania": ("albanian",),
+    "algeria": ("algerian",),
+    "angola": ("angolan",),
+    "armenia": ("armenian",),
+    "azerbaijan": ("azerbaijani",),
+    "bangladesh": ("bangladeshi",),
+    "benin": ("beninese", "beninois"),
+    "bolivia": ("bolivian",),
+    "bosnia and herzegovina": ("bosnian", "herzegovinian"),
+    "burkina faso": ("burkinabe",),
+    "burundi": ("burundian",),
+    "cambodia": ("cambodian",),
+    "cameroon": ("cameroonian",),
+    "chad": ("chadian",),
+    "colombia": ("colombian",),
+    "comoros": ("comorian",),
+    "cote d'ivoire": ("ivorian",),
+    "djibouti": ("djiboutian",),
+    "ecuador": ("ecuadorian",),
+    "egypt": ("egyptian",),
+    "el salvador": ("salvadoran", "salvadorean"),
+    "eritrea": ("eritrean",),
+    "ethiopia": ("ethiopian",),
+    "gambia": ("gambian",),
+    "the gambia": ("gambian",),
+    "georgia": ("georgian",),
+    "ghana": ("ghanaian",),
+    "guatemala": ("guatemalan",),
+    "haiti": ("haitian",),
+    "honduras": ("honduran",),
+    "indonesia": ("indonesian",),
+    "iran": ("iranian",),
+    "iraq": ("iraqi",),
+    "jordan": ("jordanian",),
+    "kenya": ("kenyan",),
+    "kosovo": ("kosovar", "kosovan"),
+    "kyrgyz republic": ("kyrgyz", "kyrgyzstani"),
+    "kyrgyzstan": ("kyrgyz", "kyrgyzstani"),
+    "lao pdr": ("lao", "laotian"),
+    "lao people's democratic republic": ("lao", "laotian"),
+    "laos": ("lao", "laotian"),
+    "lebanon": ("lebanese",),
+    "liberia": ("liberian",),
+    "libya": ("libyan",),
+    "madagascar": ("malagasy",),
+    "malawi": ("malawian",),
+    "mali": ("malian",),
+    "mauritania": ("mauritanian",),
+    "mexico": ("mexican",),
+    "moldova": ("moldovan",),
+    "morocco": ("moroccan",),
+    "mozambique": ("mozambican",),
+    "myanmar": ("burmese",),
+    "namibia": ("namibian",),
+    "nepal": ("nepali", "nepalese"),
+    "nicaragua": ("nicaraguan",),
+    "pakistan": ("pakistani",),
+    "papua new guinea": ("papua new guinean",),
+    "peru": ("peruvian",),
+    "philippines": ("filipino", "philippine"),
+    "rwanda": ("rwandan",),
+    "senegal": ("senegalese",),
+    "sierra leone": ("sierra leonean",),
+    "solomon islands": ("solomon islander",),
+    "somalia": ("somali",),
+    "sri lanka": ("sri lankan",),
+    "syria": ("syrian",),
+    "syrian arab republic": ("syrian",),
+    "tajikistan": ("tajik", "tajikistani"),
+    "tanzania": ("tanzanian",),
+    "timor-leste": ("timorese",),
+    "timor leste": ("timorese",),
+    "togo": ("togolese",),
+    "tunisia": ("tunisian",),
+    "turkiye": ("turkish",),
+    "turkey": ("turkish",),
+    "uganda": ("ugandan",),
+    "ukraine": ("ukrainian",),
+    "uzbekistan": ("uzbek", "uzbekistani"),
+    "venezuela": ("venezuelan",),
+    "west bank and gaza": ("palestinian",),
+    "yemen": ("yemeni",),
+    "zambia": ("zambian",),
+    "zimbabwe": ("zimbabwean",),
+}
+# Phrases that use a demonym for a place in another country; removed before the target is matched.
+_DEMONYM_EXCLUDE: dict[str, tuple[str, ...]] = {
+    "somalia": (r"somali[\s-]+region(?:al)?(?:[\s-]+state)?",),
+}
+
+
+def _form_pattern(form: str) -> str:
+    """Whole-word pattern for one adjective or people form, with an optional plural "s"."""
+    escaped = r"[\s-]+".join(re.escape(part) for part in form.split())
+    return rf"(?<![a-z0-9-]){escaped}s?(?![a-z0-9-])"
+
+
+def _demonym_patterns(key: str) -> list[str]:
+    return [_form_pattern(form) for form in COUNTRY_DEMONYMS.get(key, ())]
+
+
+# "Somali refugees in Dadaab, Kenya" is about the host country: a demonym naming displaced or diaspora
+# people is removed before the target is matched (2026-12-04 review). The country name still counts.
+_DISPLACED_NOUNS = r"(?:refugees?|asylum[\s-]+seekers?|diaspora|migrants?|exiles?|nationals)"
+
+
+def _displaced_phrases(key: str) -> list[str]:
+    return [_form_pattern(form)[:-len("(?![a-z0-9-])")] + r"[\s-]+" + _DISPLACED_NOUNS
+            for form in COUNTRY_DEMONYMS.get(key, ())]
+
 
 def _country_key(country: str) -> str:
     """Fold a country name and canonicalise World Bank inverted official names.
@@ -172,17 +289,19 @@ def _country_key(country: str) -> str:
 def _country_regex(country: str) -> tuple[list[str], list[str]]:
     key = _country_key(country)
     if key in {"guinea", "republic of guinea", "guinea conakry"}:
-        return [r"(?<![a-z0-9-])guinea(?![a-z0-9-])"], [
+        return [r"(?<![a-z0-9-])guinea(?![a-z0-9-])", _form_pattern("guinean")], [
             r"guinea[\s-]+bissau",
             r"equatorial[\s-]+guinea",
             r"papua[\s-]+new[\s-]+guinea",
+            r"bissau[\s-]+guinean",
         ]
     if key in {"nigeria", "federal republic of nigeria"}:
-        return [r"(?<![a-z0-9-])nigeria(?![a-z0-9-])"], [r"(?<![a-z0-9-])niger(?![a-z0-9-])"]
+        return [r"(?<![a-z0-9-])nigeria(?![a-z0-9-])", _form_pattern("nigerian")], [
+            r"(?<![a-z0-9-])niger(?![a-z0-9-])", _form_pattern("nigerien")]
     if key in {"guinea bissau", "republic of guinea bissau"}:
-        return [r"guinea[\s-]+bissau", r"bissau"], []
+        return [r"guinea[\s-]+bissau", r"bissau"], []  # "bissau" also covers "Bissau-Guinean"
     if key in {"niger", "republic of niger"}:
-        return [r"(?<![a-z0-9-])niger(?![a-z0-9-])"], [r"nigeria"]
+        return [r"(?<![a-z0-9-])niger(?![a-z0-9-])", _form_pattern("nigerien")], [r"nigeria"]
     if key in {
         "democratic republic of the congo", "democratic republic of congo",
         "drc", "dr congo", "congo kinshasa",
@@ -206,13 +325,14 @@ def _country_regex(country: str) -> tuple[list[str], list[str]]:
             r"kinshasa",
         ]
     if key in {"sudan", "the sudan", "republic of sudan", "republic of the sudan"}:
-        return [_SUDAN_RE], [_SOUTH_SUDAN_RE]
+        return [_SUDAN_RE, r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])"], [
+            _SOUTH_SUDAN_RE]
     if key in {"south sudan", "republic of south sudan"}:
-        return [_SOUTH_SUDAN_RE], [_SUDAN_RE]
+        return [_SOUTH_SUDAN_RE], [_SUDAN_RE, r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])"]
     # Official long forms ("Republic of Yemen") are matched by their short name.
     key = _OFFICIAL_PREFIX_RE.sub("", key) or key
     escaped = r"[\s-]+".join(re.escape(part) for part in key.split())
-    return [rf"(?<![a-z0-9-]){escaped}(?![a-z0-9-])"], []
+    return [rf"(?<![a-z0-9-]){escaped}(?![a-z0-9-])", *_demonym_patterns(key)], []
 
 
 def _mentions(text: str, patterns: list[str]) -> bool:
@@ -243,6 +363,9 @@ def _target_mentions(
         )
         for pattern in drc_patterns:
             folded = re.sub(pattern, " ", folded)
+    short = _OFFICIAL_PREFIX_RE.sub("", key) or key
+    for pattern in (*_DEMONYM_EXCLUDE.get(short, ()), *_displaced_phrases(short)):
+        folded = re.sub(pattern, " ", folded)
     return any(re.search(pattern, folded) for pattern in target_patterns)
 
 

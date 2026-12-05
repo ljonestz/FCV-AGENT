@@ -115,25 +115,17 @@ def test_docx_renders_canonical_project_cycle_after_actions():
     })
     paragraphs = [Paragraph(node, document) for node in document.element.body.iter(qn("w:p"))]
     text = "\n".join(paragraph.text for paragraph in paragraphs)
-    assert "PRACTICAL CONSIDERATIONS" in text
-    for expected in (
-        "Before appraisal", "Confirm the decision sequence in the current document.",
-        "During implementation", "Track whether the agreed sequence is being followed.",
-    ):
-        assert expected in text
+    # 2026-12-04 restructure (normal route): one implementation note; timing labels are no longer shown.
+    assert "IMPLEMENTATION NOTE" in text and "PRACTICAL CONSIDERATIONS" not in text
+    assert "Confirm the decision sequence in the current document." in text
+    assert "Before appraisal" not in text
     # CPF / RRA alignment stays in the JSON but is not rendered in Word.
     assert "CPF Alignment" not in text
     assert "Align with the CPF outcome on resilient delivery." not in text
     assert "RRA Driver Alignment" not in text and "RRA Driver 2" not in text
-    assert text.index("Set out the decision sequence.") < text.index("PRACTICAL CONSIDERATIONS")
-    practical = text[text.index("PRACTICAL CONSIDERATIONS"):]
-    assert practical.index("Before appraisal") < practical.index("During implementation")
+    assert text.index("Set out the decision sequence.") < text.index("IMPLEMENTATION NOTE")
     assert "Legacy concise label" not in text
     assert "This must not be used by Detailed exports." not in text
-    for label in ("Before appraisal", "During implementation"):
-        paragraph = next(p for p in paragraphs if p.text.startswith(label + " "))
-        assert paragraph.runs[0].text.strip() == label
-        assert paragraph.runs[0].bold is True
 
 
 

@@ -55,7 +55,7 @@ from country_programme_context import (
 from live_source_policy import extract_project_ids
 import regime_router
 import review_stage as review_stage_mod
-from fcv_snapshot_rules import SNAPSHOT_RULES
+from fcv_snapshot_rules import NORMAL_SUMMARY_RULES
 import stage3_prose
 from sector_cards import integration as sector_cards_mod
 from sector_lenses.climate_native import (
@@ -232,9 +232,8 @@ STAGE_MAX_TOKENS = {
     # later classifier blocks were lost. Ceiling only; reservation cost +~USD0.08 per run.
     1: 16000,
     2: 32000,
-    # 48k (from 32k, 2026-11-08): the analytical prose layer plus Opus thinking cut the
-    # narrative off at 32k in a benchmark replay; 48k completed every run.
-    3: 48000,
+    # 64k (from 48k, 2026-12-05): Opus->Sonnet fallback on long PAD+RRA+readout+checklist runs hit 48k.
+    3: 64000,
 }
 # Native-climate Stage 3 formerly capped at 9000 (compact climate output); raised
 # for Opus 5.5 thinking headroom while staying below the standard Stage 3 budget.
@@ -3290,8 +3289,10 @@ consequential gap or action in the review context. Explain sensitivity versus
 responsiveness when needed to interpret the result. Mention strengths only when
 evidenced; do not force every detailed topic into the overview. Include the existing
 strengths_transition, priorities_transition and closing fields using only claims
-already in the JSON block. For every priority, provide a complete "concise" object
-with title, why and one or two how action bullets. When supported by the canonical
+already in the JSON block. Also provide the two-paragraph executive "summary", the
+"before_review" lines and the three "review_close" paragraphs, following the rules and
+the BEFORE THE REVIEW instruction given later. For every priority, provide a complete "concise" object
+with title, a two-sentence summary, why and one or two how action bullets. When supported by the canonical
 detailed fields, include the optional "gap" field as a 35-50 word, exactly two
 sentence account of the canonical gap and why it matters. The first gap sentence
 must state the plain main point and the second must give the technical explanation.
@@ -3322,8 +3323,8 @@ any earlier instruction that places the JSON block after the narrative.
 # FCV_STAGE3_PROSE_STYLE=legacy to restore the previous management style.
 _STANDARD_STYLE_PARAGRAPH_START = "Write the narrative in a clear technical report style for management."
 _STANDARD_STYLE_PARAGRAPH_END = "repeating the why text of each priority.\n"
-_STAGE3_PROSE_STYLE_PARAGRAPH = """NARRATIVE STYLE FOR THE DETAILED NOTE: The Opening Assessment and the start of
-Operational Context follow the SNAPSHOT AND OPENING RULES below. Write the rest of Operational
+_STAGE3_PROSE_STYLE_PARAGRAPH = """NARRATIVE STYLE FOR THE DETAILED NOTE: The Opening Assessment follows the
+OVERALL ASSESSMENT AND SUMMARY RULES below. Write Operational
 Context, Strengths, Gaps, FCV Risk Exposure and the two Summary paragraphs as connected
 analytical prose for an experienced FCV and operations reader, in the register of a senior
 peer reviewer. Each of these paragraphs opens with a bold first sentence, a topic sentence that states
@@ -3337,7 +3338,9 @@ sparingly. Use canonical Markdown for the narrative.
 
 SUMMARY LAYER ONLY: The plain-language targets in this contract apply only to the JSON
 fields concise_readout and priority.concise. JSON field values are plain text without
-Markdown and use plain management language. In the overview, each strength text and each
+Markdown and use plain management language. The executive summary, the priority summaries
+and the before-review fields follow the OVERALL ASSESSMENT AND SUMMARY RULES and the BEFORE
+THE REVIEW instruction. In the overview, each strength text and each
 how action, start with a short plain main-point sentence and add a concise explanatory
 second sentence where the substance supports it; do not add sentences only to satisfy a
 format. The concise brief should be approximately 650-850 words and fit within two A4 pages.
@@ -3348,9 +3351,8 @@ Keep the concise Summary from repeating the why text of each priority.
 # A description (no sample text) of how strong openings are built.
 _STAGE3_PROSE_QUALITIES = """
 HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
-- Opening Assessment and the start of Operational Context: follow the SNAPSHOT AND OPENING
-  RULES below (snapshot, then a segue sentence and a short opening paragraph).
-- Operational Context, after its opening paragraph: continues with the direction and character
+- Opening Assessment: follow the OVERALL ASSESSMENT AND SUMMARY RULES below (two paragraphs).
+- Operational Context: opens with a bold topic sentence on the main dynamic, then continues with the direction and character
   of the operating environment, not a list of facts. Each following sentence adds one dynamic and
   ties it to this project's footprint, components, delivery channels or beneficiaries,
   with figures where the record supplies them. Explain how at least two of the dynamics
@@ -3364,7 +3366,7 @@ HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
   delivery, name the project element exposed, and say whether it can be closed within
   existing instruments. Write the gaps as two or three connected paragraphs, never as a run
   of one- or two-sentence paragraphs.
-- Outside the snapshot and the opening paragraph, sentences in these sections typically run
+- Outside the Opening Assessment, sentences in these sections typically run
   25 to 45 words and use subordinate clauses to carry cause and consequence. Ordinal ranking ("the most consequential", "the second") is
   fine; scaffolding that turns a paragraph into a list is not.
 - Write fresh prose for this project. Do not reuse wording from any example sentence that
@@ -3374,11 +3376,11 @@ HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
 # Section specifications aligned with the target style.
 _STAGE3_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25-35 words)\nA single bolded sentence summarising the project's overall FCV integration status.",
-     "### Opening Assessment (SNAPSHOT: four or five natural sentences, about 80-100 words in total, not bold)\nThe snapshot shown at the top of the note; follow the SNAPSHOT AND OPENING RULES."),
+     "### Opening Assessment (TWO PARAGRAPHS, about 110-150 words in total, each opening with a bold sentence)\nThe Overall Assessment that opens the detailed note; follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
     ("### Operational Context (150-200 words, ONE PARAGRAPH)\nSynthesise 3-4 converging FCV risks creating a uniquely challenging operating environment for THIS project.",
-     "### Operational Context (a bold segue sentence and a short opening paragraph, then one further paragraph of 100-160 words)\nOpen with the segue and opening paragraph set out in the SNAPSHOT AND OPENING RULES. Then synthesise the remaining converging FCV risks for THIS project and explain how they compound one another and the design's assumptions."),
-    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 80-100 words, four or five natural sentences (snapshot rules)\n"),
-    ("- Operational Context: 150-200 words\n", "- Operational Context: segue and opening paragraph (about 95-120 words), then 100-160 words\n"),
+     "### Operational Context (TWO PARAGRAPHS, 180-260 words in total)\nOpen with a bold topic sentence on the main contextual dynamic, with no segue back to the Opening Assessment. Synthesise the converging FCV risks for THIS project and explain how they compound one another and the design's assumptions."),
+    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 110-150 words, two paragraphs (overall assessment rules)\n"),
+    ("- Operational Context: 150-200 words\n", "- Operational Context: 180-260 words, two paragraphs\n"),
     ("### Strengths (80-150 words, prose)", "### Strengths (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
     ("### Gaps (100-130 words, prose)", "### Gaps (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
 ]
@@ -3386,9 +3388,9 @@ _STAGE3_SECTION_SPECS = [
 # Implementation-review template (en-dash ranges): same snapshot shape (2026-11-27; revised 2026-11-29).
 _STAGE3_IMPL_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25–35 words)\nSummarise the project's current FCV integration status during implementation.",
-     "### Opening Assessment (SNAPSHOT: four or five natural sentences, about 80-100 words in total, not bold)\nThe snapshot of the project's current FCV integration status during implementation; follow the SNAPSHOT AND OPENING RULES."),
+     "### Opening Assessment (TWO PARAGRAPHS, about 110-150 words in total, each opening with a bold sentence)\nThe Overall Assessment of the project's current FCV integration status during implementation; follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
     ("### Implementation Context (150–200 words, ONE PARAGRAPH)\nSynthesise the 3–4 key FCV dynamics that have shaped implementation to date and that the remaining period must navigate.",
-     "### Implementation Context (a bold segue sentence and a short opening paragraph, then one further paragraph of 100-160 words)\nOpen with the segue and opening paragraph set out in the SNAPSHOT AND OPENING RULES. Then synthesise the remaining key FCV dynamics that have shaped implementation to date and that the remaining period must navigate."),
+     "### Implementation Context (TWO PARAGRAPHS, 180-260 words in total)\nOpen with a bold topic sentence on the main dynamic, with no segue back to the Opening Assessment. Synthesise the key FCV dynamics that have shaped implementation to date and that the remaining period must navigate."),
 ]
 
 
@@ -3405,7 +3407,7 @@ def _stage3_contract_text() -> str:
     end = contract.find(_STANDARD_STYLE_PARAGRAPH_END, start)
     if start < 0 or end < 0:
         return contract
-    paragraph = _STAGE3_PROSE_STYLE_PARAGRAPH + _STAGE3_PROSE_QUALITIES + SNAPSHOT_RULES
+    paragraph = _STAGE3_PROSE_STYLE_PARAGRAPH + _STAGE3_PROSE_QUALITIES + NORMAL_SUMMARY_RULES
     return contract[:start] + paragraph + contract[end + len(_STANDARD_STYLE_PARAGRAPH_END):]
 
 
@@ -3446,12 +3448,26 @@ _STANDARD_CONCISE_READOUT_SCHEMA = '''  "concise_readout": {
     ],
     "strengths_transition": "One sentence linking the strengths to the priorities",
     "priorities_transition": "One sentence introducing the priority actions",
-    "closing": "One or two sentences synthesizing the implications without adding new claims"
+    "closing": "One or two sentences synthesizing the implications without adding new claims",
+    "summary": [
+      "Executive summary paragraph 1: the FCV setting, with one key fact and figure, and what the design gets right",
+      "Executive summary paragraph 2: opens by linking back to paragraph 1, then the main gaps, what could go wrong and where they can still be settled"
+    ],
+    "before_review": {
+      "for_review": "What the documents under review need to commit to before the upcoming review",
+      "after_approval": "What can follow, and the condition, dated commitment or later review that holds it"
+    },
+    "review_close": [
+      "Paragraph 1: the one aim the priorities share",
+      "Paragraph 2: what the review should be able to answer and which document carries each commitment",
+      "Paragraph 3: what can follow and where supervision takes over"
+    ]
   },
 '''
 
 _STANDARD_CONCISE_PRIORITY_SCHEMA = '''      "concise": {
         "title": "Plain-language action title",
+        "summary": "Exactly two plain sentences for the executive summary: the gap and what could happen, then the action and the document or section where it goes",
         "gap": "Optional 35-50 word, exactly two-sentence, grounded account of the canonical gap and why it matters",
         "why": "Required 20-35 word project-specific gap, delivery consequence and FCV mechanism",
         "how": [
@@ -4374,6 +4390,9 @@ def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context
             review_stage, regime_context, review_mode, doc_type=doc_type
         )
         stage_prompt = stage_prompt + review_stage_mod.checklist_prompt_block(column)
+        if '"before_review"' in stage_prompt:
+            stage_prompt = stage_prompt + review_stage_mod.before_review_prompt_block(
+                review_stage, regime_context, doc_type, review_mode=review_mode)
     return stage_prompt
 
 
@@ -4388,9 +4407,15 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
         'review_stage_label': review_stage_mod.REVIEW_STAGES.get(stage, {}).get('label', ''),
         'review_stage_notice': review_stage_mod.stage_conflict_notice(regime_context, review_stage),
         'dd_checklist': rows,
-        'dd_checklist_column': review_stage_mod.COLUMN_LABELS.get(column, '') if column else '',
+        'dd_checklist_column': review_stage_mod.checklist_column_label(column, regime_context, review_stage) if column else '',
+        'dd_checklist_intro': review_stage_mod.CHECKLIST_INTRO if column else '',
+        'dd_checklist_read_definitions': review_stage_mod.READ_DEFINITIONS if column else '',
+        'next_review_label': review_stage_mod.next_review_label(review_stage, regime_context, doc_type, review_mode),
+        'after_review_label': review_stage_mod.after_review_label(
+            review_stage_mod.next_review_label(review_stage, regime_context, doc_type, review_mode)),
         'dd_checklist_calibration': review_stage_mod.checklist_calibration_note(column) if column else '',
         'dd_checklist_note': note,
+        'watch_list': review_stage_mod.normalize_watch_list((parsed or {}).get('watch_list')),
     }
 
 
@@ -4420,10 +4445,16 @@ def _blocking_with_keepalive(fn, holder, interval=10.0, stage=None):
 STAGE3_RECOVERABLE_FAILURES = frozenset({'missing', 'invalid', 'empty', 'malformed'})
 
 
-def _stage3_json_template(is_impl=False) -> str:
-    prompt = DEFAULT_PROMPTS.get('impl_3' if is_impl else '3', '') or ''
+def _stage3_json_template(is_impl=False, stage_prompt='') -> str:
+    prompt = stage_prompt or DEFAULT_PROMPTS.get('impl_3' if is_impl else '3', '') or ''
     match = re.search(r'%%%JSON_START%%%\s*(\{.*?)\s*%%%JSON_END%%%', prompt, re.DOTALL)
-    return match.group(1).strip()[:12000] if match else ''
+    return match.group(1).strip()[:20000] if match else ''
+
+
+def _thinking_off_for_model(model: str) -> dict:
+    """Disable default thinking on Claude 5.5 non-tool JSON calls so thinking does not
+    consume the output budget. Sonnet 5.5 rejects 'disabled' and requires 'between_tools'."""
+    return {'type': 'disabled'} if 'haiku' in str(model or '').lower() else {'type': 'between_tools'}
 
 
 def recover_stage3_priorities(stage_output, parsed, reparse, *, template='', call=None):
@@ -4442,7 +4473,8 @@ def recover_stage3_priorities(stage_output, parsed, reparse, *, template='', cal
         f"block is {'missing or cut off' if failure == 'missing' else 'empty' if failure == 'empty' else 'invalid'}."
         + nl + "Return ONLY the complete JSON block between %%%JSON_START%%% and %%%JSON_END%%%, with valid JSON. "
         "Copy the priorities, ratings and summaries exactly as the note states them; add nothing new. "
-        "Keep any partial JSON's structure and values."
+        "Keep any partial JSON's structure and values. Preserve concise_readout, each priority's concise object, "
+        "and dd_checklist if present in the partial block or template."
         + (nl + "Use this structure:" + nl + template if template else '')
         + nl + nl + "NOTE:" + nl + body
     )
@@ -4451,6 +4483,7 @@ def recover_stage3_priorities(stage_output, parsed, reparse, *, template='', cal
             def call(message):
                 response = get_client().messages.create(
                     model=MODEL_STANDARD, max_tokens=16000,
+                    thinking=_thinking_off_for_model(MODEL_STANDARD),
                     messages=[{'role': 'user', 'content': message}],
                 )
                 return ''.join(getattr(block, 'text', '') for block in response.content)
@@ -4500,27 +4533,56 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
 
     The checklist comes from one extra call over the finished reader (the reader itself
     must stay byte-identical to its canonical rebuild, so the rows travel alongside it).
-    Any failure omits the checklist rather than substituting weaker text."""
+    Any failure omits the checklist rather than substituting weaker text.
+
+    The same call returns the readout fields (2026-12-04): the executive summary, short priority
+    titles, summaries and "Where in the PAD" locations, and the before-review close, as
+    ``climate_readout``. A run with priorities but no usable readout shows the detailed note alone."""
     regime = review_stage_mod.apply_review_stage(dict(operation_context or {}), review_stage)
     column, _note = review_stage_mod.checklist_column(review_stage, regime, review_mode)
+    reader = reader if isinstance(reader, dict) else {}
+    ranks = [p.get('rank') for p in reader.get('priorities') or [] if isinstance(p, dict)]
+    # A reader with no priorities gets no readout (the detailed note covers it); with no checklist
+    # column either, there is nothing to ask for, so no call is made.
+    readout_block = (review_stage_mod.climate_readout_prompt_block(review_stage, regime, review_mode=review_mode)
+                     if ranks else '')
     parsed = {}
-    if column:
-        try:
-            if call is None:
-                def call(prompt):
-                    response = get_client().messages.create(
-                        model=MODEL_STANDARD, max_tokens=2000,
-                        messages=[{'role': 'user', 'content': prompt}],
-                    )
-                    return ''.join(getattr(block, 'text', '') for block in response.content)
-            text = call(review_stage_mod.climate_checklist_prompt(column, reader)) or ''
-            match = re.search(r'\{[\s\S]*\}', text)
-            parsed = json.loads(match.group(0)) if match else {}
-        except Exception as error:  # noqa: BLE001 - optional add-on; never fail the run
-            app.logger.warning('Climate due-diligence checklist omitted: %s', type(error).__name__)
-            parsed = {}
-    return review_stage_done_fields(parsed if isinstance(parsed, dict) else {},
-                                    review_stage, regime, review_mode)
+    try:
+        if not column and not readout_block:
+            raise LookupError('nothing to ask for')
+        if call is None:
+            def call(prompt):
+                response = get_client().messages.create(
+                    model=MODEL_STANDARD, max_tokens=9000,
+                    thinking=_thinking_off_for_model(MODEL_STANDARD),
+                    messages=[{'role': 'user', 'content': prompt}],
+                )
+                return ''.join(getattr(block, 'text', '') for block in response.content)
+        text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block)) or ''
+        match = re.search(r'\{[\s\S]*\}', text)
+        if not match:
+            app.logger.warning(
+                'Climate due-diligence checklist omitted: no JSON object in response (chars=%s)',
+                len(text),
+            )
+        parsed = json.loads(match.group(0)) if match else {}
+    except LookupError:
+        parsed = {}
+    except Exception as error:  # noqa: BLE001 - optional add-on; never fail the run
+        app.logger.warning('Climate due-diligence checklist omitted: %s', type(error).__name__)
+        parsed = {}
+    parsed = parsed if isinstance(parsed, dict) else {}
+    fields = review_stage_done_fields(parsed, review_stage, regime, review_mode)
+    fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
+    if column or readout_block:
+        app.logger.info(
+            'Climate checklist/readout done: dd_rows=%s watch=%s has_readout=%s chars=%s',
+            len(fields.get('dd_checklist') or []),
+            len(fields.get('watch_list') or []),
+            bool(fields.get('climate_readout')),
+            len(locals().get('text', '') or ''),
+        )
+    return fields
 
 
 def extract_horizon_considerations(stage3_output: str) -> str:
@@ -5984,12 +6046,12 @@ IMPORTANT: The JSON block must come AFTER all narrative text. Do not include any
 After the %%%JSON_END%%% block, add a separate section:
 
 ### Watch List for Supervision
-*These are FCV risks or dynamics the team cannot act on now but should monitor during implementation. They do not affect the FCV ratings above.*
 
-List 2-4 risks or dynamics to track during implementation. Each item must:
+List 3 risks or dynamics to track during implementation (fewer only if fewer specific items exist). Each item must:
 - Identify a specific FCV risk or dynamic that is beyond the current preparation scope but relevant to implementation
-- Name the WBG vehicle through which it should be tracked — one of: ISR risk flag, Mid-Term Review agenda item, RRA update, or restructuring trigger
-- Be written as a brief paragraph (2-3 sentences)
+- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).**
+- Follow the label with two plain sentences: what to watch, and what the team would check or do
+- Where an item cites an external fact, prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources; name the source and its date, mark an undated page "(page undated)", and use the source's own wording for figures. Other sources may be used when named and dated.
 
 Do NOT include vague or catch-all observations. If you cannot name a specific tracking vehicle for an item, omit it.
 Do NOT include these in the JSON block or priority cards — they are narrative-only.
@@ -6619,12 +6681,12 @@ IMPORTANT: Copy `fcv_rating` and `fcv_responsiveness_rating` EXACTLY from Stage 
 After the %%%JSON_END%%% block, add a separate section:
 
 ### Watch List for Supervision
-*These are FCV risks or dynamics the team cannot act on now but should monitor during implementation. They do not affect the FCV ratings above.*
 
-List 2-4 risks or dynamics to track during implementation. Each item must:
+List 3 risks or dynamics to track during implementation (fewer only if fewer specific items exist). Each item must:
 - Identify a specific FCV risk or dynamic that is beyond the current preparation scope but relevant to implementation
-- Name the WBG vehicle through which it should be tracked — one of: ISR risk flag, Mid-Term Review agenda item, RRA update, or restructuring trigger
-- Be written as a brief paragraph (2-3 sentences)
+- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).**
+- Follow the label with two plain sentences: what to watch, and what the team would check or do
+- Where an item cites an external fact, prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources; name the source and its date, mark an undated page "(page undated)", and use the source's own wording for figures. Other sources may be used when named and dated.
 
 Do NOT include vague or catch-all observations. If you cannot name a specific tracking vehicle for an item, omit it.
 Do NOT include these in the JSON block or priority cards — they are narrative-only.
@@ -6920,7 +6982,7 @@ def _md_to_docx_para(doc, text: str, heading_color=None):
         heading_matched = False
         for level, prefix in [(3, '### '), (2, '## '), (1, '# ')]:
             if line.startswith(prefix):
-                heading_text = line[len(prefix):].strip()
+                heading_text = re.sub(r'\s*\u2014\s*', ' - ', line[len(prefix):].strip())
                 h = doc.add_heading(heading_text, level=level)
                 if h.runs:
                     h.runs[0].font.color.rgb = color
@@ -6931,7 +6993,7 @@ def _md_to_docx_para(doc, text: str, heading_color=None):
 
         # Bullets and body text
         is_bullet = line.startswith('- ') or line.startswith('* ')
-        clean = line[2:] if is_bullet else line
+        clean = re.sub(r'\s*\u2014\s*', ' - ', line[2:] if is_bullet else line)
 
         style = 'List Bullet' if is_bullet else 'Normal'
         try:
@@ -6997,7 +7059,7 @@ def _add_md_table(doc, md_text: str):
     for j, text in enumerate(header_cells[:n_cols]):
         p = hdr_cells[j].paragraphs[0]
         p.clear()
-        run = p.add_run(text)
+        run = p.add_run(re.sub(r'\s*\u2014\s*', ' - ', text))
         run.bold = True
         run.font.size = Pt(9)
         run.font.color.rgb = WB_NAVY
@@ -7008,7 +7070,7 @@ def _add_md_table(doc, md_text: str):
         for j, text in enumerate(row_data[:n_cols]):
             p = row_cells[j].paragraphs[0]
             p.clear()
-            run = p.add_run(text)
+            run = p.add_run(re.sub(r'\s*\u2014\s*', ' - ', text))
             run.font.size = Pt(9)
 
     return True
@@ -7085,7 +7147,7 @@ def _normalize_concise_readout(
             return None
         strengths.append({"title": title, "text": text})
 
-    return {
+    result = {
         "strengths_transition": strengths_transition,
         "priorities_transition": priorities_transition,
         "closing": closing,
@@ -7093,6 +7155,29 @@ def _normalize_concise_readout(
         "overview": overview,
         "strengths": strengths,
     }
+    if allow_standard:
+        # Executive summary and the stage-aware close (2026-12-04): optional, so older
+        # saved sessions and partial outputs still validate; the display falls back.
+        summary = _clean_concise_paragraphs(value.get("summary"), 2)
+        if summary:
+            result["summary"] = summary
+        before = value.get("before_review")
+        if isinstance(before, dict):
+            for_review = _clean_concise_string(before.get("for_review"))
+            after_approval = _clean_concise_string(before.get("after_approval"))
+            if for_review:
+                result["before_review"] = {"for_review": for_review, "after_approval": after_approval}
+        review_close = _clean_concise_paragraphs(value.get("review_close"), 3)
+        if review_close:
+            result["review_close"] = review_close
+    return result
+
+
+def _clean_concise_paragraphs(value: Any, limit: int) -> list[str]:
+    """Return up to ``limit`` non-empty cleaned paragraph strings from a list (or one string)."""
+    items = value if isinstance(value, list) else [value] if isinstance(value, str) else []
+    paragraphs = [_clean_concise_string(item) for item in items if isinstance(item, str)]
+    return [para for para in paragraphs if para][:limit]
 
 
 def _normalize_project_cycle(value: Any) -> dict[str, str] | None:
@@ -7173,6 +7258,9 @@ def _normalize_concise_priority(
     }
     if allow_standard:
         result["gap"] = gap
+        summary = _clean_concise_string(value.get("summary"))
+        if summary:
+            result["summary"] = summary
     return result
 
 
@@ -7557,6 +7645,10 @@ def extract_priorities(
                     and _concise_gap_is_aligned(priority, gap)
                 ):
                     item["gap"] = item.get("why", "")
+                # The executive-summary line gets the same grounding check as the gap; an ungrounded
+                # one is dropped, so the summary view falls back to `why` (2026-12-04 review).
+                if item.get("summary") and not _concise_gap_is_aligned(priority, item["summary"]):
+                    item.pop("summary", None)
             items.append(item)
         concise_ok = all(item is not None for item in items)
     if concise_ok:
@@ -11411,7 +11503,7 @@ def run_stage():
                         yield from _blocking_with_keepalive(
                             lambda: recover_stage3_priorities(
                                 _failed_text, _failed_parse, _reparse_s3,
-                                template=_stage3_json_template(is_impl)),
+                                template=_stage3_json_template(is_impl, stage_prompt=stage_prompt)),
                             _recovery, stage=3)
                         if 'result' in _recovery:
                             full_text, parsed = _recovery['result']
@@ -11847,7 +11939,7 @@ class _EnteredStream:
         return self._ctx.__exit__(*exc_info)
 
 
-def stream_with_model_fallback(client, *, model, **kwargs):
+def stream_with_model_fallback(client, *, model, fallback_thinking=None, **kwargs):
     """Open client.messages.stream, returning (stream_context, model_used).
 
     Under provider mai, when the requested model is MODEL_REASONING and opening the
@@ -11869,7 +11961,10 @@ def stream_with_model_fallback(client, *, model, **kwargs):
             type(exc).__name__,
             MODEL_STANDARD,
         )
-    ctx = client.messages.stream(model=MODEL_STANDARD, **kwargs)
+    fallback_kwargs = dict(kwargs)
+    if fallback_thinking is not None and 'thinking' not in fallback_kwargs:
+        fallback_kwargs['thinking'] = fallback_thinking
+    ctx = client.messages.stream(model=MODEL_STANDARD, **fallback_kwargs)
     stream = ctx.__enter__()
     return _EnteredStream(ctx, stream), MODEL_STANDARD
 
@@ -12082,6 +12177,7 @@ def _stream_stage(
                     model=_stage_model(stage_num),
                     max_tokens=max_tokens,
                     messages=messages,
+                    fallback_thinking=_thinking_off_for_model(MODEL_STANDARD) if stage_num == 3 else None,
                 )
                 state.model_notice = (
                     MODEL_FALLBACK_NOTICE if _used_model != _stage_model(stage_num) else None
@@ -12583,6 +12679,11 @@ def run_express():
                         ),
                         _dd_holder, stage=3,
                     )
+                    if _dd_holder.get('error'):
+                        app.logger.warning(
+                            'Climate due-diligence checklist worker error: %s',
+                            type(_dd_holder['error']).__name__,
+                        )
                     climate_dd_fields = _dd_holder.get('result') or {}
                     yield "data: " + json.dumps({
                         'stage_done': 3,
@@ -13402,7 +13503,7 @@ def run_express():
                     yield from _blocking_with_keepalive(
                         lambda: recover_stage3_priorities(
                             _failed_text_e, _failed_parse_e, _reparse_s3e,
-                            template=_stage3_json_template(is_impl)),
+                            template=_stage3_json_template(is_impl, stage_prompt=stage3_prompt)),
                         _recovery_e, stage=3)
                     if 'result' in _recovery_e:
                         stage3_output, parsed = _recovery_e['result']
@@ -14387,6 +14488,8 @@ def _word_report_meta(data, title='FCV Recommendations Note'):
     review_mode = supplied_text(metadata.get('review_mode'))
     if review_mode:
         report_meta['review_mode'] = review_mode
+    if isinstance(data, dict) and isinstance(data.get('country_programme_context'), dict):
+        report_meta['country_programme_context'] = data['country_programme_context']
     return report_meta
 
 
@@ -14400,6 +14503,115 @@ def _is_opening_heading(line):
     title = stripped[hashes:].strip().lstrip('*_').strip().lower()
     head = 'opening assessment'
     return title.startswith(head) and not title[len(head):len(head) + 1].isalnum()
+
+
+NORMAL_BASIS_JUDGMENT = (
+    "Sensitivity and responsiveness judgments are the tool's own, not an official WBG classification, and "
+    "this note is not a compliance, eligibility, adequacy or clearance decision."
+)
+NORMAL_BASIS_ABSENCE = "Where the note says something is missing, it means it was not found in the documents supplied."
+# Mirrors NORMAL_GUIDANCE in static/fcv_readout.js (Annex C of the normal Word note).
+NORMAL_GUIDANCE = [
+    {"title": "A World Bank Group Strategy for Engaging in FCV Settings (2026-2030)", "url": "https://www.worldbank.org/en/topic/fragilityconflictviolence/publication/a-wbg-strategy-for-engaging-in-fcv-settings-2026-2030", "use": "The current framework for FCV engagement, built on four shifts: anticipate better, adopt a differentiated approach, deliver as one WBG on jobs, and strengthen the toolkit, partnerships and staffing."},
+    {"title": "Classification of Fragile and Conflict-Affected Situations", "url": "https://www.worldbank.org/en/topic/fragilityconflictviolence/brief/classification-of-fragile-and-conflict-affected-situations", "use": "Confirms whether the country is on the current FCS list, which shapes the policy flexibilities and financing that may apply."},
+    {"title": "Pathways for Peace: Inclusive Approaches to Preventing Violent Conflict", "url": "https://www.worldbank.org/en/topic/fragilityconflictviolence/publication/pathways-for-peace-inclusive-approaches-to-preventing-violent-conflict", "use": "The joint UN and World Bank study on how exclusion drives conflict risk; useful when framing targeting, inclusion and prevention choices."},
+    {"title": "Environmental and Social Framework", "url": "https://www.worldbank.org/en/projects-operations/environmental-and-social-framework", "use": "The standards behind risk assessment, stakeholder engagement and grievance arrangements (including ESS1 and ESS10), with links to the supporting good practice notes."},
+    {"title": "Good Practice Note: Addressing SEA/SH in Human Development Operations", "url": "https://thedocs.worldbank.org/en/doc/e2ff01be0f07c82d73bc0c5e7ddf394f-0290032022/original/ESF-Good-Practice-Note-on-Addressing-SEA-SH-in-HD-Operations-First-Edition-September-16-2022.pdf", "use": "Advisory guidance on preventing and responding to sexual exploitation, abuse and harassment in health, education and social protection operations."},
+    {"title": "Good Practice Note: Addressing SEA/SH in Investment Project Financing involving Major Civil Works", "url": "https://thedocs.worldbank.org/en/doc/6f3d9ddc6010c4221315dd1282958e41-0290032022/original/SEA-SH-Civil-Works-GPN-Third-Edition-Final-October-12-2022.pdf", "use": "Advisory guidance on SEA/SH risk screening, codes of conduct and survivor-centred response where projects finance civil works."},
+    {"title": "Forced Displacement", "url": "https://www.worldbank.org/en/topic/forced-displacement", "use": "Bank resources on refugees, internally displaced people and host communities; relevant where returnees or displaced people are among the beneficiaries."},
+]
+
+
+def normal_word_narrative(summary):
+    """Normal-route Word narrative: "Executive Summary" becomes 01 Overall Assessment and the Opening
+    Assessment sub-heading is dropped, so its two paragraphs open the section (2026-12-04)."""
+    text = re.sub(r'(?im)^##\s+\**executive summary\**\s*$', '## Overall Assessment', str(summary or ''))
+    return re.sub(r'(?im)^###\s+\**opening assessment\**[^\n]*\n?', '', text)
+
+
+def priority_where(priority):
+    """Distinct document elements named by a priority's actions (normal-route summary table)."""
+    seen, out = set(), []
+    for action in priority.get('actions') or []:
+        element = re.split(r'[,(]', str((action or {}).get('document_element') or ''))[0].strip()
+        if element and element.casefold() not in seen:
+            seen.add(element.casefold())
+            out.append(element)
+    return '; '.join(out[:3])
+
+
+def normal_implementation_note(priority):
+    """One implementation-note line: the note, then Who acts and Resources."""
+    note = str(priority.get('implementation_note') or '').strip()
+    if not note and isinstance(priority.get('project_cycle'), dict):
+        note = str(priority['project_cycle'].get('primary_text') or '').strip()
+    who = ' · '.join(part for part in (
+        f"Who acts: {priority['who_acts']}" if priority.get('who_acts') else '',
+        f"Resources: {priority['resources']}" if priority.get('resources') else '',
+    ) if part)
+    return ' '.join(part for part in (note, who) if part)
+
+
+_TAG_JUSTIFICATION_RE = re.compile(r'[ \t]*Tagged \[(?:S|R|S\+R)\][^.]*\.')
+
+
+def _strip_tag_notes(text) -> str:
+    """Card prose only: drop model sentences that justify the S/R tag (mirrors browser stripTagNotes)."""
+    return _TAG_JUSTIFICATION_RE.sub('', str(text or '')).strip()
+
+
+def _programme_context_basis(ctx) -> str:
+    if not isinstance(ctx, dict):
+        return ''
+    cpf_basis = str(ctx.get('cpf_basis') or '').strip()
+    if not cpf_basis:
+        return ''
+    freshness = str(ctx.get('freshness_note') or '').strip()
+    parts = [f"Country strategy basis: {cpf_basis.rstrip('.')}."]
+    if freshness:
+        parts.append(freshness.rstrip('.') + '.')
+    parts.append('Uploaded documents take precedence over automatically retrieved country programme context.')
+    return ' '.join(parts)
+
+
+def _programme_context_link_items(ctx) -> list[dict]:
+    if not isinstance(ctx, dict):
+        return []
+    raw = ctx.get('sources')
+    if not isinstance(raw, list):
+        return []
+    from live_source_policy import safe_public_url
+    seen, items = set(), []
+    for src in raw:
+        if not isinstance(src, dict):
+            continue
+        url = safe_public_url(src.get('url'))
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        title = str(src.get('title') or '').strip() or url
+        kind = str(src.get('kind') or '').strip().upper()
+        pid = str(src.get('project_id') or '').strip()
+        dt = str(src.get('date') or '').strip()
+        tag = 'Peer FCV lesson (illustrative only)' if src.get('is_peer') else ' · '.join(
+            p for p in (kind, pid, dt) if p
+        )
+        items.append({'title': title, 'url': url, 'use': tag})
+    return items
+
+
+def normal_basis_text(meta, programme_context=None):
+    """Grey basis line closing the normal main body (the contact line is added by Report.closing)."""
+    meta = meta if isinstance(meta, dict) else {}
+    files = meta.get('project_file_names')
+    if isinstance(files, dict):
+        files = files.get('project') or files.get('files') or []
+    if isinstance(files, str):
+        files = [files]
+    names = [str(name).strip() for name in (files or []) if str(name).strip()]
+    lead = f"Documents reviewed: {', '.join(names)}." if names else ''
+    prog_basis = _programme_context_basis(programme_context)
+    return ' '.join(part for part in (lead, prog_basis, NORMAL_BASIS_JUDGMENT, NORMAL_BASIS_ABSENCE) if part)
 
 
 def split_opening_assessment(summary):
@@ -14444,7 +14656,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list', 'climate_readout')},
         )
         verified_buf.seek(0)
         from flask import send_file
@@ -14656,6 +14868,10 @@ def download_report():
             p.paragraph_format.space_before = Pt(space_before)
         return p
 
+    def _house_para(text):
+        # House style: bold the first sentence only when the paragraph has two or more sentences.
+        report.body(text, bold_lead=bool(take_sentences(text, 1)[1]))
+
     def add_field(label, value):
         """Render a field as an approved label and narrative paragraph."""
         if not value:
@@ -14784,12 +15000,9 @@ def download_report():
 
     # 2026-11-27 (owner): on the normal route the Opening assessment moves from the Executive Summary
     # into one overview box at the top, replacing the two S/R snapshot tiles (browser: fcv_readout.js).
+    # 2026-12-04 restructure: no snapshot box on the normal route; its two-paragraph Opening Assessment
+    # opens 01 Overall Assessment (normal_word_narrative). The legacy climate lens never split it.
     overview_text = ''
-    if not climate_active:
-        split_text, split_rest = split_opening_assessment(summary)
-        # A body that is only a reviewer note stays in the Executive Summary; the S/R tiles show.
-        if split_verify_notes(split_text)[0]:
-            overview_text, summary = split_text, split_rest
 
     def add_rating_scorecard():
         if overview_text:
@@ -15279,25 +15492,36 @@ def download_report():
         )
         report.banner()
         report.be_aware(BE_AWARE)
-        add_rating_scorecard()
+        implementation_mode = (
+            str(meta.get('review_mode') or 'design').strip().casefold()
+            == 'implementation'
+        )
+        concise_readout = data.get('concise_readout') if isinstance(data.get('concise_readout'), dict) else {}
+        if climate_active:
+            add_rating_scorecard()
+        elif priorities:
+            # One caution area: the advisory sentence sits with the caution box, not in 04.
+            report.body(priority_advisory_text(implementation=implementation_mode),
+                        size=9.5, color='5F6B7A', bold_lead=False)
 
-        # ── Main narrative (executive summary, operational context, strengths, gaps) ──
+        # ── Main narrative (overall assessment, operational context, strengths, gaps) ──
         # The summary text uses markdown headings (## / ###) and body paragraphs.
         # _md_to_docx_para handles headings, skips ---, handles bold/italic.
-        # The LLM narrative opens with "This analysis places [country]..." — no duplicate box needed.
         if summary:
-            add_markdown(bullet_finding_sections(summary))
+            narrative = summary if climate_active else normal_word_narrative(summary)
+            add_markdown(bullet_finding_sections(narrative))
 
-        # ── AI caveat (appended after the LLM's classification paragraph) ──
-        _add_single_para(
-            'This is a subjective judgement on the part of this AI tool and does not constitute an official WBG classification.',
-            size=9, color=WB_GRAY, italic=True, space_before=0, space_after=8
-        )
+        # ── AI caveat (legacy climate lens only; the normal route states it once in the basis line) ──
+        if climate_active:
+            _add_single_para(
+                'This is a subjective judgement on the part of this AI tool and does not constitute an official WBG classification.',
+                size=9, color=WB_GRAY, italic=True, space_before=0, space_after=8
+            )
 
         # Concrete route and source qualifications follow the assessment opening.
         if finalized_pad and approval_date:
             _add_single_para(
-                f'Retrospective screening — finalized PAD. This document was Board-approved in '
+                f'Retrospective screening - finalized PAD. This document was Board-approved in '
                 f'{approval_date}. The recommendations below represent the guidance this tool would '
                 f'have provided had the document been reviewed prior to appraisal.',
                 bold=True, color=AMBER,
@@ -15328,19 +15552,18 @@ def download_report():
         # ── Priority Actions for the Task Team ──
         if priorities:
             _add_section_heading('Priority Actions for the Task Team')
-            count_intro = (
-                f'Based on a three-stage assessment of the project documents, {len(priorities)} priority '
-                f'action{"s have" if len(priorities) != 1 else " has"} been identified to strengthen '
-                f'FCV sensitivity and responsiveness in the design and delivery of this project.'
-            )
-            implementation_mode = (
-                str(meta.get('review_mode') or 'design').strip().casefold()
-                == 'implementation'
-            )
-            priority_intro = count_intro + '\n\n' + priority_advisory_text(
-                implementation=implementation_mode
-            )
-            report.info_box(priority_intro, size=9.5, keep=True)
+            if climate_active:
+                count_intro = (
+                    f'Based on a three-stage assessment of the project documents, {len(priorities)} priority '
+                    f'action{"s have" if len(priorities) != 1 else " has"} been identified to strengthen '
+                    f'FCV sensitivity and responsiveness in the design and delivery of this project.'
+                )
+                priority_intro = count_intro + '\n\n' + priority_advisory_text(
+                    implementation=implementation_mode
+                )
+                report.info_box(priority_intro, size=9.5, keep=True)
+            elif str(concise_readout.get('priorities_transition') or '').strip():
+                _house_para(str(concise_readout['priorities_transition']).strip())
 
             overview_rows = []
             for i, priority in enumerate(priorities, start=1):
@@ -15359,17 +15582,18 @@ def download_report():
                     str(i),
                     (title, f'priority_{i}'),
                     str(priority.get('risk_level') or ''),
-                    str(timing or ''),
+                    str(timing or '') if climate_active else priority_where(priority),
                 ])
             report.data_table(
-                ['#', 'Priority Action', 'Priority Level', 'Timing'],
+                ['#', 'Priority Action', 'Priority Level', 'Timing' if climate_active else 'Where'],
                 [0.35, 4.25, 0.8, CONTENT_W - 5.4],
                 overview_rows,
                 pill_cols=(2,),
                 link_col=1,
             )
 
-            _add_section_heading('Strategic Priorities')
+            if climate_active:
+                _add_section_heading('Strategic Priorities')
             for i, priority in enumerate(priorities, start=1):
                 title = re.sub(
                     r'^Priority\s+\d+\s*[·•]\s*', '',
@@ -15387,7 +15611,7 @@ def download_report():
                     for label, value in (
                         ('Dimension', priority.get('fcv_dimension')),
                         ('Priority', priority.get('risk_level')),
-                        ('Timing', timing),
+                        ('Timing', timing if climate_active else ''),
                         ('Scope', priority.get('priority_scope')),
                         # Mechanism cards (readout option C): same marker as the browser tag.
                         ('Informed by', 'Sector lens' if priority.get('sector_cards') else ''),
@@ -15400,10 +15624,10 @@ def download_report():
 
                 if priority.get('the_gap'):
                     report.label('The Gap')
-                    _add_single_para(priority['the_gap'])
+                    _add_single_para(_strip_tag_notes(priority['the_gap']))
                 if priority.get('why_it_matters'):
                     report.label('Why It Matters')
-                    _add_single_para(priority['why_it_matters'])
+                    _add_single_para(_strip_tag_notes(priority['why_it_matters']))
 
                 actions = priority.get('actions', [])
                 if actions:
@@ -15417,7 +15641,7 @@ def download_report():
                                 f'{i}.{action_index}', document_element
                             )
                         if action.get('guidance'):
-                            _add_single_para(action['guidance'])
+                            _add_single_para(_strip_tag_notes(action['guidance']))
                         if action.get('suggested_language'):
                             report.drafting_box(
                                 str(action['suggested_language']),
@@ -15426,12 +15650,17 @@ def download_report():
                             )
 
                 practical_notes = []
-                if priority.get('implementation_note'):
+                if not climate_active:
+                    implementation_line = _strip_tag_notes(normal_implementation_note(priority))
+                    if implementation_line:
+                        practical_notes.append(('Implementation note', implementation_line))
+                elif priority.get('implementation_note'):
                     practical_notes.append((
                         'Implementation consideration',
-                        str(priority['implementation_note']),
+                        _strip_tag_notes(priority['implementation_note']),
                     ))
-                practical_notes.extend(add_priority_project_cycle(priority))
+                if climate_active:
+                    practical_notes.extend(add_priority_project_cycle(priority))
                 # cpf_alignment / rra_driver_alignment (2026-11-07) and the S/R tag, refresh_shift and
                 # authority_basis (2026-11-27) stay in the Stage 3 JSON (parity surface) but are not shown.
                 for label, key in (
@@ -15450,7 +15679,8 @@ def download_report():
                     practical_notes.extend(add_priority_climate_contribution(priority))
                     practical_notes.extend(add_priority_compliance(priority))
                 if practical_notes:
-                    report.grey_box('Practical considerations', practical_notes)
+                    report.grey_box('Practical considerations' if climate_active else 'Implementation note',
+                                    practical_notes)
 
                 who_when_resources = [
                     (label, str(priority[key]))
@@ -15461,14 +15691,15 @@ def download_report():
                     )
                     if priority.get(key)
                 ]
-                if who_when_resources:
+                if who_when_resources and climate_active:
                     report.who_strip(who_when_resources)
 
         # ── Sector checks (mechanism cards, readout option C): one small line, plus a grey box of at most
         # two considerations that did not fold into a priority. Absent fields (flag off) render nothing.
         _sector_line = str(data.get('sector_provenance') or '').strip()
         if not climate_valid and priorities and _sector_line:
-            report.small(_sector_line, italic=False)
+            if climate_active:
+                report.small(_sector_line, italic=False)
             _sector_extra = [a for a in (data.get('sector_additional') or [])
                              if isinstance(a, dict) and str(a.get('text') or '').strip()][:2]
             if _sector_extra:
@@ -15479,30 +15710,29 @@ def download_report():
                     for a in _sector_extra
                 ])
 
-        # ── Watch List for Supervision ──
-        if mid_cycle_watch:
-            _add_section_heading('Mid-Cycle FCV Watch')
-            for item in mid_cycle_watch:
-                _add_single_para(str(item), space_after=3)
+        review_close = [str(t).strip() for t in (concise_readout.get('review_close') or [])
+                        if isinstance(t, str) and t.strip()][:3]
+        if not climate_active and priorities and review_close:
+            label = str(data.get('next_review_label') or '').strip() or 'next review'
+            _add_section_heading(f'Before the {label}', level=2)
+            for paragraph in review_close:
+                _house_para(paragraph)
 
-        if dpf_watch:
-            _add_section_heading('DPF FCV Watch')
-            for item in dpf_watch:
-                _add_single_para(str(item), space_after=3)
+        # ── Watch List for Supervision (legacy climate lens: here; normal route: Annex B) ──
+        def add_watch_sections(level=1):
+            for heading, items in (('Mid-Cycle FCV Watch', mid_cycle_watch), ('DPF FCV Watch', dpf_watch),
+                                   ('P4R FCV Watch', p4r_watch), ('Regional FCV Watch', regional_watch)):
+                if items:
+                    _add_section_heading(heading, level=level)
+                    for item in items:
+                        _add_single_para(str(item), space_after=3)
+            if horizon:
+                if level == 1:
+                    _add_section_heading('Watch List for Supervision')
+                add_markdown(horizon)
 
-        if p4r_watch:
-            _add_section_heading('P4R FCV Watch')
-            for item in p4r_watch:
-                _add_single_para(str(item), space_after=3)
-
-        if regional_watch:
-            _add_section_heading('Regional FCV Watch')
-            for item in regional_watch:
-                _add_single_para(str(item), space_after=3)
-
-        if horizon:
-            _add_section_heading('Watch List for Supervision')
-            add_markdown(horizon)
+        if climate_active:
+            add_watch_sections()
 
         # ── Responses to Your Priority Points ──
         focus = data.get('focus_questions') or {}
@@ -15525,34 +15755,52 @@ def download_report():
                 if r.get('confidence_gap_note'):
                     _add_single_para('Note: ' + r['confidence_gap_note'], size=9, color=WB_LGRAY, italic=True, space_after=4)
 
-        # ── Annex: FCV Due-Diligence Checklist (2026-11-29) ──
+        if not climate_active:
+            report.closing(normal_basis_text(meta, programme_context=data.get('country_programme_context')))
+
+        # ── Annex A: Due-Diligence Checklist (2026-11-29; lettered annexes 2026-12-04) ──
         if not climate_valid:
             dd_rows = review_stage_mod.normalize_dd_checklist(data.get('dd_checklist'))
             if dd_rows:
                 column_label = str(data.get('dd_checklist_column') or '').strip()
-                cal_note = str(data.get('dd_checklist_calibration') or '').strip()
                 doc.add_page_break()
-                _add_section_heading('Annex: FCV Due-Diligence Checklist')
-                report.info_box(
-                    (cal_note + ' ' if cal_note else '')
-                    + 'The questions follow the FCV due-diligence review'
-                    + (f' ({column_label})' if column_label else '')
-                    + '. The notes say what the package shows on each question and where to look; '
-                    'they are not ratings.',
-                    size=9.5, keep=True,
-                )
+                annex_title = ('Annex: FCV Due-Diligence Checklist' if climate_active
+                               else 'Annex A. Due-Diligence Checklist')
+                report.h1(annex_title + (f' ({column_label})' if column_label else ''), numbered=False)
+                report.info_box(review_stage_mod.checklist_word_intro(data), size=9.5, keep=True)
                 report.data_table(
-                    ['#', 'Question', 'Notes'],
-                    [0.35, 2.75, CONTENT_W - 3.1],
-                    [[str(i), f"{row['element']}: {row['question']}", row['note']]
-                     for i, row in enumerate(dd_rows, start=1)],
+                    ['#', 'Question', 'Indicative read and notes'],
+                    [0.35, 2.45, CONTENT_W - 2.8],
+                    review_stage_mod.checklist_word_rows(dd_rows),
                     keep_together=False,
                 )
 
-        # ── Annex: Stage 2 Assessment Tables ──
-        recs_table = under_hood.get('recs_table', '')
-        dnh_checklist = under_hood.get('dnh_checklist', '')
-        questions_map = under_hood.get('questions_map', '')
+        if not climate_active:
+            has_watch = any((mid_cycle_watch, dpf_watch, p4r_watch, regional_watch, horizon))
+            if has_watch:
+                doc.add_page_break()
+                report.h1('Annex B. Watch List for Supervision', numbered=False)
+                add_watch_sections(level=2)
+            report.h1('Annex C. Guidance and sources', numbered=False)
+            for item in NORMAL_GUIDANCE:
+                report.bullet(f"{item['title']}. {item['use']} {item['url']}")
+            prog_ctx = data.get('country_programme_context') if isinstance(data.get('country_programme_context'), dict) else {}
+            prog_items = _programme_context_link_items(prog_ctx)
+            if str(prog_ctx.get('cpf_basis') or '').strip() or prog_items:
+                report.h2_caps('World Bank country programme and portfolio context')
+                if str(prog_ctx.get('cpf_basis') or '').strip():
+                    freshness = str(prog_ctx.get('freshness_note') or '').strip()
+                    basis_line = f"Country strategy basis: {str(prog_ctx.get('cpf_basis')).strip()}"
+                    if freshness:
+                        basis_line += f" ({freshness})"
+                    report.body(basis_line, bold_lead=False)
+                if prog_items:
+                    report.link_items(prog_items)
+
+        # ── Annex: Stage 2 Assessment Tables (legacy climate lens only; the normal .html keeps them) ──
+        recs_table = under_hood.get('recs_table', '') if climate_active else ''
+        dnh_checklist = under_hood.get('dnh_checklist', '') if climate_active else ''
+        questions_map = under_hood.get('questions_map', '') if climate_active else ''
 
         if recs_table or dnh_checklist or questions_map:
             doc.add_page_break()
@@ -15656,10 +15904,11 @@ def download_report():
                     if sources:
                         _add_single_para(f'Source IDs: {sources}', size=8.5, color=WB_LGRAY, italic=True, space_after=5)
 
-        report.closing(
-            'This automated screening supports task-team judgment. '
-            'It is not a compliance, eligibility or clearance decision.'
-        )
+        if climate_active:
+            report.closing(
+                'This automated screening supports task-team judgment. '
+                'It is not a compliance, eligibility or clearance decision.'
+            )
 
         buf = io.BytesIO()
         doc.save(buf)

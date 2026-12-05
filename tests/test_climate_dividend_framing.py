@@ -31,7 +31,8 @@ def test_limits_remain_without_method_or_duplicate_source_catalogue():
     stream.seek(0)
     word = "\n".join(p.text for p in Document(stream).paragraphs)
     for text in (html, word):
-        assert "Limitations" in text
+        # Static HTML keeps a Limitations section; Word carries limitations in the basis line.
+        assert ("Limitations" in text) == (text is html)
         assert "Site-level information is not yet available." in text
         for removed in ("INTERNAL METHOD SENTINEL", "DUPLICATE SOURCE SENTINEL",
                         "How this analysis was produced", "Method, limitations, and sources"):

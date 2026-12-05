@@ -52,7 +52,7 @@ def test_exports_and_copy_carry_label():
     source = html()
     assert "classification_label:" in source and "FCVClassification.currentLabel()" in source
     assert source.count("exportClassificationHtml()") >= 3  # definition plus both HTML branches
-    assert "FCVClassification.withLabel(reportPlainText(html))" in source
+    assert "FCVClassification.withLabel(text)" in source and "const text=reportPlainText(html,view);" in source
     assert "FCVClassification.withLabel(el.innerText||'')" in source
 
 
