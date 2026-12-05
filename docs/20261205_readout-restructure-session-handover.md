@@ -4,17 +4,18 @@
 
 ## 1. State at handover
 
-- **Branch:** `feat/readout-exec-summary-restructure`, pushed. Last commit `6b6786e`. Never commit to `main`.
+- **Branch:** `feat/readout-exec-summary-restructure`, pushed. Last code commit `6b6786e` (the build on Posit); later commits are docs only. Never commit to `main`.
 - **Commits from session 3:**
   - `9f110e0`: research country check accepts adjective and plural forms (demonyms).
   - `94a9b69`: climate readout gets the Executive summary and Detailed note views, plus lettered Word annexes (Phase 4).
   - `c106583`: handover update after the climate phase.
   - `aae3d2e`: code-review fixes (section 3).
   - `6b6786e`: journal entry `2026-12-04 Readout restructure` in `docs/claude-journal.md`, `claude.md` updates, Posit as the default target.
+  - `16a509a`, `cb75c99` and the commit holding this version: handover notes only.
 - **PR:** not opened. The plan is to open it to `main` after the Posit validation runs pass review. Merge only when the owner asks.
 - **Posit:** build `6b6786ecc1d1` is live on `fcv-screener` (content guid `3933e9a5-1464-430d-ad77-07319a49ab86`), confirmed on `/health` by the deploy script.
 - **Render:** untouched this session. Production stays on `b66f1f73e91e`. The test service `fcv-agent-1` still points at `main`; I made no setting changes on it.
-- **Validation runs:** none sent yet. They are blocked on the owner's Posit sign-in (section 5).
+- **Validation runs:** none sent yet and no slot consumed. They are blocked on the owner finishing the Posit sign-in (section 5).
 
 ## 2. Read first
 
@@ -76,11 +77,15 @@
 
 - **Folder:** `output/20261204_paid-validation-runs/` (untracked).
   - `20261204_authorization.json`: the run record, written before any run. Append each run (start, finish, outcome) as it happens.
-  - `run_posit.py`: the driver. `python run_posit.py <build> <slot> <climate|normal> <primary> [context ...]`.
-    - It connects to the signed-in debug Edge over CDP (`127.0.0.1:9222`) and checks `/health` for the build before sending anything.
+  - `run_posit_cdp.py`: **the driver to use.** `python run_posit_cdp.py <build> <slot> <climate|normal> <primary> [context ...]`.
+    - It talks raw CDP (the `websockets` package) to the signed-in Edge on `127.0.0.1:9222`, because Playwright `connect_over_cdp` hangs on that browser.
+    - It opens its own tab, sets the download folder (`downloads-<route>-<slot>/`), and reads `/health` inside the signed-in page. If the build does not match, or the page is not signed in, it stops before sending anything.
     - It creates `<route>-<slot>.started.lock` just before submitting, so a slot is never reused.
-    - It saves the setup, final and Detailed-note screenshots, the session JSON and the Word report.
-  - `run_validation.py`, `render_ui.py`: Render-era helpers. Legacy; do not use unless asked.
+    - It saves the setup, final and Detailed-note screenshots, the session JSON and the Word report as `20261204_<route>-<slot>-*`, and logs to `<route>-<slot>.log`.
+    - Not yet exercised end to end: watch the first run's log closely (file upload, lens click, downloads).
+  - `cdp_page.py`: helper for one tab (`text`, `shot`, `eval`, `click x y`), matched by a URL substring.
+  - `run_posit.py`: Playwright version. Superseded; it hangs on attach.
+  - `run_validation.py`, `render_ui.py`: Render-era helpers. Legacy; use only if the owner asks for a Render check.
   - `deploy.log`: the Posit deploy output.
 - **First batch (4 slots, none consumed):**
 
@@ -91,10 +96,13 @@
   | `chad` | normal | `FCV_Screener_test_cases\20260727_SYNTHETIC_new-model_project-paper_chad-lac-health.docx` | new-model regime and its labels |
   | `honduras` | normal | `FCV_Screener_test_cases\Honduras\Project Appraisal Document (PAD) clean.pdf` + RRA `.docx` as context | legacy PAD, "Decision Review" label |
 
-  Example: `cd output/20261204_paid-validation-runs && C:/WBG/Python313/python.exe run_posit.py 6b6786ecc1d1 syria climate "C:/Users/wb559324/OneDrive - WBG/Attachments/P515346 Syria STAR PAD ROC.docx"`. Run it in the background and watch `climate-syria.out`.
-- **Blocker:** the debug Edge (`--user-data-dir=C:/Users/wb559324/.claude/tools/edge-cdp-profile-20261202`) is on the Microsoft sign-in page. The owner must sign in there; never enter credentials. Relaunch it if it is closed:
-  `"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --remote-debugging-port=9222 --user-data-dir="C:/Users/wb559324/.claude/tools/edge-cdp-profile-20261202" --no-first-run "https://datanalytics-int.worldbank.org/fcv-screener/"`
-  If passkey sign-in keeps stalling, the fallback is the Claude Chrome extension (it was not connected this session) on the owner's normal browser.
+  `FCV_Screener_test_cases` is under `C:\Users\wb559324\OneDrive - WBG\fcv-project-screener\`. Example, run in the background with output to a file: `cd output/20261204_paid-validation-runs && C:/WBG/Python313/python.exe run_posit_cdp.py 6b6786ecc1d1 syria climate "C:/Users/wb559324/OneDrive - WBG/Attachments/P515346 Syria STAR PAD ROC.docx" > climate-syria.out 2>&1`.
+- **Blocker: the Posit sign-in.** The owner wants a browser already signed in to their profile; never enter credentials.
+  - On 2026-12-05 the Edge on `127.0.0.1:9222` was signed in to the owner's profile (WBG Intranet and mAI open). Posit still sent it to Microsoft "Pick an account".
+  - Selecting the existing `ljones12@` account (a mouse click through `cdp_page.py login.microsoftonline click 940 460`, no password) highlighted it, but sign-in went no further. It is most likely waiting on a Windows Hello, passkey or Authenticator prompt that only the owner can answer. Do not keep clicking; ask the owner to finish it.
+  - Check readiness with `curl -s http://127.0.0.1:9222/json/list`: a `datanalytics-int.worldbank.org` page whose title is not "Unauthorized" or "Sign in" means signed in.
+  - An earlier separate debug profile (`C:/Users/wb559324/.claude/tools/edge-cdp-profile-20261202`) also stalled at sign-in; the owner prefers their own signed-in browser.
+  - **Chrome fallback:** the Claude Chrome extension refused to connect because it is signed in to a different claude.ai account than Claude Code. The owner can fix this by signing the extension in with the same account, or by running `/logout` and `/login`.
 - **What to check in each run:**
   - **Executive summary:** two plain paragraphs, without the project size or dates restated, and paragraph 2 links back to paragraph 1. Per-priority summary lines that are on topic. Climate: short action-led titles and "Where in the PAD".
   - **Before-the-review close:** the label matches the regime (Decision Review for the Honduras PAD; the new-model label for Chad), and the "can follow" rule is respected.
@@ -117,8 +125,8 @@
 
 ## 7. Next steps, in order
 
-1. **Sign-in:** the owner signs in to Posit in the debug Edge window.
-2. **First batch:** run the four slots one at a time (Syria, Nigeria, Chad, Honduras), recording each in the run record. Review the screenshots and Word files against the section 5 checklist.
+1. **Sign-in:** the owner finishes the Posit sign-in in their signed-in Edge (or fixes the Chrome extension account). Confirm with `/json/list` before running.
+2. **First batch:** run the four slots one at a time with `run_posit_cdp.py` (Syria, Nigeria, Chad, Honduras), recording each in the run record. Review the screenshots and Word files against the section 5 checklist.
 3. **Fixes:** apply fixes on the branch, run the affected tests, commit, push, redeploy to Posit (standing approval), and rerun only the affected route. Keep within 15 runs.
 4. **Docs:** add a journal entry with the run outcomes, and update the parity log if prompts or schemas change.
 5. **PR:** open the PR to `main` (no PR template in the repo; no AI attribution in the body). Merge, and any Render production deploy, only when the owner asks.
@@ -130,20 +138,9 @@
 - **Grep over the whole `tests/` tree times out.** Use `grep -ln ... tests/*.py`, or a single file.
 - **Edge over CDP:**
   - this session the debug Edge listened on IPv4 `127.0.0.1:9222`, not `[::1]` as in `WINDOWS_ENV_NOTES.md`;
-  - Playwright `connect_over_cdp` hung for 180 s when stale sign-in pages and a FIDO prompt were open;
+  - Playwright `connect_over_cdp` hangs on this Edge (it connects, then never finishes attaching), so use raw CDP (`run_posit_cdp.py`, `cdp_page.py`);
   - closing every tab through `/json/close` quits that Edge entirely;
   - check tabs with `curl -s http://127.0.0.1:9222/json/list` first.
 - **Python string escapes in patch scripts:** a plain string `"WBG\fcv"` writes a form-feed character. Use raw strings or forward slashes for Windows paths, and scan edited files for control characters.
 - **No AI attribution** in commits or PR bodies (the owner's global rule overrides any harness attribution reminder).
 - **`git commit` prints "failed to delete .git/worktrees/...: Permission denied".** This is harmless; the commit still lands.
-
-## 9. Late update (2026-12-05): browser route for the Posit runs
-
-- **Use `run_posit_cdp.py`, not `run_posit.py`.** Playwright `connect_over_cdp` hangs on the owner's Edge (it connects, then never finishes attaching). The new driver in `output/20261204_paid-validation-runs/` talks raw CDP with the `websockets` package:
-  - opens its own tab and sets the download folder;
-  - checks `/health` inside the signed-in page before anything is sent;
-  - uses the same lock, screenshot and download outputs.
-  `cdp_page.py` is a small helper (`text`, `shot`, `eval`, `click x y`) for one tab.
-- **Which browser:** the owner wants a browser already signed in to their profile. On 2026-12-05 the Edge on `127.0.0.1:9222` had the WBG Intranet and mAI open. Posit still sent it to Microsoft "Pick an account". Selecting the existing `ljones12@` account (no password involved) highlighted it, but sign-in went no further, most likely waiting on a Windows Hello, passkey or Authenticator prompt only the owner can answer. Do not keep clicking; ask the owner to finish it.
-- **Chrome fallback:** the Claude Chrome extension refused to connect because it is signed in to a different claude.ai account than Claude Code. The owner can fix this by signing the extension in with the same account, or running `/logout` and `/login`.
-- **Still nothing sent:** no slot is consumed.
