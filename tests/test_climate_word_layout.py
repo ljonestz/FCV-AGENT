@@ -532,7 +532,8 @@ def test_offline_builder_scorecard_precedes_narrative_and_detail_ratings(
 
     blocks = list(_body_blocks(Document(path)))
     markers = [
-        _contains_index(blocks, marker) for marker in narrative_markers(data)
+        _contains_index(blocks, re.sub(r"\s*\u2014\s*", " - ", marker))
+        for marker in narrative_markers(data)
     ]
     scorecard_index = next(
         index

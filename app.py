@@ -232,9 +232,8 @@ STAGE_MAX_TOKENS = {
     # later classifier blocks were lost. Ceiling only; reservation cost +~USD0.08 per run.
     1: 16000,
     2: 32000,
-    # 48k (from 32k, 2026-11-08): the analytical prose layer plus Opus thinking cut the
-    # narrative off at 32k in a benchmark replay; 48k completed every run.
-    3: 48000,
+    # 64k (from 48k, 2026-12-05): Opus->Sonnet fallback on long PAD+RRA+readout+checklist runs hit 48k.
+    3: 64000,
 }
 # Native-climate Stage 3 formerly capped at 9000 (compact climate output); raised
 # for Opus 5.5 thinking headroom while staying below the standard Stage 3 budget.
@@ -4446,10 +4445,10 @@ def _blocking_with_keepalive(fn, holder, interval=10.0, stage=None):
 STAGE3_RECOVERABLE_FAILURES = frozenset({'missing', 'invalid', 'empty', 'malformed'})
 
 
-def _stage3_json_template(is_impl=False) -> str:
-    prompt = DEFAULT_PROMPTS.get('impl_3' if is_impl else '3', '') or ''
+def _stage3_json_template(is_impl=False, stage_prompt='') -> str:
+    prompt = stage_prompt or DEFAULT_PROMPTS.get('impl_3' if is_impl else '3', '') or ''
     match = re.search(r'%%%JSON_START%%%\s*(\{.*?)\s*%%%JSON_END%%%', prompt, re.DOTALL)
-    return match.group(1).strip()[:12000] if match else ''
+    return match.group(1).strip()[:20000] if match else ''
 
 
 def _thinking_off_for_model(model: str) -> dict:
@@ -4474,7 +4473,8 @@ def recover_stage3_priorities(stage_output, parsed, reparse, *, template='', cal
         f"block is {'missing or cut off' if failure == 'missing' else 'empty' if failure == 'empty' else 'invalid'}."
         + nl + "Return ONLY the complete JSON block between %%%JSON_START%%% and %%%JSON_END%%%, with valid JSON. "
         "Copy the priorities, ratings and summaries exactly as the note states them; add nothing new. "
-        "Keep any partial JSON's structure and values."
+        "Keep any partial JSON's structure and values. Preserve concise_readout, each priority's concise object, "
+        "and dd_checklist if present in the partial block or template."
         + (nl + "Use this structure:" + nl + template if template else '')
         + nl + nl + "NOTE:" + nl + body
     )
@@ -6982,7 +6982,7 @@ def _md_to_docx_para(doc, text: str, heading_color=None):
         heading_matched = False
         for level, prefix in [(3, '### '), (2, '## '), (1, '# ')]:
             if line.startswith(prefix):
-                heading_text = line[len(prefix):].strip()
+                heading_text = re.sub(r'\s*\u2014\s*', ' - ', line[len(prefix):].strip())
                 h = doc.add_heading(heading_text, level=level)
                 if h.runs:
                     h.runs[0].font.color.rgb = color
@@ -6993,7 +6993,7 @@ def _md_to_docx_para(doc, text: str, heading_color=None):
 
         # Bullets and body text
         is_bullet = line.startswith('- ') or line.startswith('* ')
-        clean = line[2:] if is_bullet else line
+        clean = re.sub(r'\s*\u2014\s*', ' - ', line[2:] if is_bullet else line)
 
         style = 'List Bullet' if is_bullet else 'Normal'
         try:
@@ -7059,7 +7059,7 @@ def _add_md_table(doc, md_text: str):
     for j, text in enumerate(header_cells[:n_cols]):
         p = hdr_cells[j].paragraphs[0]
         p.clear()
-        run = p.add_run(text)
+        run = p.add_run(re.sub(r'\s*\u2014\s*', ' - ', text))
         run.bold = True
         run.font.size = Pt(9)
         run.font.color.rgb = WB_NAVY
@@ -7070,7 +7070,7 @@ def _add_md_table(doc, md_text: str):
         for j, text in enumerate(row_data[:n_cols]):
             p = row_cells[j].paragraphs[0]
             p.clear()
-            run = p.add_run(text)
+            run = p.add_run(re.sub(r'\s*\u2014\s*', ' - ', text))
             run.font.size = Pt(9)
 
     return True
@@ -11503,7 +11503,7 @@ def run_stage():
                         yield from _blocking_with_keepalive(
                             lambda: recover_stage3_priorities(
                                 _failed_text, _failed_parse, _reparse_s3,
-                                template=_stage3_json_template(is_impl)),
+                                template=_stage3_json_template(is_impl, stage_prompt=stage_prompt)),
                             _recovery, stage=3)
                         if 'result' in _recovery:
                             full_text, parsed = _recovery['result']
@@ -11939,7 +11939,7 @@ class _EnteredStream:
         return self._ctx.__exit__(*exc_info)
 
 
-def stream_with_model_fallback(client, *, model, **kwargs):
+def stream_with_model_fallback(client, *, model, fallback_thinking=None, **kwargs):
     """Open client.messages.stream, returning (stream_context, model_used).
 
     Under provider mai, when the requested model is MODEL_REASONING and opening the
@@ -11961,7 +11961,10 @@ def stream_with_model_fallback(client, *, model, **kwargs):
             type(exc).__name__,
             MODEL_STANDARD,
         )
-    ctx = client.messages.stream(model=MODEL_STANDARD, **kwargs)
+    fallback_kwargs = dict(kwargs)
+    if fallback_thinking is not None and 'thinking' not in fallback_kwargs:
+        fallback_kwargs['thinking'] = fallback_thinking
+    ctx = client.messages.stream(model=MODEL_STANDARD, **fallback_kwargs)
     stream = ctx.__enter__()
     return _EnteredStream(ctx, stream), MODEL_STANDARD
 
@@ -12174,6 +12177,7 @@ def _stream_stage(
                     model=_stage_model(stage_num),
                     max_tokens=max_tokens,
                     messages=messages,
+                    fallback_thinking=_thinking_off_for_model(MODEL_STANDARD) if stage_num == 3 else None,
                 )
                 state.model_notice = (
                     MODEL_FALLBACK_NOTICE if _used_model != _stage_model(stage_num) else None
@@ -13499,7 +13503,7 @@ def run_express():
                     yield from _blocking_with_keepalive(
                         lambda: recover_stage3_priorities(
                             _failed_text_e, _failed_parse_e, _reparse_s3e,
-                            template=_stage3_json_template(is_impl)),
+                            template=_stage3_json_template(is_impl, stage_prompt=stage3_prompt)),
                         _recovery_e, stage=3)
                     if 'result' in _recovery_e:
                         stage3_output, parsed = _recovery_e['result']
@@ -14484,6 +14488,8 @@ def _word_report_meta(data, title='FCV Recommendations Note'):
     review_mode = supplied_text(metadata.get('review_mode'))
     if review_mode:
         report_meta['review_mode'] = review_mode
+    if isinstance(data, dict) and isinstance(data.get('country_programme_context'), dict):
+        report_meta['country_programme_context'] = data['country_programme_context']
     return report_meta
 
 
@@ -14546,7 +14552,55 @@ def normal_implementation_note(priority):
     return ' '.join(part for part in (note, who) if part)
 
 
-def normal_basis_text(meta):
+_TAG_JUSTIFICATION_RE = re.compile(r'[ \t]*Tagged \[(?:S|R|S\+R)\][^.]*\.')
+
+
+def _strip_tag_notes(text) -> str:
+    """Card prose only: drop model sentences that justify the S/R tag (mirrors browser stripTagNotes)."""
+    return _TAG_JUSTIFICATION_RE.sub('', str(text or '')).strip()
+
+
+def _programme_context_basis(ctx) -> str:
+    if not isinstance(ctx, dict):
+        return ''
+    cpf_basis = str(ctx.get('cpf_basis') or '').strip()
+    if not cpf_basis:
+        return ''
+    freshness = str(ctx.get('freshness_note') or '').strip()
+    parts = [f"Country strategy basis: {cpf_basis.rstrip('.')}."]
+    if freshness:
+        parts.append(freshness.rstrip('.') + '.')
+    parts.append('Uploaded documents take precedence over automatically retrieved country programme context.')
+    return ' '.join(parts)
+
+
+def _programme_context_link_items(ctx) -> list[dict]:
+    if not isinstance(ctx, dict):
+        return []
+    raw = ctx.get('sources')
+    if not isinstance(raw, list):
+        return []
+    from live_source_policy import safe_public_url
+    seen, items = set(), []
+    for src in raw:
+        if not isinstance(src, dict):
+            continue
+        url = safe_public_url(src.get('url'))
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        title = str(src.get('title') or '').strip() or url
+        kind = str(src.get('kind') or '').strip().upper()
+        pid = str(src.get('project_id') or '').strip()
+        dt = str(src.get('date') or '').strip()
+        tag = 'Peer FCV lesson (illustrative only)' if src.get('is_peer') else ' · '.join(
+            p for p in (kind, pid, dt) if p
+        )
+        items.append({'title': title, 'url': url, 'use': tag})
+    return items
+
+
+def normal_basis_text(meta, programme_context=None):
     """Grey basis line closing the normal main body (the contact line is added by Report.closing)."""
     meta = meta if isinstance(meta, dict) else {}
     files = meta.get('project_file_names')
@@ -14556,7 +14610,8 @@ def normal_basis_text(meta):
         files = [files]
     names = [str(name).strip() for name in (files or []) if str(name).strip()]
     lead = f"Documents reviewed: {', '.join(names)}." if names else ''
-    return ' '.join(part for part in (lead, NORMAL_BASIS_JUDGMENT, NORMAL_BASIS_ABSENCE) if part)
+    prog_basis = _programme_context_basis(programme_context)
+    return ' '.join(part for part in (lead, prog_basis, NORMAL_BASIS_JUDGMENT, NORMAL_BASIS_ABSENCE) if part)
 
 
 def split_opening_assessment(summary):
@@ -15466,7 +15521,7 @@ def download_report():
         # Concrete route and source qualifications follow the assessment opening.
         if finalized_pad and approval_date:
             _add_single_para(
-                f'Retrospective screening — finalized PAD. This document was Board-approved in '
+                f'Retrospective screening - finalized PAD. This document was Board-approved in '
                 f'{approval_date}. The recommendations below represent the guidance this tool would '
                 f'have provided had the document been reviewed prior to appraisal.',
                 bold=True, color=AMBER,
@@ -15569,10 +15624,10 @@ def download_report():
 
                 if priority.get('the_gap'):
                     report.label('The Gap')
-                    _add_single_para(priority['the_gap'])
+                    _add_single_para(_strip_tag_notes(priority['the_gap']))
                 if priority.get('why_it_matters'):
                     report.label('Why It Matters')
-                    _add_single_para(priority['why_it_matters'])
+                    _add_single_para(_strip_tag_notes(priority['why_it_matters']))
 
                 actions = priority.get('actions', [])
                 if actions:
@@ -15586,7 +15641,7 @@ def download_report():
                                 f'{i}.{action_index}', document_element
                             )
                         if action.get('guidance'):
-                            _add_single_para(action['guidance'])
+                            _add_single_para(_strip_tag_notes(action['guidance']))
                         if action.get('suggested_language'):
                             report.drafting_box(
                                 str(action['suggested_language']),
@@ -15596,13 +15651,13 @@ def download_report():
 
                 practical_notes = []
                 if not climate_active:
-                    implementation_line = normal_implementation_note(priority)
+                    implementation_line = _strip_tag_notes(normal_implementation_note(priority))
                     if implementation_line:
                         practical_notes.append(('Implementation note', implementation_line))
                 elif priority.get('implementation_note'):
                     practical_notes.append((
                         'Implementation consideration',
-                        str(priority['implementation_note']),
+                        _strip_tag_notes(priority['implementation_note']),
                     ))
                 if climate_active:
                     practical_notes.extend(add_priority_project_cycle(priority))
@@ -15701,7 +15756,7 @@ def download_report():
                     _add_single_para('Note: ' + r['confidence_gap_note'], size=9, color=WB_LGRAY, italic=True, space_after=4)
 
         if not climate_active:
-            report.closing(normal_basis_text(meta))
+            report.closing(normal_basis_text(meta, programme_context=data.get('country_programme_context')))
 
         # ── Annex A: Due-Diligence Checklist (2026-11-29; lettered annexes 2026-12-04) ──
         if not climate_valid:
@@ -15729,6 +15784,18 @@ def download_report():
             report.h1('Annex C. Guidance and sources', numbered=False)
             for item in NORMAL_GUIDANCE:
                 report.bullet(f"{item['title']}. {item['use']} {item['url']}")
+            prog_ctx = data.get('country_programme_context') if isinstance(data.get('country_programme_context'), dict) else {}
+            prog_items = _programme_context_link_items(prog_ctx)
+            if str(prog_ctx.get('cpf_basis') or '').strip() or prog_items:
+                report.h2_caps('World Bank country programme and portfolio context')
+                if str(prog_ctx.get('cpf_basis') or '').strip():
+                    freshness = str(prog_ctx.get('freshness_note') or '').strip()
+                    basis_line = f"Country strategy basis: {str(prog_ctx.get('cpf_basis')).strip()}"
+                    if freshness:
+                        basis_line += f" ({freshness})"
+                    report.body(basis_line, bold_lead=False)
+                if prog_items:
+                    report.link_items(prog_items)
 
         # ── Annex: Stage 2 Assessment Tables (legacy climate lens only; the normal .html keeps them) ──
         recs_table = under_hood.get('recs_table', '') if climate_active else ''

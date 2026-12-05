@@ -12,7 +12,7 @@ from typing import Any
 from fcv_docx_style import BE_AWARE, CONTENT_W, RESPONSIVENESS_INTRO, Report, clean_verify_note, split_verify_notes, take_sentences
 
 from fcv_presentation import priority_advisory_text
-from live_source_policy import PROVIDER_SUMMARY_CAUTION
+from live_source_policy import PROVIDER_SUMMARY_CAUTION, safe_public_url
 
 from sector_lenses.climate_final_reader import (
     reviewed_executive_sections,
@@ -1930,6 +1930,44 @@ def climate_where(entry: dict, priority: dict, can_render: bool) -> str:
     return title_key(block.get("target_section")) or title_key(block.get("target_document"))
 
 
+def _programme_context_basis(ctx: object) -> str:
+    ctx = _mapping(ctx)
+    cpf_basis = _text(ctx.get("cpf_basis"))
+    if not cpf_basis:
+        return ""
+    freshness = _text(ctx.get("freshness_note"))
+    parts = [f"Country strategy basis: {cpf_basis.rstrip('.')}."]
+    if freshness:
+        parts.append(freshness.rstrip(".") + ".")
+    parts.append("Uploaded documents take precedence over automatically retrieved country programme context.")
+    return " ".join(parts)
+
+
+def _programme_context_link_items(ctx: object) -> list[dict[str, str]]:
+    ctx = _mapping(ctx)
+    raw = ctx.get("sources")
+    if not isinstance(raw, list):
+        return []
+    seen: set[str] = set()
+    items: list[dict[str, str]] = []
+    for src in raw:
+        if not isinstance(src, dict):
+            continue
+        url = safe_public_url(src.get("url"))
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        title = _text(src.get("title")) or url
+        kind = _text(src.get("kind")).upper()
+        pid = _text(src.get("project_id"))
+        dt = _text(src.get("date"))
+        tag = "Peer FCV lesson (illustrative only)" if src.get("is_peer") else " · ".join(
+            p for p in (kind, pid, dt) if p
+        )
+        items.append({"title": title, "url": url, "use": tag})
+    return items
+
+
 def climate_basis_text(model: dict, meta: dict, dd: dict, fallback_note: str = "") -> str:
     """Grey basis line closing the climate main body (the contact line is added by Report.closing)."""
     files = (meta or {}).get("project_file_names")
@@ -1938,6 +1976,7 @@ def climate_basis_text(model: dict, meta: dict, dd: dict, fallback_note: str = "
     if isinstance(files, str):
         files = [files]
     names = [_text(name) for name in (files or []) if _text(name)]
+    prog_basis = _programme_context_basis((meta or {}).get("country_programme_context"))
     withheld = []
     if model.get("analysis_status") == "partial" and _text(model.get("analysis_message")):
         withheld.append("Withheld findings: " + _text(model.get("analysis_message")))
@@ -1949,7 +1988,9 @@ def climate_basis_text(model: dict, meta: dict, dd: dict, fallback_note: str = "
     limits = trail.get("limitations")
     limits = [_text(x) for x in limits] if isinstance(limits, (list, tuple)) else [_field_text(limits)]
     dd_note = _text(dd.get("dd_checklist_note")) if not dd.get("dd_checklist") else ""
-    parts = ([f"Documents reviewed: {', '.join(names)}."] if names else []) + [fallback_note] + withheld + [
+    parts = ([f"Documents reviewed: {', '.join(names)}."] if names else []) + (
+        [prog_basis] if prog_basis else []
+    ) + [fallback_note] + withheld + [
         x for x in limits if x and not _TELEMETRY.search(x)] + [dd_note, BASIS_JUDGMENT, BASIS_ABSENCE]
     return " ".join(part for part in parts if part)
 
@@ -2203,6 +2244,18 @@ def write_reader_docx(
     guides += [g for g in server if _normalized_source_title(g["title"]) not in pinned_keys]
     report.h1("Annex C. Guidance and sources", numbered=False)
     report.link_items(guides)
+    prog_ctx = _mapping(meta.get("country_programme_context"))
+    prog_items = _programme_context_link_items(prog_ctx)
+    if _text(prog_ctx.get("cpf_basis")) or prog_items:
+        report.h2_caps("World Bank country programme and portfolio context")
+        if _text(prog_ctx.get("cpf_basis")):
+            freshness = _text(prog_ctx.get("freshness_note"))
+            basis_line = f"Country strategy basis: {_text(prog_ctx.get('cpf_basis'))}"
+            if freshness:
+                basis_line += f" ({freshness})"
+            report.body(basis_line, bold_lead=False)
+        if prog_items:
+            report.link_items(prog_items)
 
     report.save(output)
     return output

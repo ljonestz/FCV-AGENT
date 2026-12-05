@@ -187,6 +187,8 @@ def p_shade(p, hexcol):
 
 
 def add_run(p, text, size=None, bold=None, italic=None, color=None, font=None, caps=False, spacing=None, shade=None):
+    if isinstance(text, str) and "\u2014" in text:
+        text = re.sub(r"\s*\u2014\s*", " - ", text)
     r = p.add_run(text)
     f = r.font
     if size: f.size = Pt(size)

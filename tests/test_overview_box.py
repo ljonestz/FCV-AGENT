@@ -157,3 +157,45 @@ def test_verify_and_heading_helpers_are_linear_and_correct():
     started = time.perf_counter()
     app.split_opening_assessment("##" + " " * 50000 + "x")
     assert time.perf_counter() - started < 1.0
+
+
+def test_normal_word_strips_sr_tag_removes_em_dashes_and_includes_programme_context():
+    md = "## Executive Summary\n\n### Opening Assessment\n\n**Verdict.** Next.\n\n### Operational Context\n\nCtx — here."
+    priority = {
+        "title": "Priority 1 · Fix GRM",
+        "fcv_dimension": "Inclusion",
+        "risk_level": "High",
+        "the_gap": "Gap text — detail.",
+        "why_it_matters": "Risk matters. Tagged [S+R] because it avoids harm (S) and builds trust (R).",
+        "implementation_note": "Note here. Tagged [S] because it prevents exclusion.",
+        "actions": [{
+            "document_element": "Annex — Grievance Redress Mechanism",
+            "guidance": "Update Annex — Grievance Redress Mechanism.",
+            "suggested_language": "Add mechanism — now.",
+        }],
+    }
+    ctx = {
+        "cpf_basis": "Honduras - Country Partnership Framework FY23-FY27 (2022-12-12)",
+        "freshness_note": "Active strategy — verify.",
+        "sources": [{"kind": "cpf", "title": "Honduras CPF", "url": "https://documents.worldbank.org/curated/en/1/test", "date": "2022-12-12"}],
+    }
+    resp = app.app.test_client().post("/api/download-report", json={
+        "summary": md,
+        "priorities": [priority],
+        "metadata": {
+            "project_file_names": ["PAD.pdf"],
+            "finalized_pad": True,
+            "finalized_pad_approval_date": "June 2023",
+        },
+        "country_programme_context": ctx,
+        "sensitivity_summary": "Sens.",
+        "responsiveness_summary": "Resp.",
+    })
+    assert resp.status_code == 200
+    doc = Document(BytesIO(resp.data))
+    txt = _docx_text(doc)
+    assert "\u2014" not in txt
+    assert "Tagged [S+R]" not in txt and "Tagged [S]" not in txt
+    assert "Retrospective screening - finalized PAD" in txt
+    assert "Country strategy basis: Honduras - Country Partnership Framework FY23-FY27 (2022-12-12)." in txt
+    assert "Honduras CPF" in txt

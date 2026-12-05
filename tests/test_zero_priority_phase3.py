@@ -128,3 +128,57 @@ def test_recovery_default_client_disables_sonnet55_thinking(monkeypatch):
     assert len(seen) == 1
     assert seen[0]["thinking"] == {"type": "between_tools"}
     assert recovered["error"] is False and recovered["json_recovered"] == "missing"
+
+
+def test_stream_fallback_passes_thinking_only_on_sonnet_fallback(monkeypatch):
+    import contextlib
+    import app as app_mod
+
+    calls = []
+
+    class FakeRateLimit(Exception):
+        pass
+
+    class FakeStream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class FakeMessages:
+        def stream(self, **kwargs):
+            calls.append(kwargs)
+            if kwargs["model"] == app_mod.MODEL_REASONING:
+                raise FakeRateLimit("quota")
+            return FakeStream()
+
+    monkeypatch.setattr(app_mod, "_fallback_applies", lambda m: m == app_mod.MODEL_REASONING)
+    monkeypatch.setattr(app_mod, "_is_mai_quota_or_rate_limit", lambda exc: isinstance(exc, FakeRateLimit))
+
+    with app_mod.stream_with_model_fallback(
+        type("Client", (), {"messages": FakeMessages()})(),
+        model=app_mod.MODEL_REASONING,
+        max_tokens=64000,
+        messages=[{"role": "user", "content": "hi"}],
+        fallback_thinking={"type": "between_tools"},
+    )[0]:
+        pass
+
+    assert len(calls) == 2
+    assert "thinking" not in calls[0]
+    assert calls[1]["model"] == app_mod.MODEL_STANDARD
+    assert calls[1]["thinking"] == {"type": "between_tools"}
+
+
+def test_stage3_json_template_prefers_rendered_prompt_with_concise_and_checklist():
+    from app import append_core_concise_stage3_contract, append_review_stage_blocks
+
+    base = app_mod_prompt = (
+        "Intro\n%%%JSON_START%%%\n{\n  \"priorities\": []\n}\n%%%JSON_END%%%"
+    )
+    rendered = append_core_concise_stage3_contract(base, "PAD", {}, "design", [])
+    rendered = append_review_stage_blocks(rendered, 3, "", {}, "design", doc_type="PAD")
+    tpl = _stage3_json_template(False, stage_prompt=rendered)
+    assert "concise_readout" in tpl and "before_review" in tpl and "review_close" in tpl
+    assert "dd_checklist" in rendered

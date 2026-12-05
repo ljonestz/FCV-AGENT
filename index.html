@@ -6255,6 +6255,7 @@
       sector_provenance: stageSectorProvenance || '',
       sector_additional: stageSectorAdditional || [],
       focus_questions: focusQuestionsResult || null,
+      country_programme_context: (typeof countryProgrammeContext !== 'undefined' ? countryProgrammeContext : null),
       active_lenses: activeLenses.map((id,index)=>({id,version:lensVersions()[id]||'',position:index===0?'primary':'secondary'})),
       lens_diagnostic: lensDiagnostic || {},
       lens_context_sources: lensContextSources || [],

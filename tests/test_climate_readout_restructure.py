@@ -105,13 +105,20 @@ def test_word_climate_note_uses_annexes_basis_line_and_short_titles(tmp_path):
                                     "Context paragraph."],
                   evidence_trail={"limitations": ["Concept stage only.", "Review snapshot: preview-c1202ee"]})
     path = tmp_path / "climate.docx"
-    write_reader_docx(reader, path, snapshot_sha256="abc123", report_meta={"project_file_names": ["PID.pdf"]}, dd=_dd())
+    ctx = {
+        "cpf_basis": "Syria - Country Engagement Note FY25-FY26 (2025-06-01)",
+        "freshness_note": "Current strategy — verify.",
+        "sources": [{"kind": "cen", "title": "Syria CEN", "url": "https://documents.worldbank.org/curated/en/2/test", "date": "2025-06-01"}],
+    }
+    write_reader_docx(reader, path, snapshot_sha256="abc123", report_meta={"project_file_names": ["PID.pdf"], "country_programme_context": ctx}, dd=_dd())
     document = docx.Document(str(path))
     text = "\n".join(p.text for p in document.paragraphs)
     cells = "\n".join(c.text for t in document.tables for row in t.rows for c in row.cells)
     for label in ("Overall Assessment", "Assessment Findings", "Ranked Operational Priorities", "Before the Decision Review",
-                  "Annex B. Watch List for Supervision", "Annex C. Guidance and sources", "Documents reviewed: PID.pdf."):
-        assert label.casefold() in text.casefold(), label
+                  "Annex B. Watch List for Supervision", "Annex C. Guidance and sources", "Documents reviewed: PID.pdf.",
+                  "Country strategy basis: Syria - Country Engagement Note FY25-FY26 (2025-06-01)."):
+        assert label.casefold() in (text + cells).casefold(), label
+    assert "Syria CEN" in cells and "\u2014" not in (text + cells)
     assert "Protect dry-season access at new water points" in cells and "Where in the PAD" in cells
     for gone in ("Review snapshot", "abc123", "Limitations", "subjective judgement", "Drafting target", "Points to check"):
         assert gone not in text + cells, gone
