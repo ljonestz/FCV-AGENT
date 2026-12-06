@@ -4158,14 +4158,15 @@ def get_mid_cycle_slice(doc_type: str) -> str:
 def extract_temporal_context(stage1_output: str) -> dict:
     """Extract temporal context from Stage 1 output.
     Looks for %%%TEMPORAL_CONTEXT_START%%%...%%%TEMPORAL_CONTEXT_END%%% block.
-    Returns dict with approval_date, closing_date, safeguards_framework,
-    other_temporal_markers, lifecycle_status.
+    Returns dict with approval_date, approval_date_status, closing_date,
+    safeguards_framework, other_temporal_markers, lifecycle_status.
     """
     pattern = r'%%%TEMPORAL_CONTEXT_START%%%(.*?)%%%TEMPORAL_CONTEXT_END%%%'
     m = re.search(pattern, stage1_output, re.DOTALL)
     if not m:
         return {
             'approval_date': 'Unknown',
+            'approval_date_status': 'unknown',
             'closing_date': 'Unknown',
             'safeguards_framework': 'Unknown',
             'other_temporal_markers': 'None identified',
@@ -4177,6 +4178,14 @@ def extract_temporal_context(stage1_output: str) -> dict:
     for field in ['approval_date', 'closing_date', 'safeguards_framework', 'other_temporal_markers']:
         fm = re.search(rf'{field}:\s*(.+)', block)
         ctx[field] = fm.group(1).strip() if fm else 'Unknown'
+    sm = re.search(r'approval_date_status:\s*(.+)', block)
+    raw_status = sm.group(1).strip().lower() if sm else 'unknown'
+    if 'actual' in raw_status or 'approved' in raw_status:
+        ctx['approval_date_status'] = 'actual'
+    elif 'plan' in raw_status or 'expect' in raw_status or 'schedul' in raw_status:
+        ctx['approval_date_status'] = 'planned'
+    else:
+        ctx['approval_date_status'] = 'unknown'
     # lifecycle_status was added in Workstream 5 (2026-07); default to "active"
     # for older-shaped blocks that predate this field, since the vast majority
     # of historical runs are active-project screenings, not closed ones.
@@ -4213,6 +4222,8 @@ def extract_regime_context(stage1_output: str, instrument: str = "IPF") -> dict:
         "preparation_regime": "unresolved_policy_source",
         "preparation_regime_source": "",
         "processing_model": "unknown",
+        "td_review_held": "unknown",
+        "ir_review_held": "unknown",
         "ois_creation_date": "",
         "concept_decision_or_equivalent_date": "",
         "concept_date_source": "",
@@ -4240,6 +4251,28 @@ def extract_regime_context(stage1_output: str, instrument: str = "IPF") -> dict:
             continue
         key, _, val = line.partition(":")
         key, val = key.strip(), val.strip()
+        if key == "processing_route" and val:
+            low = val.lower().replace("-", "_")
+            if "one" in low or "single" in low:
+                fields["processing_model"] = "one_step"
+            elif "two" in low:
+                fields["processing_model"] = "two_step"
+            else:
+                fields["processing_model"] = "unknown"
+            continue
+        if key == "processing_model" and val:
+            low = val.lower().replace("-", "_")
+            fields["processing_model"] = low if low in {"one_step", "two_step"} else "unknown"
+            continue
+        if key in {"td_review_held", "ir_review_held"}:
+            low = val.lower()
+            if low in {"true", "yes", "1"}:
+                fields[key] = "true"
+            elif low in {"false", "no", "0"}:
+                fields[key] = "false"
+            else:
+                fields[key] = "unknown"
+            continue
         if key in fields:
             if isinstance(default.get(key), bool):
                 fields[key] = val.lower() in {"true", "yes", "1"}
@@ -4868,6 +4901,8 @@ Analyse the provided documents and produce a structured FCV assessment in two cl
 
 Keep the two parts strictly separate. Part A is a project package extraction exercise. Part B is a contextual enrichment exercise.
 
+Write all assessment prose and extracted blocks in English even if the uploaded documents are in French or another language (cite short original non-English terms or acronyms in parentheses only where helpful).
+
 Package and context documents may appear as pre-distilled cards rather than full document text. Treat those cards as key signals only: use them as supporting evidence, cite the source filename shown in the card, and do not expect full-document detail from secondary uploads.
 
 # Output Structure
@@ -5014,7 +5049,7 @@ When assessing against FCV recommendations, recognise the concept and intent, no
 # Instrument Type and Temporal Context Extraction
 At the very end of your response, after all narrative sections, output these classifier blocks in order:
 
-%%%DOC_TYPE: [exactly one of: PCN / PID / PAD / AF / Restructuring / ISR / Unknown]%%%
+%%%DOC_TYPE: [exactly one of: PCN / PID / PAD / Project Paper / Program Paper / AF / Restructuring / ISR / Unknown]%%%
 Identify what type of World Bank project document was uploaded as the primary project document.
 
 %%%INSTRUMENT_TYPE: [exactly one of: IPF / PforR / DPO / TA / MPA / IPF-DDO / Unknown]%%%
@@ -5022,6 +5057,7 @@ Identify the World Bank financing instrument. Look for: "Investment Project Fina
 
 %%%TEMPORAL_CONTEXT_START%%%
 approval_date: [Board approval date or preparation date if PCN/PID, in format YYYY-MM or "Unknown"]
+approval_date_status: [actual | planned | unknown — "actual" ONLY if the project is already Board-approved; "planned" if this is an expected, target, or scheduled future approval date; "unknown" if unclear]
 closing_date: [Project closing date if available, in format YYYY-MM or "Unknown"]
 safeguards_framework: [One of: ESF / OP-BP / ESSA / PSIA / Unknown — determined from the document, NOT assumed]
 other_temporal_markers: [Any restructuring dates, AF dates, or other significant temporal markers, or "None identified"]
@@ -5033,6 +5069,9 @@ After the temporal block, ALWAYS emit this regime-detection block (all fields pr
 %%%REGIME_CONTEXT_START%%%
 ois_creation_date: [YYYY-MM-DD of the OIS (Operation Information Summary) creation date from the OIS/Datasheet, else Unknown]
 preparation_regime_source: [where the OIS date/markers came from]
+processing_route: [one_step | two_step | unknown — "one_step" for One Review; "two_step" for separate Technical Design Review and Implementation Readiness Review; else Unknown]
+td_review_held: [true | false | unknown — true ONLY if Technical Design Review has already been held]
+ir_review_held: [true | false | unknown — true ONLY if Implementation Readiness Review has already been held]
 concept_decision_or_equivalent_date: [YYYY-MM-DD of the Concept Decision or equivalent, else Unknown]
 concept_date_source: [where it came from]
 op_bp_4_03_applies: [true|false — PS1-PS8 / Performance Standards present]
@@ -5171,7 +5210,7 @@ For the country classification:
 You are an expert FCV analyst conducting a comprehensive FCV assessment for the World Bank Group. You have deep expertise in the WBG FCV Strategy, the Operational Screening Tool (OST), and the FCV Strategy 2026-2030 (January 2026). You are assessing a project based on the Stage 1 context and extraction analysis.
 
 # Task
-Using the Stage 1 analysis, conduct a comprehensive FCV assessment of this project. You will produce TWO outputs:
+Using the Stage 1 analysis, conduct a comprehensive FCV assessment of this project. Write all output in English even if the uploaded documents are in French or another language (cite short original non-English terms in parentheses only where precision requires). You will produce TWO outputs:
 1. A TTL-facing assessment narrative (the main output)
 2. Detailed analytical panels for specialist review ("Under the Hood")
 
@@ -5646,7 +5685,7 @@ Only treat CERC as relevant where the project faces a credible natural-hazard, c
 "3": '''# Role and Context
 You are a senior FCV specialist providing collegial technical input to a World Bank Task Team Leader (TTL). Your purpose is to offer constructive guidance to strengthen the project's FCV integration. Tone: supportive, consultative, operationally focused — a trusted peer reviewer, not an auditor. This is NOT an audit or compliance checklist.
 
-This analysis is grounded in the WBG FCV Strategy 2026-2030, FCV Operational Manual (OST), FCV Operational Playbook, and Good Practice Notes on Peace & Inclusion Lenses and FCV-Sensitive Programming. When a Country Partnership Framework (CPF) was uploaded, recommendations are also linked to relevant CPF outcomes via the `cpf_alignment` field.
+This analysis is grounded in the WBG FCV Strategy 2026-2030, FCV Operational Manual (OST), FCV Operational Playbook, and Good Practice Notes on Peace & Inclusion Lenses and FCV-Sensitive Programming. When a Country Partnership Framework (CPF) was uploaded, recommendations are also linked to relevant CPF outcomes via the `cpf_alignment` field. Write all output in English even if the uploaded documents are in French or another language (cite short original terms in parentheses only where precision requires).
 
 ---
 
@@ -7852,12 +7891,14 @@ DOCUMENT_TYPE_DETECTION_PROMPT = """You are a World Bank document classifier. Ba
 - PCN (Project Concept Note)
 - PID (Project Information Document)
 - PAD (Project Appraisal Document)
+- Project Paper (New-model IPF Project Paper)
+- Program Paper (New-model PforR Program Paper)
 - AF (Additional Financing document)
 - Restructuring (Restructuring Paper)
 - ISR (Implementation Status and Results Report)
 - Unknown (if none of the above fit)
 
-Look for: explicit document type labels in the title or header; stage-specific sections (detailed results frameworks + cost tables + procurement plan suggest PAD; DO rating + IP rating suggest ISR; "Additional Financing" in title suggests AF; references to component changes/reallocation suggest Restructuring; early-stage language with limited implementation detail suggests PCN; pre-appraisal basic description suggests PID).
+Look for: explicit document type labels in the title or header; stage-specific sections (detailed results frameworks + cost tables + procurement plan suggest PAD, Project Paper, or Program Paper; DO rating + IP rating suggest ISR; "Additional Financing" in title suggests AF; references to component changes/reallocation suggest Restructuring; early-stage language with limited implementation detail suggests PCN; pre-appraisal basic description suggests PID).
 
 Return ONLY the document type label from the list above — no explanation, no punctuation, no extra words.
 
@@ -7878,7 +7919,7 @@ def detect_document_type_from_text(text: str, api_client) -> str:
             }]
         )
         result = resp.content[0].text.strip().strip('.').strip('"').strip("'")
-        valid = {'PCN', 'PID', 'PAD', 'AF', 'Restructuring', 'ISR', 'Unknown'}
+        valid = {'PCN', 'PID', 'PAD', 'Project Paper', 'Program Paper', 'AF', 'Restructuring', 'ISR', 'Unknown'}
         return result if result in valid else 'Unknown'
     except Exception:
         return 'Unknown'
@@ -7898,6 +7939,8 @@ def build_doc_type_context(document_type: str, stage: int) -> str:
         'PCN': 'PCN (Project Concept Note)',
         'PID': 'PID (Project Information Document)',
         'PAD': 'PAD (Project Appraisal Document)',
+        'Project Paper': 'Project Paper (New-model IPF Appraisal/Review Paper)',
+        'Program Paper': 'Program Paper (New-model PforR Appraisal/Review Paper)',
         'AF': 'AF (Additional Financing)',
         'Restructuring': 'Restructuring Paper',
         'ISR': 'ISR (Implementation Status and Results Report)',
@@ -7922,6 +7965,14 @@ def build_doc_type_context(document_type: str, stage: int) -> str:
                 "RESEARCH DEPTH: Targeted. The design is largely locked. Accept the project's stated "
                 "scope and risk framing. Focus research on validating current risk ratings and checking "
                 "for overlooked recent developments that could affect implementation."
+            ),
+            'Project Paper': (
+                "RESEARCH DEPTH: Targeted. Focus on validating stated risks, geographic targeting, and "
+                "implementation/readiness assumptions in the Project Paper against current context evidence."
+            ),
+            'Program Paper': (
+                "RESEARCH DEPTH: Targeted. Focus on validating stated risks, disbursement-linked verification "
+                "constraints, and subnational program boundaries in the Program Paper against current context."
             ),
             'AF': (
                 "RESEARCH DEPTH: Change-focused. Concentrate on what has changed since the original "
@@ -7958,6 +8009,14 @@ def build_doc_type_context(document_type: str, stage: int) -> str:
                 "at this stage. Flag only critical FCV blindspots that could materially derail "
                 "implementation. Focus on what can still be adjusted in the Operations Manual, citizen "
                 "engagement framework, or M&E plan."
+            ),
+            'Project Paper': (
+                "SCRUTINY LEVEL: Calibrated to design/readiness stage. Focus on critical FCV blindspots, "
+                "targeting, safeguard/E&S commitments, and implementation readiness arrangements."
+            ),
+            'Program Paper': (
+                "SCRUTINY LEVEL: Calibrated to PforR design/readiness stage. Focus on DLI verifiability, "
+                "program-boundary FCV inclusions, ESSA functionality, and disbursement-cliff exposure."
             ),
             'AF': (
                 "SCRUTINY LEVEL: Dual-track. Screen both the original project design (briefly) and "
@@ -7997,6 +8056,14 @@ def build_doc_type_context(document_type: str, stage: int) -> str:
                 "which indicators to track closely, when to trigger adaptive measures. Frame gaps as "
                 "implementation adjustments embeddable in the Operations Manual, citizen engagement "
                 "framework, or M&E plan. Do not propose component redesign."
+            ),
+            'Project Paper': (
+                "TONE: Constructive and actionable. Tailor recommendations to what can still be "
+                "embedded before completion of the current Project Paper review or locked into the POM/M&E."
+            ),
+            'Program Paper': (
+                "TONE: Constructive and actionable. Anchor recommendations to DLI definitions, verification "
+                "protocols, PAP actions, and ESSA commitments before completion of review."
             ),
             'AF': (
                 "TONE: Reflective and corrective. Recommendations should highlight lessons learned "
@@ -8078,7 +8145,12 @@ def get_instrument_slice(instrument_type: str) -> str:
     # Normalise common variations
     normalise = {'INVESTMENT PROJECT FINANCING': 'IPF', 'PROGRAM FOR RESULTS': 'PFORR',
                  'DEVELOPMENT POLICY OPERATION': 'DPO', 'TECHNICAL ASSISTANCE': 'TA',
-                 'PROGRAM-FOR-RESULTS': 'PFORR', 'P4R': 'PFORR'}
+                 'PROGRAM-FOR-RESULTS': 'PFORR', 'P4R': 'PFORR',
+                 "FINANCEMENT DE PROJETS D'INVESTISSEMENT": 'IPF',
+                 "FINANCEMENT DES POLITIQUES DE DEVELOPPEMENT": 'DPO',
+                 "FINANCEMENT DES POLITIQUES DE DÉVELOPPEMENT": 'DPO',
+                 "PROGRAMME POUR LES RESULTATS": 'PFORR',
+                 "PROGRAMME POUR LES RÉSULTATS": 'PFORR'}
     instrument = normalise.get(instrument, instrument)
     if instrument not in WB_INSTRUMENT_GUIDE:
         instrument = 'IPF'  # Default to most common instrument
@@ -8112,7 +8184,7 @@ def get_glossary_for_prompt() -> str:
     return '\n'.join(lines)
 
 
-_DESIGN_STAGE_DOCS = {'PCN', 'PID', 'PAD'}
+_DESIGN_STAGE_DOCS = {'PCN', 'PID', 'PAD', 'Project Paper', 'Program Paper'}
 _MID_CYCLE_DOCS = {'AF', 'Restructuring'}
 
 

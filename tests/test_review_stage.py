@@ -420,3 +420,28 @@ def test_normal_watch_prompt_asks_for_three_labelled_items_with_source_rule():
     assert text.count("List 3 risks or dynamics to track during implementation") >= 1
     assert "prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources" in text
     assert "They do not affect the FCV ratings above" not in text
+
+
+def test_next_review_label_uses_two_step_gate_flags():
+    from review_stage import checklist_column, next_review_label
+
+    td_pending = {
+        "preparation_regime": "new_model",
+        "processing_model": "two_step",
+        "td_review_held": "false",
+        "ir_review_held": "false",
+    }
+    assert next_review_label("", td_pending, "Project Paper") == "Technical Design Review"
+    assert checklist_column("", td_pending, doc_type="Project Paper")[0] == "td"
+
+    ir_pending = {
+        "preparation_regime": "new_model",
+        "processing_model": "two_step",
+        "td_review_held": "true",
+        "ir_review_held": "false",
+    }
+    assert next_review_label("", ir_pending, "Program Paper") == "Implementation Readiness Review"
+    assert checklist_column("", ir_pending, doc_type="Program Paper")[0] == "ir"
+
+    unknown_gates = {"preparation_regime": "new_model", "processing_model": "two_step"}
+    assert next_review_label("", unknown_gates, "Project Paper") == "next review"

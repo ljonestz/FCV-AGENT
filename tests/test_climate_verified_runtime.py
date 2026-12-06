@@ -804,3 +804,19 @@ def test_glossary_acronyms_do_not_trigger_instrument_route_ambiguous():
     context = resolve_verified_operation_context(prepared)
     assert context.instrument_type == "IPF"
     assert "INSTRUMENT_ROUTE_AMBIGUOUS" not in context.warning_codes
+
+
+def test_french_document_and_instrument_markers_resolve():
+    prepared = prepare_verified_sources([{
+        "label": "PROJECT DOCUMENT",
+        "name": "Tchad_Document_Projet.pdf",
+        "raw_text": (
+            "Document d'évaluation de projet\n"
+            "Instrument de financement: Financement de projets d'investissement\n"
+            "I. CONTEXTE STRATÉGIQUE\n"
+            "Ce financement de projets d'investissement appuie la résilience rurale au Tchad."
+        ),
+    }], maximum_chars=12000)
+    context = resolve_verified_operation_context(prepared)
+    assert context.document_type == "PAD"
+    assert context.instrument_type == "IPF"

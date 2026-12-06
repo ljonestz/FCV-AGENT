@@ -162,18 +162,19 @@ COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
     "armenia": ("armenian",),
     "azerbaijan": ("azerbaijani",),
     "bangladesh": ("bangladeshi",),
-    "benin": ("beninese", "beninois"),
+    "benin": ("beninese", "beninois", "beninoise"),
     "bolivia": ("bolivian",),
     "bosnia and herzegovina": ("bosnian", "herzegovinian"),
     "burkina faso": ("burkinabe",),
-    "burundi": ("burundian",),
+    "burundi": ("burundian", "burundais", "burundaise"),
     "cambodia": ("cambodian",),
-    "cameroon": ("cameroonian",),
-    "chad": ("chadian",),
+    "cameroon": ("cameroonian", "camerounais", "camerounaise"),
+    "central african republic": ("centrafricain", "centrafricaine"),
+    "chad": ("chadian", "tchadien", "tchadienne"),
     "colombia": ("colombian",),
-    "comoros": ("comorian",),
-    "cote d'ivoire": ("ivorian",),
-    "djibouti": ("djiboutian",),
+    "comoros": ("comorian", "comorien", "comorienne"),
+    "cote d'ivoire": ("ivorian", "ivoirien", "ivoirienne"),
+    "djibouti": ("djiboutian", "djiboutien", "djiboutienne"),
     "ecuador": ("ecuadorian",),
     "egypt": ("egyptian",),
     "el salvador": ("salvadoran", "salvadorean"),
@@ -184,7 +185,7 @@ COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
     "georgia": ("georgian",),
     "ghana": ("ghanaian",),
     "guatemala": ("guatemalan",),
-    "haiti": ("haitian",),
+    "haiti": ("haitian", "haitien", "haitienne"),
     "honduras": ("honduran",),
     "indonesia": ("indonesian",),
     "iran": ("iranian",),
@@ -197,16 +198,16 @@ COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
     "lao pdr": ("lao", "laotian"),
     "lao people's democratic republic": ("lao", "laotian"),
     "laos": ("lao", "laotian"),
-    "lebanon": ("lebanese",),
+    "lebanon": ("lebanese", "libanais", "libanaise"),
     "liberia": ("liberian",),
     "libya": ("libyan",),
-    "madagascar": ("malagasy",),
+    "madagascar": ("malagasy", "malgache"),
     "malawi": ("malawian",),
-    "mali": ("malian",),
-    "mauritania": ("mauritanian",),
+    "mali": ("malian", "malien", "malienne"),
+    "mauritania": ("mauritanian", "mauritanien", "mauritanienne"),
     "mexico": ("mexican",),
     "moldova": ("moldovan",),
-    "morocco": ("moroccan",),
+    "morocco": ("moroccan", "marocain", "marocaine"),
     "mozambique": ("mozambican",),
     "myanmar": ("burmese",),
     "namibia": ("namibian",),
@@ -217,7 +218,7 @@ COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
     "peru": ("peruvian",),
     "philippines": ("filipino", "philippine"),
     "rwanda": ("rwandan",),
-    "senegal": ("senegalese",),
+    "senegal": ("senegalese", "senegalais", "senegalaise"),
     "sierra leone": ("sierra leonean",),
     "solomon islands": ("solomon islander",),
     "somalia": ("somali",),
@@ -228,8 +229,8 @@ COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
     "tanzania": ("tanzanian",),
     "timor-leste": ("timorese",),
     "timor leste": ("timorese",),
-    "togo": ("togolese",),
-    "tunisia": ("tunisian",),
+    "togo": ("togolese", "togolais", "togolaise"),
+    "tunisia": ("tunisian", "tunisien", "tunisienne"),
     "turkiye": ("turkish",),
     "turkey": ("turkish",),
     "uganda": ("ugandan",),
@@ -288,51 +289,89 @@ def _country_key(country: str) -> str:
 
 def _country_regex(country: str) -> tuple[list[str], list[str]]:
     key = _country_key(country)
-    if key in {"guinea", "republic of guinea", "guinea conakry"}:
-        return [r"(?<![a-z0-9-])guinea(?![a-z0-9-])", _form_pattern("guinean")], [
+    if key in {"guinea", "republic of guinea", "guinea conakry", "guinee"}:
+        return [
+            r"(?<![a-z0-9-])guinea(?![a-z0-9-])",
+            _form_pattern("guinean"),
+            r"(?<![a-z0-9-])guinee(?![a-z0-9-])",
+            _form_pattern("guineen"),
+            _form_pattern("guineenne"),
+        ], [
             r"guinea[\s-]+bissau",
+            r"guinee[\s-]+bissau",
             r"equatorial[\s-]+guinea",
+            r"guinee[\s-]+equatoriale",
             r"papua[\s-]+new[\s-]+guinea",
+            r"papouasie[\s-]+nouvelle[\s-]+guinee",
             r"bissau[\s-]+guinean",
+            r"bissau[\s-]+guineen",
+            r"bissau[\s-]+guineenne",
         ]
     if key in {"nigeria", "federal republic of nigeria"}:
         return [r"(?<![a-z0-9-])nigeria(?![a-z0-9-])", _form_pattern("nigerian")], [
-            r"(?<![a-z0-9-])niger(?![a-z0-9-])", _form_pattern("nigerien")]
-    if key in {"guinea bissau", "republic of guinea bissau"}:
-        return [r"guinea[\s-]+bissau", r"bissau"], []  # "bissau" also covers "Bissau-Guinean"
+            r"(?<![a-z0-9-])niger(?![a-z0-9-])", _form_pattern("nigerien"), _form_pattern("nigerienne")]
+    if key in {"guinea bissau", "republic of guinea bissau", "guinee bissau"}:
+        return [r"guinea[\s-]+bissau", r"guinee[\s-]+bissau", r"bissau"], []  # "bissau" also covers "Bissau-Guinean"
     if key in {"niger", "republic of niger"}:
-        return [r"(?<![a-z0-9-])niger(?![a-z0-9-])", _form_pattern("nigerien")], [r"nigeria"]
+        return [
+            r"(?<![a-z0-9-])niger(?![a-z0-9-])",
+            _form_pattern("nigerien"),
+            _form_pattern("nigerienne"),
+        ], [r"nigeria"]
     if key in {
         "democratic republic of the congo", "democratic republic of congo",
         "drc", "dr congo", "congo kinshasa",
+        "republique democratique du congo", "rdc", "rd congo",
     }:
         return [
             r"democratic[\s-]+republic[\s-]+(?:of[\s-]+(?:the[\s-]+)?)?congo",
-            r"(?<![a-z0-9-])drc(?![a-z0-9-])", r"dr[\s-]+congo",
+            r"republique[\s-]+democratique[\s-]+du[\s-]+congo",
+            r"(?<![a-z0-9-])(?:drc|rdc)(?![a-z0-9-])",
+            r"(?:dr|rd)[\s-]+congo",
             r"congo[\s-]+kinshasa",
         ], [
             r"republic[\s-]+of[\s-]+the[\s-]+congo",
+            r"republique[\s-]+du[\s-]+congo",
             r"congo[\s-]+brazzaville", r"brazzaville",
         ]
-    if key in {"republic of the congo", "republic of congo", "congo brazzaville", "congo"}:
+    if key in {"republic of the congo", "republic of congo", "congo brazzaville", "congo", "republique du congo"}:
         return [
             r"republic[\s-]+of[\s-]+the[\s-]+congo",
-            r"republic[\s-]+of[\s-]+congo", r"congo[\s-]+brazzaville",
+            r"republic[\s-]+of[\s-]+congo",
+            r"republique[\s-]+du[\s-]+congo",
+            r"congo[\s-]+brazzaville",
             r"(?<![a-z0-9-])brazzaville(?![a-z0-9-])",
         ], [
             r"democratic[\s-]+republic[\s-]+(?:of[\s-]+(?:the[\s-]+)?)?congo",
-            r"(?<![a-z0-9-])drc(?![a-z0-9-])", r"congo[\s-]+kinshasa",
+            r"republique[\s-]+democratique[\s-]+du[\s-]+congo",
+            r"(?<![a-z0-9-])(?:drc|rdc)(?![a-z0-9-])", r"congo[\s-]+kinshasa",
             r"kinshasa",
         ]
     if key in {"sudan", "the sudan", "republic of sudan", "republic of the sudan"}:
-        return [_SUDAN_RE, r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])"], [
-            _SOUTH_SUDAN_RE]
-    if key in {"south sudan", "republic of south sudan"}:
-        return [_SOUTH_SUDAN_RE], [_SUDAN_RE, r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])"]
+        return [
+            _SUDAN_RE, r"(?<![a-z0-9-])soudan(?![a-z0-9-])",
+            r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])",
+        ], [_SOUTH_SUDAN_RE, r"soudan[\s-]+du[\s-]+sud"]
+    if key in {"south sudan", "republic of south sudan", "soudan du sud"}:
+        return [_SOUTH_SUDAN_RE, r"soudan[\s-]+du[\s-]+sud"], [
+            _SUDAN_RE, r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])"]
     # Official long forms ("Republic of Yemen") are matched by their short name.
     key = _OFFICIAL_PREFIX_RE.sub("", key) or key
     escaped = r"[\s-]+".join(re.escape(part) for part in key.split())
-    return [rf"(?<![a-z0-9-]){escaped}(?![a-z0-9-])", *_demonym_patterns(key)], []
+    extra = {
+        "chad": [r"(?<![a-z0-9-])tchad(?![a-z0-9-])"],
+        "cameroon": [r"(?<![a-z0-9-])cameroun(?![a-z0-9-])"],
+        "central african republic": [
+            r"republique[\s-]+centrafricaine",
+            r"(?<![a-z0-9-])centrafrique(?![a-z0-9-])",
+        ],
+        "mauritania": [r"(?<![a-z0-9-])mauritanie(?![a-z0-9-])"],
+        "comoros": [r"(?<![a-z0-9-])comores(?![a-z0-9-])"],
+        "morocco": [r"(?<![a-z0-9-])maroc(?![a-z0-9-])"],
+        "tunisia": [r"(?<![a-z0-9-])tunisie(?![a-z0-9-])"],
+        "lebanon": [r"(?<![a-z0-9-])liban(?![a-z0-9-])"],
+    }.get(key, [])
+    return [rf"(?<![a-z0-9-]){escaped}(?![a-z0-9-])", *extra, *_demonym_patterns(key)], []
 
 
 def _mentions(text: str, patterns: list[str]) -> bool:

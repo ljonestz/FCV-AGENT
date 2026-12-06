@@ -27,28 +27,47 @@ _MAX_MARKING_LINE = 140
 
 _ORG_PREFIXES = (
     "world bank group", "world bank", "wbg", "information", "document", "security",
+    "groupe de la banque mondiale", "banque mondiale", "informations", "donnees", "données",
+    "diffusion",
 )
 _PURE_LEVEL = {
     "strictly confidential": "strictly_confidential",
+    "strictement confidentiel": "strictly_confidential",
     "confidential": "confidential",
+    "confidentiel": "confidential",
     "official use only": "official_use",
     "ouo": "official_use",
+    "usage officiel uniquement": "official_use",
+    "usage officiel": "official_use",
+    "diffusion officielle": "official_use",
     "public": "public",
+    "diffusion publique autorisee": "public",
+    "diffusion publique autorisée": "public",
 }
 # An all-caps marking inside a header or footer line (case sensitive).
 _EMBEDDED_RE = re.compile(
-    r"(?<![A-Za-z])(STRICTLY CONFIDENTIAL|CONFIDENTIAL|OFFICIAL USE ONLY)(?![A-Za-z])"
+    r"(?<![A-Za-z])("
+    r"STRICTLY CONFIDENTIAL|STRICTEMENT CONFIDENTIEL|"
+    r"CONFIDENTIAL|CONFIDENTIEL|"
+    r"OFFICIAL USE ONLY|USAGE OFFICIEL UNIQUEMENT|USAGE OFFICIEL"
+    r")(?![A-Za-z])"
 )
 _EMBEDDED_LEVEL = {
     "STRICTLY CONFIDENTIAL": "strictly_confidential",
+    "STRICTEMENT CONFIDENTIEL": "strictly_confidential",
     "CONFIDENTIAL": "confidential",
+    "CONFIDENTIEL": "confidential",
     "OFFICIAL USE ONLY": "official_use",
+    "USAGE OFFICIEL UNIQUEMENT": "official_use",
+    "USAGE OFFICIEL": "official_use",
 }
 _CONFIDENTIAL_HEADING_WORDS = frozenset({
     "INFORMATION", "DATA", "RECORDS", "MATERIALS", "SOURCES",
     "GRIEVANCE", "REPORTING", "CONSULTATIONS", "DISCLOSURE",
+    "INFORMATIONS", "DONNÉES", "DONNEES", "DOCUMENTS",
+    "PLAINTES", "DIVULGATION",
 })
-_DISCLOSURE_RE = re.compile(r"public disclosure (?:authorized|copy)")
+_DISCLOSURE_RE = re.compile(r"public disclosure (?:authorized|copy)|diffusion publique autoris[eé]e")
 _STRIP_CHARS = " \t\r\n*_#|[](){}<>\"'.,;:-" + chr(0x2013) + chr(0x2014) + chr(0x2022)
 _PREFIX_SEPS = (" ", ":", "-", chr(0x2013), chr(0x2014))
 
@@ -140,7 +159,7 @@ def _line_marking(line: str) -> tuple[str, str, bool]:
     best = UNKNOWN
     for match in _EMBEDDED_RE.finditer(stripped):
         phrase = match.group(1)
-        if phrase == "CONFIDENTIAL" and _followed_by_heading_word(stripped, match.end()):
+        if phrase in {"CONFIDENTIAL", "CONFIDENTIEL"} and _followed_by_heading_word(stripped, match.end()):
             continue  # an all-caps heading such as CONFIDENTIAL INFORMATION
         best = highest([best, _EMBEDDED_LEVEL[phrase]])
     return (best, "embedded", False) if best != UNKNOWN else (UNKNOWN, "", False)

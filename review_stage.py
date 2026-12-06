@@ -356,6 +356,16 @@ def checklist_column(review_stage, regime_context: dict | None, review_mode: str
         return "td", ""
     if re.search(r"\b(?:restructur\w*|additional\s+financing|af|isr|mtr)\b", dt):
         return "impl", ""
+    if _is_new_model(regime_context):
+        rc = regime_context or {}
+        model = str(rc.get("processing_model", "") or "").strip().lower()
+        if model == "two_step":
+            td_held = str(rc.get("td_review_held", "") or "").strip().lower()
+            ir_held = str(rc.get("ir_review_held", "") or "").strip().lower()
+            if td_held == "true" and ir_held != "true":
+                return "ir", ""
+            if td_held == "false":
+                return "td", ""
     return "key", ""
 
 
@@ -383,7 +393,7 @@ def checklist_column_label(column, regime_context=None, review_stage=None) -> st
 _AF_RE = re.compile(r"\b(?:additional\s+financing|af)\b", re.IGNORECASE)
 _RESTRUCTURING_RE = re.compile(r"\brestructur\w*", re.IGNORECASE)
 _CONCEPT_RE = re.compile(r"\b(?:pcn|concept|pid)\b", re.IGNORECASE)
-_APPRAISAL_RE = re.compile(r"\bpad\b|appraisal", re.IGNORECASE)
+_APPRAISAL_RE = re.compile(r"\b(?:pad|project\s+paper|program\s+(?:paper|document))\b|appraisal", re.IGNORECASE)
 
 
 def next_review_label(review_stage, regime_context=None, doc_type: str = "",
@@ -412,8 +422,18 @@ def next_review_label(review_stage, regime_context=None, doc_type: str = "",
     if implementation:
         return "next review"
     if _is_new_model(regime_context):
-        model = str((regime_context or {}).get("processing_model", "") or "").strip().lower()
-        return "One Review" if model == "one_step" else "next review"
+        rc = regime_context or {}
+        model = str(rc.get("processing_model", "") or "").strip().lower()
+        if model == "one_step":
+            return "One Review"
+        if model == "two_step":
+            td_held = str(rc.get("td_review_held", "") or "").strip().lower()
+            ir_held = str(rc.get("ir_review_held", "") or "").strip().lower()
+            if td_held == "true" and ir_held != "true":
+                return "Implementation Readiness Review"
+            if td_held == "false":
+                return "Technical Design Review"
+        return "next review"
     if _CONCEPT_RE.search(dt):
         return "Concept Review"
     if _APPRAISAL_RE.search(dt):

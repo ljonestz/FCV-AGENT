@@ -210,3 +210,10 @@ def test_country_relevance_demonyms_for_displaced_people_point_to_the_host():
 def test_country_relevance_demonyms_for_world_bank_official_names():
     assert country_relevance("Kyrgyz Republic", "Border", "Kyrgyz border guards clashed.") == (True, False)
     assert country_relevance("Lao People's Democratic Republic", "Farming", "Lao farmers lost crops.") == (True, False)
+
+
+def test_country_relevance_french_demonyms_and_aliases():
+    assert country_relevance("Chad", "Sécurité au Sahel", "Les autorités tchadiennes au Tchad.") == (True, False)
+    assert country_relevance("Niger", "Note pays", "Les communautés nigériennes se mobilisent.") == (True, False)
+    assert country_relevance("Nigeria", "Regional note", "Communautés nigériennes au Niger.") == (False, False)
+    assert country_relevance("Democratic Republic of the Congo", "RDC", "La RDC fait face à une crise à l'est.") == (True, False)

@@ -577,6 +577,7 @@ cannot be confirmed from the supplied documents, flag it briefly with
 omit generic gate language from individual recommendations; the report already
 states the overall routing limitation. These are drafting instructions, not extra
 admission gates or reasons to suppress a useful recommendation.
+Write all output in English even if the uploaded source documents are in French or another language (cite short original non-English proper nouns or acronyms in parentheses only where precision requires).
 The first paragraph gives a substantive account of the gap or opportunity and why
 it matters to delivery or affected people, crediting what the project already does.
 The remaining paragraphs develop the recommended edits and preparation steps,

@@ -2410,7 +2410,7 @@
 
     <div class="card-scope-bar">
 <div class="card-scope-text"><h2>Supported documents</h2>
-<p>Concept, design, and readiness documents under legacy and new operating models, across World Bank financing instruments (IPF, DPF, PforR), including Multiphase Programmatic Approach (MPA) and regional operations. Also supports Additional Financing and Restructuring.</p></div>
+<p>Concept, design, and readiness documents under legacy and new operating models, across World Bank financing instruments (IPF, DPF, PforR), including Multiphase Programmatic Approach (MPA) and regional operations. Also supports Additional Financing and Restructuring. French-language project packages are also accepted (outputs and exports are produced in English).</p></div>
 <span class="card-soon-pill">Coming soon: Review of Implementation and Completion documents</span>
 </div>
 
@@ -4004,12 +4004,12 @@
     const badge = document.getElementById('doc-type-badge');
     if(!badge) return;
     const typeMap = {
-      PCN:'PCN', PID:'PID', PAD:'PAD', AF:'AF',
-      Restructuring:'Restructuring', ISR:'ISR', Unknown:'Unknown'
+      PCN:'PCN', PID:'PID', PAD:'PAD', 'Project Paper':'Project Paper', 'Program Paper':'Program Paper',
+      AF:'AF', Restructuring:'Restructuring', ISR:'ISR', Unknown:'Unknown'
     };
     const clsMap = {
-      PCN:'dt-pcn', PID:'dt-pid', PAD:'dt-pad', AF:'dt-af',
-      Restructuring:'dt-restructuring', ISR:'dt-isr', Unknown:'dt-unknown'
+      PCN:'dt-pcn', PID:'dt-pid', PAD:'dt-pad', 'Project Paper':'dt-pad', 'Program Paper':'dt-pad',
+      AF:'dt-af', Restructuring:'dt-restructuring', ISR:'dt-isr', Unknown:'dt-unknown'
     };
     badge.textContent = typeMap[docType] || docType;
     badge.className = 'doc-type-badge ' + (clsMap[docType] || 'dt-unknown');
@@ -4211,6 +4211,7 @@
     let currentStage=1;
     let _expressDone=false;
     let stage3ParseError='';
+    window._distillNotices=null;
 
     try{
       while(true){
@@ -4257,7 +4258,21 @@
             if(rsMsg){const epSum=document.getElementById('ep-summary-1');if(epSum)epSum.innerHTML='<div class="ep-stage-spinner"><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><span>'+rsMsg+'</span></div>';}
           }
 
-          // ── Preprocess (doc truncation notice) ──
+          // ── Preprocess (doc truncation / chunked distillation notice) ──
+          else if(p.status==='preprocessing'&&p.preprocessing){
+            const pp=p.preprocessing;
+            let ppText='';
+            if(pp.phase==='distilling')ppText='Distilling supporting documents ('+(pp.total||0)+')\u2026';
+            else if(pp.phase==='distilled_one')ppText='Distilled supporting document '+(pp.done||0)+'/'+(pp.total||0)+': '+esc(pp.name||'');
+            else if(pp.phase==='complete'){
+              window._distillNotices={overflow:pp.overflow||[],partial_reads:pp.partial_reads||[]};
+              ppText='Supporting documents prepared — generating analysis\u2026';
+            }
+            if(ppText){
+              const epSum=document.getElementById('ep-summary-1');
+              if(epSum)epSum.innerHTML='<div class="ep-stage-spinner"><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><span>'+ppText+'</span></div>';
+            }
+          }
           else if(p.preprocess){
             const epSum=document.getElementById('ep-summary-1');
             if(epSum)epSum.innerHTML='<div class="ep-stage-spinner"><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><span>'+esc(p.preprocess)+'</span></div>';
@@ -4579,6 +4594,7 @@
         throw new Error(msg);
       }
 
+      if(stage===1)window._distillNotices=null;
       const reader=res.body.getReader(),dec=new TextDecoder();
       let buf='',streamed='';
       // Stream is buffered — the load card stays visible until p.done fires.
@@ -4640,6 +4656,20 @@
             }
             // keepalive events are sent by the backend every 20 s to prevent proxy timeouts — no UI update needed
             if(p.keepalive){/* silent — connection is alive */}
+            if(p.status==='preprocessing'&&p.preprocessing){
+              const pp=p.preprocessing;
+              let ppText='';
+              if(pp.phase==='distilling')ppText='Distilling supporting documents ('+(pp.total||0)+')…';
+              else if(pp.phase==='distilled_one')ppText='Distilled supporting document '+(pp.done||0)+'/'+(pp.total||0)+': '+(pp.name||'');
+              else if(pp.phase==='complete'){
+                window._distillNotices={overflow:pp.overflow||[],partial_reads:pp.partial_reads||[]};
+                ppText='Supporting documents prepared — generating analysis…';
+              }
+              if(ppText){
+                const loadSubPp=document.getElementById('load-sub-msg');
+                if(loadSubPp)loadSubPp.textContent=ppText;
+              }
+            }
             if(p.preprocess){
               const ppMsg=p.preprocess;
               if(analysisMode==='express'&&stage===1){
@@ -5139,9 +5169,15 @@
   }
 
   function isFinalizedPAD() {
-    if (docType !== 'PAD') return false;
+    if (docType !== 'PAD' && docType !== 'Project Paper' && docType !== 'Program Paper') return false;
     const ad = temporalContext && temporalContext.approval_date;
     if (!ad || ad === 'Unknown') return false;
+    const status = String((temporalContext && temporalContext.approval_date_status) || 'unknown').toLowerCase();
+    if (status === 'planned') return false;
+    const isNewModel = !!(regimeContext && regimeContext.preparation_regime === 'new_model');
+    if ((isNewModel || docType === 'Project Paper' || docType === 'Program Paper') && status !== 'actual') {
+      return false;
+    }
     const d = new Date(ad.length >= 7 ? ad.slice(0,7) + '-01' : ad);
     return !isNaN(d.getTime()) && d < new Date();
   }
@@ -5460,12 +5496,27 @@
       ?`the <strong>${esc(newModelDocLabel(instrumentType))}</strong> (new-model preparation)`
       :`<strong>${esc(docType)}</strong> stage`;
     const stageBadge=docType&&docType!=='Unknown'?`<div class="stage-awareness-badge">Recommendations tailored for ${stageInner}</div>`:'';
-    const padNotice=isFinalizedPAD()?`<div class="finalized-pad-notice"><div class="fpn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="fpn-body"><strong>Retrospective review.</strong> These recommendations assess the supplied PAD at preparation, not current implementation status.</div></div>`:'';
+    const padNotice=isFinalizedPAD()?`<div class="finalized-pad-notice"><div class="fpn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="fpn-body"><strong>Retrospective review.</strong> These recommendations assess the supplied approval document at preparation, not current implementation status.</div></div>`:'';
+    const dn=window._distillNotices;
+    let distillNotice='';
+    if(dn){
+      const parts=[];
+      if(Array.isArray(dn.partial_reads)&&dn.partial_reads.length){
+        parts.push('Partial coverage on oversized context doc(s): '+dn.partial_reads.map(r=>`${esc(r.name)} (${r.chunks_read}/${r.chunks_total} sections)`).join('; ')+'.');
+      }
+      if(Array.isArray(dn.overflow)&&dn.overflow.length){
+        const fails=dn.overflow.filter(o=>o.reason==='distillation_failed').map(o=>esc(o.name));
+        const caps=dn.overflow.filter(o=>o.reason!=='distillation_failed').map(o=>esc(o.name));
+        if(fails.length)parts.push('Could not auto-distill (noted by filename only): '+fails.join(', ')+'.');
+        if(caps.length)parts.push('Excluded by secondary-document budget: '+caps.join(', ')+'.');
+      }
+      if(parts.length)distillNotice=`<div class="callout warn ani" style="margin-top:8px"><div class="callout-body"><strong>Secondary document coverage:</strong> ${parts.join(' ')}</div></div>`;
+    }
     const closedProjectNotice=isClosedOrCompletedProject()?`<div class="finalized-pad-notice">
         <div class="fpn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
         <div class="fpn-body"><strong>This document appears to describe a closed or completed project</strong>${esc(closedProjectStatusReason())}. The recommendations below are framed as design-stage guidance and may not be actionable for a closed project. Use them for retrospective review, lessons-learned, or as input to a follow-on operation rather than as live implementation guidance.</div>
       </div>`:'';
-    return closedProjectNotice+padNotice+stageBadge+state.notice;
+    return closedProjectNotice+padNotice+stageBadge+distillNotice+state.notice;
   }
 
   function stage3DocChecksHtml(){
