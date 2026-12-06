@@ -820,3 +820,21 @@ def test_french_document_and_instrument_markers_resolve():
     context = resolve_verified_operation_context(prepared)
     assert context.document_type == "PAD"
     assert context.instrument_type == "IPF"
+
+
+def test_pdf_datasheet_grid_resolves_ipf_past_8000_chars():
+    prepared = prepare_verified_sources([{
+        "label": "PROJECT DOCUMENT",
+        "name": "ENRM_Nigeria_ACReSAL_P175237_PAD_2021.pdf",
+        "raw_text": (
+            ("Abbreviations and Acronyms\nIPF Investment Project Financing\nPforR Program for Results\n")
+            + ("Background filler sentence. " * 400) + "\n\n"
+            + "Project ID Financing Instrument Environmental and Social Risk Classification \n"
+            + "P175237 Investment Project \nFinancing High \n\n"
+            + ("Climate risk resilience hazard adaptation mitigation flood drought. " * 120)
+            + "Later narrative mentioning SFTAS Program for Results (PforR) and DPF.\n"
+        ),
+    }], maximum_chars=4000)
+    context = resolve_verified_operation_context(prepared)
+    assert context.instrument_type == "IPF"
+    assert "INSTRUMENT_ROUTE_UNRESOLVED" not in context.warning_codes

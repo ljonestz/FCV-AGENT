@@ -166,3 +166,24 @@ def test_html_and_js_xss_and_sse_guards():
     assert "_stageDone" in html
     assert "==='[DONE]'" in html
     assert not (ROOT / "static" / "admin.html").exists()
+
+
+def test_classification_gate_caches_extraction_and_skips_units_on_secondary(monkeypatch):
+    calls = []
+
+    def fake_extract(raw, name, file_type, *, need_structured=True):
+        calls.append((name, need_structured))
+        return ("Public document text for testing.", 1, [])
+
+    monkeypatch.setattr(app_module, "_extract_uploaded_content", fake_extract)
+    cache = {}
+    docs = [
+        {"name": "pad.docx", "type": "docx", "docRole": "primary", "content": ""},
+        {"name": "rra.docx", "type": "docx", "docRole": "context", "content": ""},
+    ]
+    blocked, level = app_module._evaluate_classification_gate(
+        docs, {}, "test-id", extracted_cache=cache,
+    )
+    assert blocked is None
+    assert calls == [("pad.docx", True), ("rra.docx", False)]
+    assert id(docs[0]) in cache and id(docs[1]) in cache

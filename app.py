@@ -8384,13 +8384,43 @@ def extract_docx_header_footer_text(b64_data) -> str:
     except Exception:
         return ''
 
-def _extract_uploaded_content(raw, name, file_type):
-    """Extract one upload while retaining internal DOCX metadata when present."""
+def _extract_docx_fast(b64_data, name):
+    """Extract plain paragraph and table-cell text from a DOCX without expensive unit parsing."""
+    if DocxDocument is None:
+        return f'[python-docx not installed — cannot extract {name}]', 0, []
+    try:
+        doc_bytes = base64.standard_b64decode(b64_data)
+        doc = DocxDocument(io.BytesIO(doc_bytes))
+        parts = []
+        for para in doc.paragraphs:
+            t = (para.text or '').strip()
+            if t:
+                parts.append(t)
+        for table in doc.tables:
+            for row in table.rows:
+                cells = [c.text.strip() for c in row.cells if c.text and c.text.strip()]
+                if cells:
+                    parts.append(' | '.join(cells))
+        full_text = strip_xml_illegal('\n\n'.join(parts))
+        if len(full_text) > MAX_DOC_CHARS:
+            full_text = full_text[:MAX_DOC_CHARS] + (
+                f'\n\n[DOCX read limit reached at {MAX_DOC_CHARS // 1000}k chars.]'
+            )
+        return full_text, len(parts), []
+    except Exception as e:
+        return f'[Could not extract text from {name}: {type(e).__name__}]', 0, []
+
+
+def _extract_uploaded_content(raw, name, file_type, *, need_structured: bool = True):
+    """Extract one upload while retaining internal DOCX metadata only when needed."""
     if file_type == 'pdf':
         text, page_count = extract_pdf_text(raw, name)
         return strip_xml_illegal(text), page_count, []
     if file_type == 'docx':
-        text, count, fields = extract_docx_content(raw, name)
+        if need_structured:
+            text, count, fields = extract_docx_content(raw, name)
+        else:
+            text, count, fields = _extract_docx_fast(raw, name)
         return strip_xml_illegal(text), count, fields
     if file_type == 'pptx':
         text, page_count = extract_pptx_text(raw, name)
@@ -10176,11 +10206,19 @@ def validated_classification_label(value) -> str:
     return value if isinstance(value, str) and value in CLASSIFICATION_LABELS else ''
 
 
-def _evaluate_classification_gate(documents, data, assessment_id) -> tuple[tuple | None, str]:
+def _evaluate_classification_gate(
+    documents,
+    data,
+    assessment_id,
+    *,
+    extracted_cache: dict[int, tuple[str, int, list]] | None = None,
+) -> tuple[tuple | None, str]:
     """Re-detect markings on every uploaded document before a run.
 
     Returns (None, highest_level) to proceed, or ((response, status), highest_level)
     that refuses the run. An override is logged with the level and evidence label only.
+    When extracted_cache is provided, stores extracted (text, pages, fields) keyed by id(doc)
+    so Stage 1 does not extract large uploads twice.
     """
     if not isinstance(documents, list):
         return None, 'unknown'
@@ -10193,7 +10231,13 @@ def _evaluate_classification_gate(documents, data, assessment_id) -> tuple[tuple
             raw = ''
         file_type = doc.get('type', 'text')
         name = doc.get('name', 'document')
-        text, _pages, _fields = _extract_uploaded_content(raw, name, file_type)
+        is_primary = (doc.get('docRole') == 'primary') or (
+            not doc.get('docRole') and not doc.get('isContext')
+        )
+        extracted = _extract_uploaded_content(raw, name, file_type, need_structured=is_primary)
+        if extracted_cache is not None:
+            extracted_cache[id(doc)] = extracted
+        text, _pages, _fields = extracted
         hf_text = extract_docx_header_footer_text(raw) if file_type == 'docx' and raw else ''
         detected.append(detect_classification(text, header_footer_text=hf_text))
     top = highest_classification(d['level'] for d in detected)
@@ -10438,7 +10482,7 @@ def detect_document_type_route():
         if file_type == 'pdf' and 'doc_b64' in data:
             text, _ = extract_pdf_text(data['doc_b64'], data.get('doc_name', 'document.pdf'))
         elif file_type == 'docx' and 'doc_b64' in data:
-            text, _ = extract_docx_text(data['doc_b64'], data.get('doc_name', 'document.docx'))
+            text, _, _ = _extract_docx_fast(data['doc_b64'], data.get('doc_name', 'document.docx'))
             hf_text = extract_docx_header_footer_text(data['doc_b64'])
         elif file_type == 'pptx' and 'doc_b64' in data:
             text, _ = extract_pptx_text(data['doc_b64'], data.get('doc_name', 'document.pptx'))
@@ -10655,8 +10699,9 @@ def run_stage():
             documents = data.get('documents', [])
             if not isinstance(documents, list) or not documents:
                 return jsonify({'error': 'Please upload at least one project document.'}), 400
+            extracted_cache: dict[int, tuple[str, int, list]] = {}
             blocked, detected_classification_level = _evaluate_classification_gate(
-                documents, data, assessment_id,
+                documents, data, assessment_id, extracted_cache=extracted_cache,
             )
             if blocked:
                 return blocked
@@ -10683,7 +10728,7 @@ def run_stage():
                 name = doc.get('name', 'document')
                 file_type = doc.get('type', 'text')
                 raw = doc.get('content', '')
-                text, page_count, structured_fields = _extract_uploaded_content(raw, name, file_type)
+                text, page_count, structured_fields = extracted_cache.get(id(doc)) or _extract_uploaded_content(raw, name, file_type)
                 doc_parts.append({'label': 'PROJECT DOCUMENT', 'name': name,
                                   'raw_text': text[:MAX_DOC_CHARS], 'page_count': page_count,
                                   'structured_fields': structured_fields,
@@ -10700,7 +10745,7 @@ def run_stage():
                 name = doc.get('name', 'document')
                 file_type = doc.get('type', 'text')
                 raw = doc.get('content', '')
-                text, page_count, structured_fields = _extract_uploaded_content(raw, name, file_type)
+                text, page_count, structured_fields = extracted_cache.get(id(doc)) or _extract_uploaded_content(raw, name, file_type, need_structured=False)
                 doc_parts.append({'label': 'CONTEXT DOCUMENT', 'name': name,
                                   'raw_text': text[:MAX_DOC_CHARS], 'page_count': page_count,
                                   'structured_fields': structured_fields,
@@ -10712,7 +10757,7 @@ def run_stage():
                 name = doc.get('name', 'document')
                 file_type = doc.get('type', 'text')
                 raw = doc.get('content', '')
-                text, page_count, structured_fields = _extract_uploaded_content(raw, name, file_type)
+                text, page_count, structured_fields = extracted_cache.get(id(doc)) or _extract_uploaded_content(raw, name, file_type, need_structured=False)
                 doc_parts.append({'label': 'PACKAGE INSTRUMENT', 'name': name,
                                   'raw_text': text[:MAX_DOC_CHARS], 'page_count': page_count,
                                   'structured_fields': structured_fields,
@@ -12417,8 +12462,9 @@ def run_express():
         priority_questions = normalize_priority_questions(data.get('priority_questions'))
         if not isinstance(documents, list) or not documents:
             return jsonify({'error': 'Please upload at least one project document.'}), 400
+        extracted_cache: dict[int, tuple[str, int, list]] = {}
         blocked, detected_classification_level = _evaluate_classification_gate(
-            documents, data, assessment_id,
+            documents, data, assessment_id, extracted_cache=extracted_cache,
         )
         if blocked:
             return blocked
@@ -12489,7 +12535,7 @@ def run_express():
                     name = doc.get('name', 'document')
                     file_type = doc.get('type', 'text')
                     raw = doc.get('content', '')
-                    text, page_count, structured_fields = _extract_uploaded_content(raw, name, file_type)
+                    text, page_count, structured_fields = extracted_cache.get(id(doc)) or _extract_uploaded_content(raw, name, file_type)
                     doc_parts.append({'label': 'PROJECT DOCUMENT', 'name': name,
                                       'raw_text': text[:MAX_DOC_CHARS], 'page_count': page_count,
                                       'structured_fields': structured_fields,
@@ -12506,7 +12552,7 @@ def run_express():
                     name = doc.get('name', 'document')
                     file_type = doc.get('type', 'text')
                     raw = doc.get('content', '')
-                    text, page_count, structured_fields = _extract_uploaded_content(raw, name, file_type)
+                    text, page_count, structured_fields = extracted_cache.get(id(doc)) or _extract_uploaded_content(raw, name, file_type, need_structured=False)
                     doc_parts.append({'label': 'CONTEXT DOCUMENT', 'name': name,
                                       'raw_text': text[:MAX_DOC_CHARS], 'page_count': page_count,
                                       'structured_fields': structured_fields,
@@ -12518,7 +12564,7 @@ def run_express():
                     name = doc.get('name', 'document')
                     file_type = doc.get('type', 'text')
                     raw = doc.get('content', '')
-                    text, page_count, structured_fields = _extract_uploaded_content(raw, name, file_type)
+                    text, page_count, structured_fields = extracted_cache.get(id(doc)) or _extract_uploaded_content(raw, name, file_type, need_structured=False)
                     doc_parts.append({'label': 'PACKAGE INSTRUMENT', 'name': name,
                                       'raw_text': text[:MAX_DOC_CHARS], 'page_count': page_count,
                                       'structured_fields': structured_fields,

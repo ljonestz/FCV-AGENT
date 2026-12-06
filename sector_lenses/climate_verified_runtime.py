@@ -208,6 +208,26 @@ def _is_compatible_pforr_ipf_hybrid(value: str) -> bool:
     )
 
 
+_DATASHEET_GRID_INSTRUMENT_RE = re.compile(
+    r"\b(?:financing instrument|instrument de financement)\b"
+    r"[^.]{0,160}?\bP\d{6}\b\s+"
+    r"(Investment\s+Project\s+Financing|Program[- ]for[- ]Results(?:\s+Financing)?|"
+    r"Development\s+Policy(?:\s+(?:Financing|Operation))?|IPF|PforR|DPF|"
+    r"Financement\s+(?:de|des)\s+projets?\s+d['’]investissement|"
+    r"Programme\s+pour\s+les\s+r[eé]sultats|"
+    r"Financement\s+(?:des|de)\s+politiques\s+de\s+d[eé]veloppement)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_datasheet_grid_instrument(text: str) -> str | None:
+    """Return the explicit WBG instrument label from a PDF datasheet grid row, if present."""
+    match = _DATASHEET_GRID_INSTRUMENT_RE.search(text)
+    if not match:
+        return None
+    return re.sub(r"\s+", " ", match.group(1)).strip()
+
+
 def _structured_financing_instruments(
     prepared: PreparedClimateSources,
 ) -> tuple[str, ...]:
@@ -237,6 +257,7 @@ def _structured_financing_instruments(
         candidate_values = [str(block.field_value or "").strip() for block in metadata_blocks]
     else:
         candidate_values = []
+        primary_seen_chars = 0
         for block in prepared.blocks:
             if block.document_id not in primary_ids:
                 continue
@@ -247,6 +268,12 @@ def _structured_financing_instruments(
             )
             if match:
                 candidate_values.append(match.group(1))
+                continue
+            if primary_seen_chars <= 25_000:
+                grid_value = _extract_datasheet_grid_instrument(block.text)
+                if grid_value:
+                    candidate_values.append(grid_value)
+            primary_seen_chars += len(block.text)
 
     selected: list[str] = []
     for raw_value in candidate_values:
@@ -915,6 +942,20 @@ def prepare_verified_sources(
                 paragraph_index=paragraph_index,
             ))
         records = _structured_field_records(part)
+        if not any(
+            str(field["field_name"]).casefold()
+            in {"financing instrument", "instrument de financement"}
+            for field in records
+        ):
+            grid_instrument = _extract_datasheet_grid_instrument(raw_text[:25_000])
+            if grid_instrument:
+                records.append({
+                    "field_name": "Financing Instrument",
+                    "field_value": grid_instrument,
+                    "location": "datasheet:financing_instrument",
+                    "paragraph_index": None,
+                    "table_coordinates": None,
+                })
         seen_structured_blocks: set[str] = set()
         for field_index, field in enumerate(records):
             field_name = str(field["field_name"])
