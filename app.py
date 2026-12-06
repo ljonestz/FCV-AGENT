@@ -36,6 +36,7 @@ from mai_research import (
     run_mai_research,
 )
 from types import SimpleNamespace
+from fcv_docx_style import strip_xml_illegal
 from fcv_presentation import (
     bullet_finding_sections,
     priority_advisory_text,
@@ -246,6 +247,8 @@ SECTOR_LENS_REGISTRY = load_registry(SECTOR_LENS_MODULES)
 
 # ── Research cache (in-process, versioned by country, sector and project focus) ───────────────────────
 _research_cache: dict = {}
+_research_cache_lock = threading.Lock()
+_client_lock = threading.Lock()
 CORE_RESEARCH_CACHE_TTL_SECONDS = 6 * 60 * 60
 CORE_RESEARCH_CACHE_MAX_ENTRIES = 128
 
@@ -8287,7 +8290,7 @@ def extract_pdf_text(b64_data, name):
                 pages_text.append(page.extract_text() or '')
             except Exception:
                 pages_text.append('')
-        full_text = '\n\n'.join(pages_text)
+        full_text = strip_xml_illegal('\n\n'.join(pages_text))
         page_count = len(reader.pages)
         if len(full_text) > MAX_DOC_CHARS:
             full_text = full_text[:MAX_DOC_CHARS] + (
@@ -8295,7 +8298,7 @@ def extract_pdf_text(b64_data, name):
             )
         return full_text, page_count
     except Exception as e:
-        return f'[Could not extract text from {name}: {str(e)}]', 0
+        return f'[Could not extract text from {name}: {type(e).__name__}]', 0
 
 
 def extract_docx_content(b64_data, name):
@@ -8327,14 +8330,14 @@ def extract_docx_content(b64_data, name):
             })
             if len(structured_fields) >= 256:
                 break
-        full_text = '\n\n'.join(parts)
+        full_text = strip_xml_illegal('\n\n'.join(parts))
         if len(full_text) > MAX_DOC_CHARS:
             full_text = full_text[:MAX_DOC_CHARS] + (
                 f'\n\n[DOCX read limit reached at {MAX_DOC_CHARS // 1000}k chars.]'
             )
         return full_text, len(parts), structured_fields
     except Exception as e:
-        return f'[Could not extract text from {name}: {str(e)}]', 0, []
+        return f'[Could not extract text from {name}: {type(e).__name__}]', 0, []
 
 
 def extract_docx_text(b64_data, name):
@@ -8385,13 +8388,14 @@ def _extract_uploaded_content(raw, name, file_type):
     """Extract one upload while retaining internal DOCX metadata when present."""
     if file_type == 'pdf':
         text, page_count = extract_pdf_text(raw, name)
-        return text, page_count, []
+        return strip_xml_illegal(text), page_count, []
     if file_type == 'docx':
-        return extract_docx_content(raw, name)
+        text, count, fields = extract_docx_content(raw, name)
+        return strip_xml_illegal(text), count, fields
     if file_type == 'pptx':
         text, page_count = extract_pptx_text(raw, name)
-        return text, page_count, []
-    return raw[:MAX_DOC_CHARS], 0, []
+        return strip_xml_illegal(text), page_count, []
+    return strip_xml_illegal(raw)[:MAX_DOC_CHARS], 0, []
 
 def extract_pptx_text(b64_data, name):
     """Extract text from a .pptx file sent as base64."""
@@ -8417,7 +8421,7 @@ def extract_pptx_text(b64_data, name):
                             slide_texts.append(' | '.join(cells))
             if slide_texts:
                 parts.append(f'[Slide {slide_num}]\n' + '\n'.join(slide_texts))
-        full_text = '\n\n'.join(parts)
+        full_text = strip_xml_illegal('\n\n'.join(parts))
         slide_count = len(prs.slides)
         if len(full_text) > MAX_DOC_CHARS:
             full_text = full_text[:MAX_DOC_CHARS] + (
@@ -8425,7 +8429,7 @@ def extract_pptx_text(b64_data, name):
             )
         return full_text, slide_count
     except Exception as e:
-        return f'[Could not extract text from {name}: {str(e)}]', 0
+        return f'[Could not extract text from {name}: {type(e).__name__}]', 0
 
 
 # FCV_EXTRACT_PROMPT and extract_fcv_content() removed — Stage 1 Sonnet handles
@@ -8674,7 +8678,7 @@ def run_fcv_web_research(
 
 
     except Exception as e:
-        print(f"[WebResearch ERROR] {type(e).__name__}: {e}", flush=True)
+        print(f"[WebResearch ERROR] {type(e).__name__}", flush=True)
         return unavailable
 
 
@@ -9463,11 +9467,12 @@ def _iter_stage1_research(
     cache_key = research_cache_key(country, sector, climate_enabled, project_profile)
     now = time.time()
     # Old, failed and expired entries must never masquerade as fresh research.
-    for key, entry in list(_research_cache.items()):
-        age = now - entry.get("cached_at", 0)
-        if not entry.get("cached_at") or not 0 <= age < CORE_RESEARCH_CACHE_TTL_SECONDS:
-            _research_cache.pop(key, None)
-    cached_core = _research_cache.get(cache_key)
+    with _research_cache_lock:
+        for key, entry in list(_research_cache.items()):
+            age = now - entry.get("cached_at", 0)
+            if not entry.get("cached_at") or not 0 <= age < CORE_RESEARCH_CACHE_TTL_SECONDS:
+                _research_cache.pop(key, None)
+        cached_core = _research_cache.get(cache_key)
     results = {
         "core_brief": "",
         "climate_research": normalize_climate_research_bundle({}),
@@ -9612,9 +9617,10 @@ def _iter_stage1_research(
                 elif kind == "core":
                     results["core_brief"] = value.get("brief", "")
                     if value.get("sources") and value.get("status") in {"sourced", "limited"}:
-                        if len(_research_cache) >= CORE_RESEARCH_CACHE_MAX_ENTRIES:
-                            _research_cache.pop(next(iter(_research_cache), None), None)
-                        _research_cache[cache_key] = {**value, "cached_at": time.time()}
+                        with _research_cache_lock:
+                            if len(_research_cache) >= CORE_RESEARCH_CACHE_MAX_ENTRIES:
+                                _research_cache.pop(next(iter(_research_cache), None), None)
+                            _research_cache[cache_key] = {**value, "cached_at": time.time()}
                 else:
                     climate_research = normalize_climate_research_bundle(value)
                     results["climate_research"] = climate_research
@@ -9901,6 +9907,23 @@ app = Flask(__name__, static_folder='static')
 app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_MB * 1024 * 1024
 
 
+@app.after_request
+def _apply_security_headers(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'DENY')
+    response.headers.setdefault('Referrer-Policy', 'no-referrer')
+    response.headers.setdefault(
+        'Permissions-Policy', 'camera=(), microphone=(), geolocation=()'
+    )
+    if request.path.startswith('/api/'):
+        if response.mimetype == 'text/event-stream':
+            response.headers['Cache-Control'] = 'no-store, no-cache'
+        else:
+            response.headers['Cache-Control'] = 'no-store'
+        response.headers.setdefault('Pragma', 'no-cache')
+    return response
+
+
 def _configure_app_logging() -> None:
     """Make app.logger diagnostics visible in production (Render) logs.
 
@@ -9955,15 +9978,26 @@ def handle_request_entity_too_large(error):
     return _payload_too_large_response(error)
 
 
+def _json_dict() -> dict | None:
+    """Parse JSON request body as a dict without raising a Werkzeug 400/500 exception."""
+    try:
+        data = request.get_json(force=True, silent=True)
+    except RecursionError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 _client = None
 
 def get_client():
     """Main client for streaming LLM calls (Stages 1-3). Generous timeout."""
     global _client
     if _client is None:
-        _client = make_anthropic_client(
-            timeout=httpx.Timeout(timeout=600.0, connect=30.0)
-        )
+        with _client_lock:
+            if _client is None:
+                _client = make_anthropic_client(
+                    timeout=httpx.Timeout(timeout=600.0, connect=30.0)
+                )
     return _client
 
 
@@ -9976,9 +10010,11 @@ def get_fast_client():
     """
     global _fast_client
     if _fast_client is None:
-        _fast_client = make_anthropic_client(
-            timeout=httpx.Timeout(timeout=25.0, connect=10.0)
-        )
+        with _client_lock:
+            if _fast_client is None:
+                _fast_client = make_anthropic_client(
+                    timeout=httpx.Timeout(timeout=25.0, connect=10.0)
+                )
     return _fast_client
 
 
@@ -9989,9 +10025,11 @@ def get_lens_recovery_client():
     """Client for one bounded structured sector-lens recovery request."""
     global _lens_recovery_client
     if _lens_recovery_client is None:
-        _lens_recovery_client = make_anthropic_client(
-            timeout=httpx.Timeout(timeout=120.0, connect=10.0), max_retries=0
-        )
+        with _client_lock:
+            if _lens_recovery_client is None:
+                _lens_recovery_client = make_anthropic_client(
+                    timeout=httpx.Timeout(timeout=120.0, connect=10.0), max_retries=0
+                )
     return _lens_recovery_client
 
 
@@ -10003,9 +10041,11 @@ def get_research_client():
     """
     global _research_client
     if _research_client is None:
-        _research_client = make_anthropic_client(
-            timeout=httpx.Timeout(timeout=120.0, connect=10.0), max_retries=0
-        )
+        with _client_lock:
+            if _research_client is None:
+                _research_client = make_anthropic_client(
+                    timeout=httpx.Timeout(timeout=120.0, connect=10.0), max_retries=0
+                )
     return _research_client
 
 
@@ -10233,6 +10273,13 @@ def connect_user() -> str | None:
 def _feedback_rate_limited(key: str) -> bool:
     now = time.monotonic()
     with _FEEDBACK_HITS_LOCK:
+        if len(_FEEDBACK_HITS) > 500:
+            for stale_key in list(_FEEDBACK_HITS):
+                kept = [t for t in _FEEDBACK_HITS.get(stale_key, []) if now - t < FEEDBACK_RATE_WINDOW_S]
+                if kept:
+                    _FEEDBACK_HITS[stale_key] = kept
+                else:
+                    _FEEDBACK_HITS.pop(stale_key, None)
         hits = [t for t in _FEEDBACK_HITS.get(key, []) if now - t < FEEDBACK_RATE_WINDOW_S]
         if len(hits) >= FEEDBACK_RATE_LIMIT:
             _FEEDBACK_HITS[key] = hits
@@ -10383,9 +10430,9 @@ def detect_document_type_route():
     - {'doc_b64': '<base64>', 'doc_name': '<filename>', 'file_type': 'pptx'}  for PPTX files
     """
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'Request body required'}), 400
+        data = _json_dict()
+        if data is None:
+            return jsonify({'error': 'A valid JSON object is required.'}), 400
         file_type = data.get('file_type', 'pdf' if 'doc_b64' in data else 'text')
         hf_text = ''
         if file_type == 'pdf' and 'doc_b64' in data:
@@ -10399,7 +10446,7 @@ def detect_document_type_route():
             # Legacy fallback: assume PDF if doc_b64 present without file_type
             text, _ = extract_pdf_text(data['doc_b64'], data.get('doc_name', 'document.pdf'))
         elif 'doc_text' in data:
-            text = data['doc_text']
+            text = strip_xml_illegal(data['doc_text'])
         else:
             return jsonify({'error': 'doc_text or doc_b64 required'}), 400
         # Detect empty extraction (e.g. scanned PDF, corrupted file)
@@ -10410,23 +10457,28 @@ def detect_document_type_route():
         else:
             extraction_status = 'ok'
         word_count = len(text.split()) if extraction_status != 'failed' else 0
-        doc_type = detect_document_type_from_text(text, get_client()) if extraction_status == 'ok' else 'Unknown'
+        class_info = classification_payload(
+            detect_classification(text, header_footer_text=hf_text)
+        )
+        # Never send Strictly Confidential or unconfirmed restricted documents to any LLM on pre-check.
+        if extraction_status == 'ok' and class_info.get('allowed'):
+            doc_type = detect_document_type_from_text(text, get_client())
+        else:
+            doc_type = 'Unknown'
         try:
             lens_suggestions = (
                 detect_lens_suggestions(text, SECTOR_LENS_REGISTRY)
                 if extraction_status == 'ok' else []
             )
         except Exception as exc:
-            app.logger.warning("Sector-lens detection failed without blocking metadata: %s", exc)
+            app.logger.warning("Sector-lens detection failed without blocking metadata: %s", type(exc).__name__)
             lens_suggestions = []
         return jsonify({
             'document_type': doc_type,
             'word_count': word_count,
             'extraction_status': extraction_status,
             'lens_suggestions': lens_suggestions,
-            'classification': classification_payload(
-                detect_classification(text, header_footer_text=hf_text)
-            ),
+            'classification': class_info,
         })
     except Exception as e:
         app.logger.warning("Document type detection failed: %s", type(e).__name__)
@@ -10490,9 +10542,9 @@ def _doc_type_from_history(history):
 @app.route('/api/run-stage', methods=['POST'])
 def run_stage():
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'Invalid request.'}), 400
+        data = _json_dict()
+        if data is None:
+            return jsonify({'error': 'A valid JSON object is required.'}), 400
 
         analysis_state = AnalysisState.from_payload(data)
         stage = int(data.get('stage', 1))
@@ -11859,8 +11911,9 @@ def run_stage():
 
     except RequestEntityTooLarge as e:
         return _payload_too_large_response(e)
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        app.logger.exception("run-stage route error")
+        return jsonify({'error': 'An internal error occurred. Please try again.'}), 500
 
 
 # Stuck-workflow backstop: max time with NO workflow event at all (not even a
@@ -11910,9 +11963,10 @@ def _stream_workflow_events(
                 "%s workflow crashed: assessment_id=%s error=%s",
                 route_label, tag, type(exc).__name__,
             )
+            msg = str(exc) if isinstance(exc, (TimeoutError, ValueError)) else 'An internal error occurred. Please try again.'
             event_queue.put(
                 "data: "
-                + json.dumps({"error": str(exc), "failed_stage": 1})
+                + json.dumps({"error": _route_error_text(exc, msg), "failed_stage": 1})
                 + "\n\n"
             )
         finally:
@@ -12235,15 +12289,17 @@ def _stream_stage(
     collected = []
     stream_q = _q.Queue()
     started_at = time.monotonic()
+    cancel_event = threading.Event()
     if max_seconds is None:
         max_seconds = _stage_timeout_seconds(stage_num)
 
     def _run():
-        # Retry a transient provider error (Anthropic 'Overloaded'/5xx) on stream OPEN.
-        # Only safe when nothing has streamed yet — re-opening after partial output
-        # would duplicate content, so once a chunk flows we never retry.
+        # Retry a transient provider error (Anthropic 'Overloaded'/5xx) on stream OPEN,
+        # or a premature empty closure (stop_reason=None with 0 chunks).
         max_attempts = 3
         for attempt in range(1, max_attempts + 1):
+            if cancel_event.is_set():
+                return
             streamed_any = False
             try:
                 _ctx, _used_model = stream_with_model_fallback(
@@ -12258,6 +12314,8 @@ def _stream_stage(
                 )
                 with _ctx as s:
                     for chunk in s.text_stream:
+                        if cancel_event.is_set():
+                            return
                         streamed_any = True
                         stream_q.put(('chunk', chunk))
                     # Capture the provider stop_reason so callers can detect a
@@ -12274,6 +12332,12 @@ def _stream_stage(
                         )
                     except Exception:
                         state.stop_reason = None
+                if not streamed_any and state.stop_reason is None and attempt < max_attempts:
+                    app.logger.warning(
+                        'Stage %s empty stream closed without stop_reason (attempt %s/%s), retrying',
+                        stage_num, attempt, max_attempts,
+                    )
+                    continue
                 stream_q.put(('done', None))
                 return
             except Exception as e:
@@ -12282,7 +12346,7 @@ def _stream_stage(
                     try:
                         app.logger.warning(
                             'Stage %s stream transient error (attempt %s/%s), retrying: %s',
-                            stage_num, attempt, max_attempts, str(e)[:120],
+                            stage_num, attempt, max_attempts, type(e).__name__,
                         )
                     except Exception:
                         pass
@@ -12294,44 +12358,47 @@ def _stream_stage(
     t = threading.Thread(target=_run, daemon=True)
     t.start()
 
-    while True:
-        elapsed = time.monotonic() - started_at
-        if max_seconds is not None and elapsed >= max_seconds:
-            state.result = ''.join(collected)
-            raise TimeoutError(_stage_timeout_message(stage_num, max_seconds))
-
-        wait_seconds = keepalive_interval
-        if max_seconds is not None:
-            wait_seconds = min(keepalive_interval, max(0.001, max_seconds - elapsed))
-        try:
-            kind, payload = stream_q.get(timeout=wait_seconds)
-        except _q.Empty:
+    try:
+        while True:
             elapsed = time.monotonic() - started_at
             if max_seconds is not None and elapsed >= max_seconds:
                 state.result = ''.join(collected)
                 raise TimeoutError(_stage_timeout_message(stage_num, max_seconds))
-            yield f"data: {json.dumps({'keepalive': True, 'stage': stage_num})}\n\n"
-            continue
-        if kind == 'chunk':
-            collected.append(payload)
-            yield f"data: {json.dumps({'chunk': payload, 'stage': stage_num})}\n\n"
-        elif kind == 'done':
-            break
-        elif kind == 'error':
-            state.result = ''.join(collected)
-            raise Exception(payload)
 
-    # Store collected text so the caller can access it after iteration
-    state.result = ''.join(collected)
+            wait_seconds = keepalive_interval
+            if max_seconds is not None:
+                wait_seconds = min(keepalive_interval, max(0.001, max_seconds - elapsed))
+            try:
+                kind, payload = stream_q.get(timeout=wait_seconds)
+            except _q.Empty:
+                elapsed = time.monotonic() - started_at
+                if max_seconds is not None and elapsed >= max_seconds:
+                    state.result = ''.join(collected)
+                    raise TimeoutError(_stage_timeout_message(stage_num, max_seconds))
+                yield f"data: {json.dumps({'keepalive': True, 'stage': stage_num})}\n\n"
+                continue
+            if kind == 'chunk':
+                collected.append(payload)
+                yield f"data: {json.dumps({'chunk': payload, 'stage': stage_num})}\n\n"
+            elif kind == 'done':
+                break
+            elif kind == 'error':
+                state.result = ''.join(collected)
+                raise Exception(payload)
+
+        # Store collected text so the caller can access it after iteration
+        state.result = ''.join(collected)
+    finally:
+        cancel_event.set()
 
 
 @app.route('/api/run-express', methods=['POST'])
 def run_express():
     """Run all 3 stages in a single SSE stream for express mode."""
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'Invalid request.'}), 400
+        data = _json_dict()
+        if data is None:
+            return jsonify({'error': 'A valid JSON object is required.'}), 400
 
         analysis_state = AnalysisState.from_payload(data)
         documents = data.get('documents', [])
@@ -13694,7 +13761,8 @@ def run_express():
                     assessment_id,
                     failed_stage,
                 )
-                yield f"data: {json.dumps({'error': str(e), 'failed_stage': failed_stage})}\n\n"
+                err_msg = str(e) if isinstance(e, (TimeoutError, ValueError)) else 'An internal error occurred. Please try again.'
+                yield f"data: {json.dumps({'error': _route_error_text(e, err_msg), 'failed_stage': failed_stage})}\n\n"
 
         def generate():
             yield from _stream_workflow_events(workflow_events, assessment_id)
@@ -13705,8 +13773,76 @@ def run_express():
 
     except RequestEntityTooLarge as e:
         return _payload_too_large_response(e)
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        app.logger.exception("run-express route error")
+        return jsonify({'error': 'An internal error occurred. Please try again.'}), 500
+
+
+def _run_auxiliary_stream(model, max_tokens, messages, *, system=None, on_done=None):
+    """Stream one secondary user turn (deeper/followon/priority-questions) with keepalives, cancellation, and retry."""
+    import queue as _q
+    q = _q.Queue()
+    cancel_event = threading.Event()
+
+    def _worker():
+        collected = []
+        max_attempts = 2
+        for attempt in range(1, max_attempts + 1):
+            if cancel_event.is_set():
+                return
+            streamed_any = False
+            stop_reason = None
+            try:
+                kwargs = {"model": model, "max_tokens": max_tokens, "messages": messages}
+                if system:
+                    kwargs["system"] = system
+                _ctx, _used = stream_with_model_fallback(get_client(), **kwargs)
+                with _ctx as stream:
+                    for text_chunk in stream.text_stream:
+                        if cancel_event.is_set():
+                            return
+                        streamed_any = True
+                        collected.append(text_chunk)
+                        q.put(('chunk', text_chunk))
+                    try:
+                        final = stream.get_final_message()
+                        stop_reason = getattr(final, 'stop_reason', None)
+                    except Exception:
+                        stop_reason = None
+                if not streamed_any and stop_reason is None and attempt < max_attempts:
+                    continue
+                q.put(('done', ''.join(collected)))
+                return
+            except anthropic.AuthenticationError as exc:
+                q.put(('error', _route_error_text(exc, 'Invalid API key.')))
+                return
+            except Exception as exc:
+                if not streamed_any and attempt < max_attempts and _is_transient_stream_error(exc):
+                    time.sleep(min(2 ** attempt, 8))
+                    continue
+                q.put(('error', _route_error_text(exc, 'An internal error occurred. Please try again.')))
+                return
+
+    threading.Thread(target=_worker, daemon=True).start()
+    try:
+        yield f"data: {json.dumps({'ping': True})}\n\n"
+        while True:
+            try:
+                kind, payload = q.get(timeout=STREAM_KEEPALIVE_SECONDS)
+            except _q.Empty:
+                yield f"data: {json.dumps({'keepalive': True})}\n\n"
+                continue
+            if kind == 'chunk':
+                yield f"data: {json.dumps({'chunk': payload})}\n\n"
+            elif kind == 'done':
+                done_payload = on_done(payload) if on_done else {'done': True}
+                yield f"data: {json.dumps(done_payload)}\n\n"
+                return
+            elif kind == 'error':
+                yield f"data: {json.dumps({'error': payload})}\n\n"
+                return
+    finally:
+        cancel_event.set()
 
 
 @app.route('/api/run-deeper', methods=['POST'])
@@ -13719,9 +13855,9 @@ def run_deeper():
     The 'analytical_trail' / 'trail' tab is handled client-side — no backend call needed.
     """
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'Invalid request.'}), 400
+        data = _json_dict()
+        if data is None:
+            return jsonify({'error': 'A valid JSON object is required.'}), 400
 
         tab = data.get('tab', 'alternatives')
         priority_title = data.get('priority_title', '').strip()
@@ -13804,37 +13940,27 @@ def run_deeper():
             messages.append({"role": "user", "content": filled_prompt})
 
         def generate():
-            collected = []
-            try:
-                yield f"data: {json.dumps({'ping': True})}\n\n"
-                with get_client().messages.stream(
-                    model=MODEL_STANDARD,
-                    max_tokens=4000,
-                    messages=messages
-                ) as stream:
-                    for text_chunk in stream.text_stream:
-                        collected.append(text_chunk)
-                        yield f"data: {json.dumps({'chunk': text_chunk})}\n\n"
-                full_text = ''.join(collected)
-                yield f"data: {json.dumps({'done': True, 'result': full_text})}\n\n"
-            except anthropic.AuthenticationError as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
-            except Exception as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
+            yield from _run_auxiliary_stream(
+                MODEL_STANDARD,
+                4000,
+                messages,
+                on_done=lambda full: {'done': True, 'result': full},
+            )
 
         return Response(stream_with_context(generate()), mimetype='text/event-stream',
                         headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
 
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        app.logger.exception("run-deeper route error")
+        return jsonify({'error': 'An internal error occurred. Please try again.'}), 500
 
 
 @app.route('/api/run-followon', methods=['POST'])
 def run_followon():
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'Invalid request.'}), 400
+        data = _json_dict()
+        if data is None:
+            return jsonify({'error': 'A valid JSON object is required.'}), 400
 
         messages = data.get('messages', [])
         if not messages:
@@ -13868,27 +13994,20 @@ def run_followon():
                 )
 
         def generate():
-            try:
-                yield f"data: {json.dumps({'ping': True})}\n\n"
-                with get_client().messages.stream(
-                    model=MODEL_STANDARD,
-                    max_tokens=4000,
-                    system=prompt,
-                    messages=trimmed_messages
-                ) as stream:
-                    for text_chunk in stream.text_stream:
-                        yield f"data: {json.dumps({'chunk': text_chunk})}\n\n"
-                yield f"data: {json.dumps({'done': True})}\n\n"
-            except anthropic.AuthenticationError as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
-            except Exception as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
+            yield from _run_auxiliary_stream(
+                MODEL_STANDARD,
+                4000,
+                trimmed_messages,
+                system=prompt,
+                on_done=lambda _full: {'done': True},
+            )
 
         return Response(stream_with_context(generate()), mimetype='text/event-stream',
                         headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
 
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        app.logger.exception("run-followon route error")
+        return jsonify({'error': 'An internal error occurred. Please try again.'}), 500
 
 
 @app.route('/api/run-priority-questions', methods=['POST'])
@@ -13897,9 +14016,9 @@ def run_priority_questions():
     Runs as its own request (fired by the frontend after the analysis completes) so it
     never extends the run-express SSE connection and can be retried on its own."""
     try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'error': 'Invalid request.'}), 400
+        data = _json_dict()
+        if data is None:
+            return jsonify({'error': 'A valid JSON object is required.'}), 400
 
         questions = normalize_priority_questions(data.get('priority_questions'))
         if not questions:
@@ -13942,29 +14061,19 @@ def run_priority_questions():
         prompt = load_prompts().get('priority_questions', DEFAULT_PROMPTS.get('priority_questions', ''))
 
         def generate():
-            try:
-                yield f"data: {json.dumps({'ping': True})}\n\n"
-                collected = []
-                with get_client().messages.stream(
-                    model=MODEL_STANDARD,
-                    max_tokens=10000,
-                    system=prompt,
-                    messages=[{"role": "user", "content": user_message}],
-                ) as stream:
-                    for text_chunk in stream.text_stream:
-                        collected.append(text_chunk)
-                        yield f"data: {json.dumps({'chunk': text_chunk})}\n\n"
-                parsed = extract_focus_questions(''.join(collected))
-                yield f"data: {json.dumps({'done': True, 'focus_questions': parsed})}\n\n"
-            except anthropic.AuthenticationError as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
-            except Exception as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
+            yield from _run_auxiliary_stream(
+                MODEL_STANDARD,
+                10000,
+                [{"role": "user", "content": user_message}],
+                system=prompt,
+                on_done=lambda full: {'done': True, 'focus_questions': extract_focus_questions(full)},
+            )
 
         return Response(stream_with_context(generate()), mimetype='text/event-stream',
                         headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        app.logger.exception("run-priority-questions route error")
+        return jsonify({'error': 'An internal error occurred. Please try again.'}), 500
 
 
 _CLIMATE_PATHWAY_LABELS = {
@@ -14475,7 +14584,9 @@ def climate_report_snapshot():
     Without the key, the canonical reader is returned so a restored session can
     replace a reader saved under older admission rules; nothing is approved.
     """
-    data = request.get_json(force=True)
+    data = request.get_json(force=True, silent=True)
+    if data is None:
+        return jsonify(error='A valid JSON object is required.'), 400
     if not isinstance(data, dict) or (
             'climate_reader' in data and not isinstance(data.get('climate_reader'), dict)):
         return jsonify(error='A complete displayed Climate reader is required.'), 422
@@ -14489,7 +14600,9 @@ def climate_review_packet():
     from io import BytesIO
     from flask import send_file
 
-    data = request.get_json(force=True)
+    data = request.get_json(force=True, silent=True)
+    if data is None:
+        return jsonify(error='A valid JSON object is required.'), 400
     if not isinstance(data, dict) or not isinstance(data.get('climate_reader'), dict):
         return jsonify(error='A complete displayed Climate reader is required.'), 422
     snapshot, error = _climate_export_snapshot(data)
@@ -14721,7 +14834,9 @@ def download_report():
     import io
     from copy import deepcopy
 
-    data = request.get_json(force=True)
+    data = _json_dict()
+    if data is None:
+        return jsonify({'error': 'A valid JSON object is required.'}), 400
     verified_raw = data.get('climate_assessment') or {}
     if (
         isinstance(verified_raw, dict)
@@ -15318,8 +15433,10 @@ def download_report():
         _add_section_heading('How well does the project integrate climate and FCV?', level=2)
         p = doc.add_paragraph()
         r = p.add_run(
-            labels.get(payload['level'], 'Insufficient evidence')
-            + (f" — {payload['summary']}" if payload.get('summary') else '')
+            strip_xml_illegal(
+                labels.get(payload['level'], 'Insufficient evidence')
+                + (f" - {payload['summary']}" if payload.get('summary') else '')
+            )
         )
         r.bold = False
 

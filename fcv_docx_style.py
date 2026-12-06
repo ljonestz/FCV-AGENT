@@ -17,6 +17,16 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, Inches, RGBColor
 import os, re
 
+_XML_ILLEGAL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+
+
+def strip_xml_illegal(value) -> str:
+    """Normalize line breaks and strip XML-illegal control characters."""
+    text = str(value or "")
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return _XML_ILLEGAL_RE.sub("", text)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # --------------------------------------------------------------------------- low-level helpers
@@ -187,8 +197,10 @@ def p_shade(p, hexcol):
 
 
 def add_run(p, text, size=None, bold=None, italic=None, color=None, font=None, caps=False, spacing=None, shade=None):
-    if isinstance(text, str) and "\u2014" in text:
-        text = re.sub(r"\s*\u2014\s*", " - ", text)
+    if isinstance(text, str):
+        text = strip_xml_illegal(text)
+        if "\u2014" in text:
+            text = re.sub(r"\s*\u2014\s*", " - ", text)
     r = p.add_run(text)
     f = r.font
     if size: f.size = Pt(size)
@@ -975,7 +987,11 @@ class Report:
         # header part). Relating to self.doc.part would create an r:id that does
         # not resolve when the hyperlink sits in a header, which Word flags as a
         # repair. p.part resolves correctly for both locations.
-        rid = p.part.relate_to(url, RT.HYPERLINK, is_external=True)
+        safe_url = strip_xml_illegal(url).strip()
+        if not re.match(r"^https?://[^\s]+$", safe_url, re.IGNORECASE):
+            add_run(p, text, size, bold, color=color)
+            return
+        rid = p.part.relate_to(safe_url, RT.HYPERLINK, is_external=True)
         h = OxmlElement("w:hyperlink"); h.set(qn("r:id"), rid)
         r = add_run(p, text, size, bold, color=color)
         r.font.underline = True

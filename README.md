@@ -4,37 +4,23 @@ A Flask web application that guides World Bank Task Team Leaders (TTLs) through 
 
 ## What it does
 
-Upload a WBG appraisal or design-stage document (PCN, PID, PAD, Additional Financing, Restructuring Paper, DPF/DPO Program Document, PforR document, MPA, or regional operation) and optionally a Country Partnership Framework or other contextual document. Choose your workflow:
+Upload a WBG appraisal, design, readiness, or mid-cycle document (PCN, PID, PAD, Project Paper, Program Paper, Program Document, Additional Financing, Restructuring Paper, or MPA operation), plus optional supporting project package instruments (ESCP, SEP, SORT, PPSD, DLI/policy matrices) and wider country/FCV context documents (CPF/CEN, RRA, CCDR, SCD). French-language project packages are accepted and produce English-language assessments and Word exports. Choose your workflow:
 
-- **Express Analysis** (default) - all 3 stages run automatically in a single SSE connection. Typical IPF/PAD runs are shorter; large PforR operations can run 10-15+ minutes on Render.
+- **Express Analysis** (default) - all 3 stages run automatically in a single guarded SSE stream.
 - **Step-by-Step** - interactive mode; review and refine at each stage before proceeding. Uses the same backend stage logic and timeout budgets as Express.
 
 Both modes produce identical output across three stages:
 
-1. **Stage 1 — Context Extraction** — Extracts FCV risks from the project document, enriched by automated web research
+1. **Stage 1 — Context Extraction** — Extracts FCV risks from the project package, distilling large secondary documents in parallel chunks and enriching context via automated public research and WBG country programme context
 2. **Stage 2 — FCV Assessment** — Thematic analysis across FCV dimensions, Do No Harm traffic-light, and detailed Under the Hood panels
-3. **Stage 3 — Recommendations Note** — Structured memo with strategic priorities, actionable guidance, and ready-to-paste project-document language
+3. **Stage 3 — Recommendations Note** — Structured memo with strategic priorities, actionable guidance, stage-tailored due-diligence checklist, and ready-to-paste project-document language
 
-For standard FCV reviews, a complete concise bundle defaults to **Summary**.
-It presents the overall assessment, evidenced strengths, potential gaps, and one
-to five suggested priorities. Each priority links to its full evidence and actions
-in **Detailed analysis**, which retains the formal ratings. Missing or invalid
-concise data falls back to Detailed without another model call.
+For standard FCV reviews, a complete concise bundle defaults to **Summary** with an overview, strengths, potential gaps, and ranked priorities linking to **Detailed analysis** and downloadable management briefs (**Brief HTML** / **Brief Word**) as well as full **HTML** and **Word** exports. Word exports use Arial, bold opening sentences, editable headings, and avoid em dashes.
 
-Separate **Brief HTML** and **Brief Word** downloads provide a management readout,
-targeting approximately 1.5-2 A4 pages for newly generated content. Full HTML and
-Word downloads retain the comprehensive recommendations note. Word uses Arial,
-bold opening sentences and editable headings. Strengths use green accents and
-potential gaps use light orange. The narrative avoids em dashes and unnecessary
-technical language. Recommendations remain suggestions for professional review.
+## Deployment & Environment Notes
 
-Reader outputs omit technical routing metadata, differentiated-approach notes
-and applied-Playbook attribution. Internal routing and source retrieval continue
-to operate, and substantive warnings about incomplete analysis remain visible.
-See [the ITS handover](20260920_ITS_handover_standard_fcv.md) for the QA baseline,
-porting instructions, verification evidence and remaining limitations.
-
-## September 21 release
+- **Active testing/reference deployment:** Internal Posit Connect (`fcv-screener`) running on mAI endpoints, with optional Posit Connect user feedback and classification gate (blocking `Strictly Confidential` pre-screening before any model call).
+- **Production ITS target:** `FCV-RISK-PYTHON-API` (FastAPI / Azure Container Apps), kept contract-compatible via the build parity log.
 
 Production at https://fcv-agent.onrender.com tracks `main`. The September 21
 release promotes the current tested screener and supersedes the July rollback.

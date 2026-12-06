@@ -10,6 +10,7 @@ import ipaddress
 import re
 import unicodedata
 from collections.abc import Iterable
+from datetime import datetime, timezone
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
@@ -81,6 +82,20 @@ TRUSTED_HOSTS: dict[str, tuple[str, ...]] = {
 _GOVERNMENT_RE = re.compile(r"\.(?:gov|gouv|go|gob|gv)(?:\.[a-z]{2})?$")
 _ACADEMIC_RE = re.compile(r"\.(?:edu(?:\.[a-z]{2})?|ac\.[a-z]{2})$")
 _RELATIVE_DATE_RE = re.compile(r"\b(?:hours?|days?|weeks?|months?|years?)\s+ago\b", re.IGNORECASE)
+_NON_PUBLIC_SUFFIXES: tuple[str, ...] = (
+    ".local", ".internal", ".localhost", ".localdomain",
+    ".corp", ".lan", ".home", ".home.arpa", ".intranet", ".private",
+)
+_CDN_ASSET_SUFFIXES: tuple[str, ...] = (
+    "cloudfront.net", "akamaihd.net", "akamaized.net", "fastly.net",
+    "fastlylb.net", "edgecastcdn.net", "azureedge.net", "edgesuite.net",
+    "edgekey.net",
+)
+_CDN_EXACT_HOSTS = frozenset({"storage.googleapis.com"})
+_YEAR_PREFIX_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
+_RECOVER_DATE_RE = re.compile(
+    r"(?:^|[^\d])((?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])(?:[-/](?:0?[1-9]|[12]\d|3[01]))?)(?:$|[^\d])"
+)
 
 
 def _value(item: Any, name: str, default: Any = None) -> Any:
@@ -113,8 +128,10 @@ def safe_public_url(value: Any) -> str:
         return ""
     if parsed.username or parsed.password:
         return ""
+    if "%" in hostname or "%" in (parsed.netloc or ""):
+        return ""
     if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(
-        (".local", ".internal", ".localhost")
+        _NON_PUBLIC_SUFFIXES
     ):
         return ""
     try:
@@ -131,12 +148,33 @@ def safe_public_url(value: Any) -> str:
     return url
 
 
+def _valid_pub_year(text: str) -> bool:
+    match = _YEAR_PREFIX_RE.search(text)
+    if not match:
+        return True
+    year = int(match.group(1))
+    max_year = datetime.now(timezone.utc).year + 1
+    return 1990 <= year <= max_year
+
+
 def publication_date(item: Any) -> str:
-    """Return the first absolute date field; relative ages are skipped."""
+    """Return the first bounded absolute date field, or recover one from url/title."""
     for name in ("publication_date", "published_date", "date", "page_age"):
         value = _string(_value(item, name), 80)
-        if value and not _RELATIVE_DATE_RE.search(value):
+        if value and not _RELATIVE_DATE_RE.search(value) and _valid_pub_year(value):
             return value
+    for name in ("url", "title"):
+        candidate_src = _string(_value(item, name), 400)
+        if not candidate_src:
+            continue
+        m = _RECOVER_DATE_RE.search(candidate_src)
+        if m:
+            candidate = m.group(1).replace("/", "-")
+            if _valid_pub_year(candidate):
+                return candidate
+        ym = _YEAR_PREFIX_RE.search(candidate_src)
+        if ym and _valid_pub_year(ym.group(1)):
+            return ym.group(1)
     return ""
 
 
@@ -444,7 +482,12 @@ def is_denied(url: str) -> bool:
     # Any blogspot.<tld> variant (blogspot.co.uk, x.blogspot.fr): a 'blogspot'
     # label followed by at least one more label. Label split, no regex (ReDoS).
     labels = host.split(".")
-    return _host_matches(host, DENIED_HOST_SUFFIXES) or "blogspot" in labels[:-1]
+    return (
+        _host_matches(host, DENIED_HOST_SUFFIXES)
+        or _host_matches(host, _CDN_ASSET_SUFFIXES)
+        or host in _CDN_EXACT_HOSTS
+        or "blogspot" in labels[:-1]
+    )
 
 
 def source_type(url: str) -> str:

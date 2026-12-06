@@ -914,7 +914,8 @@
   }
 
   function safeUrl(url) {
-    return /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
+    const value = String(url || '').trim();
+    return !/[\x00-\x1f\x7f]/.test(value) && /^https?:\/\//i.test(value) ? value : '';
   }
 
   const LEGACY_FALLBACK_OVERVIEW = [
