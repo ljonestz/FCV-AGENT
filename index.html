@@ -4831,6 +4831,7 @@
         buf+=dec.decode(value,{stream:true});
         const lines=buf.split('\n');buf=lines.pop();
         for(const line of lines){processStageLine(line);}
+        if(_stageDone){try{reader.cancel();}catch(e){}break;}
       }
       if(buf&&buf.trim()){processStageLine(buf);}
       if(!_stageDone){throw new Error('Analysis stream ended before completion. Please try again.');}
@@ -5964,6 +5965,7 @@
         const lines = buffer.split('\n');
         buffer = lines.pop();
         for(const line of lines){ handleFollowLine(line); }
+        if(followDone){try{reader.cancel();}catch(e){}break;}
       }
       if(buffer && buffer.trim()){ handleFollowLine(buffer); }
       clearTimeout(_followonTimeout);
@@ -7482,6 +7484,7 @@ ${climatePrintDisclosureScript()}
       const decoder = new TextDecoder();
       let sseBuffer = '';
 
+      let deeperDone = false;
       while (true) {
         const {done, value} = await reader.read();
         if(!isCurrent())return;
@@ -7497,7 +7500,8 @@ ${climatePrintDisclosureScript()}
             const line = eventLines[j];
             if (line.indexOf('data: ') !== 0) continue;
             const rawD = line.slice(6).trim();
-            if (!rawD || rawD === '[DONE]') continue;
+            if (!rawD) continue;
+            if (rawD === '[DONE]') { deeperDone = true; continue; }
             try {
               const d = JSON.parse(rawD);
               if (d.error) throw new Error(d.error);
@@ -7505,10 +7509,14 @@ ${climatePrintDisclosureScript()}
                 accumulated += d.chunk;
                 resultEl.innerHTML = '<div class="out-body">' + md(accumulated) + '</div>';
               }
-              if (d.done && d.output) accumulated = d.output;
+              if (d.done) {
+                deeperDone = true;
+                if (d.output) accumulated = d.output;
+              }
             } catch(e) { if (e.message !== 'Unexpected end of JSON input') throw e; }
           }
         }
+        if (deeperDone) { try { reader.cancel(); } catch(e) {} break; }
       }
       if (sseBuffer && sseBuffer.trim()) {
         for (const line of sseBuffer.split('\n')) {

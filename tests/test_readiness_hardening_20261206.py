@@ -201,3 +201,10 @@ def test_distillation_extracts_text_skipping_non_text_blocks():
     assert fcv_distillation._extract_response_text(
         SimpleNamespace(content=[{"text": '{"detected_type": "cpf"}'}])
     ) == '{"detected_type": "cpf"}'
+
+
+def test_sse_loops_break_immediately_on_done():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "if(_stageDone){try{reader.cancel();}catch(e){}break;}" in html
+    assert "if(followDone){try{reader.cancel();}catch(e){}break;}" in html
+    assert "if (deeperDone) { try { reader.cancel(); } catch(e) {} break; }" in html
