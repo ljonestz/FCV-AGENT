@@ -11946,7 +11946,7 @@ def run_stage():
             except anthropic.AuthenticationError as e:
                 yield f"data: {json.dumps({'error': _route_error_text(e, 'Invalid API key.')})}\n\n"
             except Exception as e:
-                yield f"data: {json.dumps({'error': _route_error_text(e, str(e))})}\n\n"
+                yield f"data: {json.dumps({'error': _route_error_text(e, 'An error occurred while running this stage. Please try again.')})}\n\n"
 
         def generate():
             yield from _stream_workflow_events(workflow_events, assessment_id)
@@ -16161,8 +16161,8 @@ def download_report():
         doc.save(buf)
         buf.seek(0)
     except Exception as e:
-        app.logger.error(f'[download_report] DOCX generation failed: {e}')
-        return jsonify({'error': 'Failed to generate document', 'detail': str(e)}), 500
+        app.logger.error(f'[download_report] DOCX generation failed: {type(e).__name__}')
+        return jsonify({'error': 'Failed to generate document'}), 500
 
     from flask import send_file
     filename = f'FCV-Recommendations-Note-{date.today().strftime("%Y-%m-%d")}.docx'
@@ -16215,7 +16215,14 @@ _DESIGN_PRIMARY_ALLOW_MARKERS = re.compile(
     r"finali[sz]ation(?:\s+(?:stage|phase|gate))?|"
     r"current\s+(?:design|document)|"
     r"(?:in|for)\s+the\s+(?:pcn|pid|pad)|"
-    r"(?:pcn|pid|pad)\s+(?:stage|document)"
+    r"(?:pcn|pid|pad)\s+(?:stage|document)|"
+    r"when\s+to\s+address|"
+    r"between\s+(?:td|technical\s+decision)\s+and\s+(?:ir|implementation\s+readiness)(?:\s+review)?|"
+    r"(?:before|at)\s+(?:the\s+)?(?:td|technical\s+decision)(?:\s+(?:review|gate))?|"
+    r"(?:before|at)\s+(?:the\s+)?(?:ir|implementation\s+readiness)(?:\s+(?:review|gate))?|"
+    r"(?:before|at)\s+(?:the\s+)?one\s+review(?:\s+gate)?|"
+    r"(?:in|for)\s+the\s+(?:project|program)\s+(?:paper|document)|"
+    r"(?:project|program)\s+(?:paper|document)\s+(?:stage|phase|review)"
     r")\s*$",
     re.IGNORECASE,
 )

@@ -210,3 +210,70 @@ def test_sse_loops_break_immediately_on_done():
     assert "if (deeperDone) { try { reader.cancel(); } catch(e) {} break; }" in html
     assert "let _stageTimeoutId=null;" in html
     assert "const _stageTimeoutId=" not in html
+
+
+def test_design_primary_allow_markers_covers_project_paper_and_two_step():
+    for doc_type in ("Project Paper", "Program Paper", "Unknown"):
+        for label in (
+            "When to address",
+            "Between TD and IR review",
+            "Before Implementation Readiness Review",
+            "Before Technical Decision",
+            "Before One Review",
+        ):
+            res = app_module._normalize_project_cycle_for_document(
+                {"primary_label": label, "primary_text": "Set rules before approval."},
+                doc_type,
+            )
+            assert res is not None, f"{doc_type!r} rejected {label!r}"
+    assert app_module._normalize_project_cycle_for_document(
+        {"primary_label": "During implementation", "primary_text": "Track."},
+        "Project Paper",
+    ) is None
+
+
+def test_clean_verify_note_strips_unparenthesized_doc_block_ids_and_remaps_refs():
+    import subprocess
+    js = r"""
+    const FR = require('./static/fcv_readout.js');
+    const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const md = t => '<div>' + esc(t) + '</div>';
+    const boldFirst = t => '<strong>' + esc(t) + '</strong>';
+    const timingLabel = v => String(v || '');
+    const k = FR.create({ esc, md, boldFirst, timingLabel });
+    const data = {
+      docType: 'PAD',
+      stage3Markdown: '### Overall Assessment\nSnapshot.\n### Operational Context\nContext.',
+      priorities: [
+        { title: 'First', risk_level: 'High', fcv_dimension: 'a', the_gap: 'g', why_it_matters: 'w', actions: [] },
+        { title: 'Second', risk_level: 'High', fcv_dimension: 'b', the_gap: 'g', why_it_matters: 'w', actions: [] },
+        { title: 'Third', risk_level: 'Medium', fcv_dimension: 'c', the_gap: 'g', why_it_matters: 'w', actions: [{ guidance: 'G [Verify before sharing: Check source block DOC-6a49ca8a02372f4e-: confirm wording.]' }] },
+        { title: 'Fourth', risk_level: 'High', fcv_dimension: 'd', the_gap: 'g', why_it_matters: 'w', actions: [] }
+      ],
+      conciseReadout: {
+        summary: ['One sentence. Second sentence.', 'Gap sentence. Close.'],
+        review_close: ['Confirm Fourth (Priority 4) and Third (Priority 3).'],
+        before_review: { for_review: 'Lock Priority 4 and Priority 3.', after_approval: 'Follow Priorities 1 and 4.' }
+      },
+      ddChecklist: {
+        dd_checklist: [{ element: '01', question: 'Q', shows: 's', missing: 'm (Priority 4)', check: 'c (Priority 3)', note: 'n' }]
+      }
+    };
+    const html = k.renderNormal(data);
+    console.log(JSON.stringify({
+      hasDocToken: /DOC-6a49/.test(html),
+      hasConfirm: /Confirm wording\./.test(html),
+      hasSwappedForReview: html.includes('Lock Priority 3 and Priority 4.'),
+      hasSortedBefore: html.includes('Follow Priorities 1 and 3.'),
+      hasDdCheck: /m \(Priority 3\).*c \(Priority 4\)/.test(html)
+    }));
+    """
+    proc = subprocess.run(["node", "-e", js], cwd=ROOT, capture_output=True, text=True, check=True)
+    res = json.loads(proc.stdout.strip())
+    assert res == {
+        "hasDocToken": False,
+        "hasConfirm": True,
+        "hasSwappedForReview": True,
+        "hasSortedBefore": True,
+        "hasDdCheck": True,
+    }

@@ -140,8 +140,9 @@
     t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\bblocks?\s+(?:B-)?[0-9a-f]{8,}(?:\s*(?:,|and)\s*(?:B-)?[0-9a-f]{8,})*/gi, '');
     t = t.replace(/(?:,\s*)?\bB-[0-9a-f]{10,}\b/g, '');
     t = t.replace(/(?:\band\s+|,\s*|\/\s*)?\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*/g, '');
-    // Internal document block ids ("(DOC-ab8b...-B-efa7...)") mean nothing to a task team.
+    // Internal document block ids ("(DOC-ab8b...-B-efa7...)" or bare "DOC-...") mean nothing to a task team.
     t = t.replace(/\s*\(DOC-[A-Za-z0-9-]+(?:\s*(?:,|;|and)\s*DOC-[A-Za-z0-9-]+)*\)/g, '');
+    t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\b(?:block\s+)?DOC-[A-Za-z0-9-]+/gi, '');
     // Collapse orphan slashes left between removed IDs ("/ /", "and /", "against /").
     t = t.replace(/(?:\s*\/\s*){2,}/g, ' ');
     t = t.replace(/(?:^|\s)\/(?=\s*(?:[,.;:)]|$))/g, '');
@@ -193,6 +194,28 @@
 
   // Display order for normal priorities: High, Medium, Low, then anything else; stable within a level.
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2 };
+  // Map Stage 3 1-based priority numbers in "Priority N" / "Priorities N, M" to reordered display ranks.
+  function remapPriorityRefs(text, rankMap) {
+    if (!text || !rankMap) return text;
+    return String(text).replace(
+      /\b(Priorit(?:y|ies)\s+)(\d+(?:\s*(?:,|and|&|-|–)\s*\d+)*)/gi,
+      (full, prefix, nums) => {
+        const hasRange = /[-–]/.test(nums);
+        const mapped = nums.replace(/\d+/g, m => String(rankMap[Number(m)] || m));
+        if (!hasRange && /^Priorities\b/i.test(prefix)) {
+          const listNums = (mapped.match(/\d+/g) || []).map(Number);
+          if (listNums.length > 1) {
+            listNums.sort((a, b) => a - b);
+            const tail = listNums.pop();
+            const usesAnd = /\band\b|&/i.test(nums);
+            return prefix + (usesAnd ? `${listNums.join(', ')} and ${tail}` : listNums.join(', '));
+          }
+        }
+        return prefix + mapped;
+      }
+    );
+  }
+
   function orderByLevel(priorities) {
     return (Array.isArray(priorities) ? priorities : []).map((p, index) => ({ p, index }))
       .sort((a, b) => {
@@ -757,8 +780,26 @@
     const priorities = Array.isArray(d.priorities) ? d.priorities.slice(0, 5) : [];
     // Display order only (High, Medium, Low); extras keep the original index for Go Deeper and warnings.
     const ordered = orderByLevel(priorities);
-    const cr = d.conciseReadout && typeof d.conciseReadout === 'object' ? d.conciseReadout : {};
-    const dd = d.ddChecklist && typeof d.ddChecklist === 'object' ? d.ddChecklist : null;
+    const reordered = ordered.some((item, idx) => item.index !== idx);
+    const rankMap = reordered ? Object.fromEntries(ordered.map((item, idx) => [item.index + 1, idx + 1])) : null;
+    const rawCr = d.conciseReadout && typeof d.conciseReadout === 'object' ? d.conciseReadout : {};
+    const cr = !rankMap ? rawCr : Object.assign({}, rawCr, {
+      review_close: (Array.isArray(rawCr.review_close) ? rawCr.review_close : []).map(t => remapPriorityRefs(t, rankMap)),
+      before_review: rawCr.before_review && typeof rawCr.before_review === 'object'
+        ? Object.fromEntries(Object.entries(rawCr.before_review).map(([key, val]) => [key, typeof val === 'string' ? remapPriorityRefs(val, rankMap) : val]))
+        : rawCr.before_review,
+    });
+    const rawDd = d.ddChecklist && typeof d.ddChecklist === 'object' ? d.ddChecklist : null;
+    const dd = !(rankMap && rawDd) ? rawDd : Object.assign({}, rawDd, {
+      dd_checklist: (Array.isArray(rawDd.dd_checklist) ? rawDd.dd_checklist : []).map(r => (r && typeof r === 'object'
+        ? Object.assign({}, r, {
+            shows: typeof r.shows === 'string' ? remapPriorityRefs(r.shows, rankMap) : r.shows,
+            missing: typeof r.missing === 'string' ? remapPriorityRefs(r.missing, rankMap) : r.missing,
+            check: typeof r.check === 'string' ? remapPriorityRefs(r.check, rankMap) : r.check,
+            note: typeof r.note === 'string' ? remapPriorityRefs(r.note, rankMap) : r.note,
+          })
+        : r)),
+    });
     // Tabs only when the run wrote an executive summary; older runs show the detailed note alone.
     const hasSummary = Array.isArray(cr.summary) && cr.summary.some(t => String(t || '').trim());
     // Ratings stay in the data (ITS parity) but are not displayed.
