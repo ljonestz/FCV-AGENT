@@ -160,7 +160,10 @@ def test_verify_and_heading_helpers_are_linear_and_correct():
 
 
 def test_normal_word_strips_sr_tag_removes_em_dashes_and_includes_programme_context():
-    md = "## Executive Summary\n\n### Opening Assessment\n\n**Verdict.** Next.\n\n### Operational Context\n\nCtx — here."
+    md = ("## Executive Summary\n\n### Opening Assessment\n\n**Verdict.** Next.\n\n"
+          "### Operational Context\n\nCtx — here.\n\n"
+          "### Strengths\n\n**Good design.** Detail.\n\n"
+          "### Gaps\n\n**Missing indicator.** Detail.")
     priority = {
         "title": "Priority 1 · Fix GRM",
         "fcv_dimension": "Inclusion",
@@ -177,13 +180,17 @@ def test_normal_word_strips_sr_tag_removes_em_dashes_and_includes_programme_cont
     ctx = {
         "cpf_basis": "Honduras - Country Partnership Framework FY23-FY27 (2022-12-12)",
         "freshness_note": "Active strategy — verify.",
-        "sources": [{"kind": "cpf", "title": "Honduras CPF", "url": "https://documents.worldbank.org/curated/en/1/test", "date": "2022-12-12"}],
+        "sources": [
+            {"kind": "cpf", "title": "Honduras CPF", "url": "https://documents.worldbank.org/curated/en/1/test", "date": "2022-12-12"},
+            {"kind": "cpf_summary", "title": "496D706C656D656E746174696F6E205265706F7274", "url": "https://documents.worldbank.org/curated/en/2/test", "date": "2024-01-01"},
+        ],
     }
     resp = app.app.test_client().post("/api/download-report", json={
         "summary": md,
         "priorities": [priority],
         "metadata": {
             "project_file_names": ["PAD.pdf"],
+            "document_type": "PAD",
             "finalized_pad": True,
             "finalized_pad_approval_date": "June 2023",
         },
@@ -196,6 +203,11 @@ def test_normal_word_strips_sr_tag_removes_em_dashes_and_includes_programme_cont
     txt = _docx_text(doc)
     assert "\u2014" not in txt
     assert "Tagged [S+R]" not in txt and "Tagged [S]" not in txt
-    assert "Retrospective screening - finalized PAD" in txt
+    assert "Retrospective screening - closed project / approved PAD" in txt
+    assert txt.index("Retrospective screening") < txt.index("Overall Assessment")
+    assert "Implementation note Implementation note" not in txt
+    assert "potential gaps" in txt.casefold()
+    assert "CPF_SUMMARY" not in txt and "496D706C656D" not in txt
+    assert "Implementation Report" in txt
     assert "Country strategy basis: Honduras - Country Partnership Framework FY23-FY27 (2022-12-12)." in txt
     assert "Honduras CPF" in txt

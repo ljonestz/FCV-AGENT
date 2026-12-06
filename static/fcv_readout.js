@@ -369,6 +369,49 @@
       return `<p class="fr-p fr-research-intro">${esc(lead)}</p><ul class="fr-research-list">${items}</ul>`;
     }
 
+    const KIND_LABELS = {
+      cpf: 'Country strategy',
+      cen: 'Country Engagement Note',
+      cpf_summary: 'Country strategy (web)',
+      plr: 'Performance and Learning Review',
+      pad: 'Project document',
+      icr: 'Implementation Completion Report',
+      peer_lesson: 'Peer lesson',
+    };
+
+    function cleanProgrammeKind(rawKind) {
+      const raw = String(rawKind || '').trim();
+      if (!raw) return '';
+      const mapped = KIND_LABELS[raw.toLowerCase()];
+      return mapped || raw.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function cleanProgrammeTitle(rawTitle, url) {
+      let text = plainText(rawTitle).replace(/\s+/g, ' ').trim();
+      if (text && text.length % 2 === 0 && /^[0-9A-Fa-f]{16,}$/.test(text)) {
+        try {
+          const bytes = new Uint8Array(text.length / 2);
+          for (let i = 0; i < text.length; i += 2) bytes[i / 2] = parseInt(text.slice(i, i + 2), 16);
+          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\s+/g, ' ').trim();
+          if (decoded && !/[\x00-\x1f\x7f]/.test(decoded)) text = decoded;
+        } catch (e) {}
+      }
+      const lower = text.toLowerCase();
+      const generic = lower === 'world bank document' || lower === 'document' || lower === 'pdf' || lower === 'untitled';
+      const isUrlOrHost = !text || generic || /^https?:\/\//i.test(text) || (url && lower === url.toLowerCase()) ||
+        (!/\s/.test(text) && text.includes('.') && !/[()[\]]/.test(text));
+      if (isUrlOrHost && url) {
+        try {
+          const parsed = new URL(url);
+          let seg = decodeURIComponent((parsed.pathname || '').replace(/\/+$/, '').split('/').pop() || '');
+          seg = seg.replace(/\.(pdf|docx?|html?)$/i, '').replace(/[-_]+/g, ' ').trim();
+          if (seg && !/^\d+$/.test(seg) && seg.length >= 4) return seg.slice(0, 140);
+          if (parsed.hostname) return `World Bank source (${parsed.hostname})`;
+        } catch (e) {}
+      }
+      return text || url;
+    }
+
     function programmeSourcesHtml(ctx) {
       if (!ctx || typeof ctx !== 'object') return '';
       const basis = String(ctx.cpf_basis || '').trim();
@@ -381,8 +424,8 @@
         const url = safeUrl(src.url);
         if (!url || seen.has(url)) continue;
         seen.add(url);
-        const title = plainText(src.title) || url;
-        const kind = String(src.kind || '').toUpperCase();
+        const title = cleanProgrammeTitle(src.title, url);
+        const kind = cleanProgrammeKind(src.kind);
         const pid = String(src.project_id || '').trim();
         const dt = String(src.date || '').trim();
         const tag = src.is_peer ? 'Peer FCV lesson (illustrative only)' : [kind, pid, dt].filter(Boolean).join(' · ');
@@ -716,7 +759,6 @@
     // Ratings stay in the data (ITS parity) but are not displayed.
     let top = d.noticesHtml || '';
     if (dd && dd.review_stage_notice) top += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.review_stage_notice)}</p>`;
-    if (dd && dd.model_fallback_notice) top += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.model_fallback_notice)}</p>`;
 
     let html = '';
     // One-sentence paragraphs are not bolded (house style); longer ones keep a bold opening sentence.
@@ -930,7 +972,6 @@
 
     let top = o.noticesHtml || '';
     if (dd && dd.review_stage_notice) top += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.review_stage_notice)}</p>`;
-    if (dd && dd.model_fallback_notice) top += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.model_fallback_notice)}</p>`;
 
     // 01 Overall Assessment: the generated overview's first paragraph, then Operational context.
     const overview = (Array.isArray(r.summary_overview) ? r.summary_overview : [r.summary_overview]).map(t => String(t || '').trim()).filter(Boolean)

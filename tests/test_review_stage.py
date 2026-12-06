@@ -302,12 +302,11 @@ def test_checklist_column_auto_handles_draft_pad_and_td_labels():
 FALLBACK = "This stage ran on Claude Sonnet 5.5 because Claude Opus 5.5 was at its rate limit."
 
 
-def test_readout_shows_model_fallback_notice_only_when_present():
+def test_readout_hides_model_fallback_notice_from_reader_output():
     state = json.dumps({"model_fallback_notice": FALLBACK, "dd_checklist": []})
     script = _readout_harness() + f"""
 const on = frApi().renderNormal({{stage3Markdown:'', priorities:[], riskExposure:{{}}, ddChecklist:{state}}});
-if (!on.includes({json.dumps(FALLBACK)})) throw new Error('fallback notice missing');
-if (!on.includes('fr-stage-notice')) throw new Error('not in notice style');
+if (on.includes({json.dumps(FALLBACK)}) || on.includes('rate limit')) throw new Error('fallback notice leaked to browser readout');
 const off = frApi().renderNormal({{stage3Markdown:'', priorities:[], riskExposure:{{}}, ddChecklist:{{dd_checklist:[]}}}});
 if (off.includes('rate limit')) throw new Error('notice should be absent');
 """
@@ -315,8 +314,9 @@ if (off.includes('rate limit')) throw new Error('notice should be absent');
     assert result.returncode == 0, result.stderr
 
 
-def test_word_export_shows_model_fallback_notice_only_when_present():
-    assert FALLBACK in _download({"model_fallback_notice": FALLBACK})
+def test_word_export_hides_model_fallback_notice_from_reader_output():
+    assert FALLBACK not in _download({"model_fallback_notice": FALLBACK})
+    assert "rate limit" not in _download({"model_fallback_notice": FALLBACK})
     assert "rate limit" not in _download({})
     assert "rate limit" not in _download({"model_fallback_notice": "  "})
 

@@ -2157,7 +2157,9 @@
 .fcv-fb-err{color:#B42318;font-size:12px}
 .fcv-fb-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--color-text-muted,#6B7280)}
 .fcv-fb-link{background:none;border:0;color:#B45309;font:600 11.5px 'Open Sans',system-ui,sans-serif;cursor:pointer;padding:0;text-decoration:underline}
-@media(max-width:900px){.page-footer{padding-bottom:64px}}
+.page-footer{padding-bottom:64px}
+#analysis-panel{padding-bottom:56px}
+@media(max-width:1380px){.fcv-fb-root{right:10px;bottom:10px}.fcv-fb-pill{padding:5px 10px;font-size:11px}}
 @media print{.fcv-fb-root,.fcv-fb-strip,[data-feedback-ui]{display:none!important}}
 @media(prefers-reduced-motion:reduce){.fcv-fb-root *{transition:none!important}}
 </style>
@@ -5481,7 +5483,10 @@
   function feedbackRunContext(mode){
     let id='';try{id=(window.getCurrentAssessmentId&&window.getCurrentAssessmentId())||'';}catch(e){}
     let ts='';try{ts=localStorage.getItem('stage3_timestamp')||'';}catch(e){}
-    return {mode:mode,stage:3,doc_type:docType,instrument:instrumentType,run_id:id+'|'+(ts||Date.now())};
+    const fallbackUsed=Boolean(window.stage2ModelNotice||(typeof stageDdState!=='undefined'&&stageDdState&&stageDdState.model_fallback_notice));
+    const ctx={mode:mode,stage:3,doc_type:docType,instrument:instrumentType,run_id:id+'|'+(ts||Date.now())};
+    if(fallbackUsed)ctx.model_fallback='sonnet_fallback';
+    return ctx;
   }
 
   function renderOut(stage,result,isFollowOn){

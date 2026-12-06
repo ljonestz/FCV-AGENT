@@ -53,11 +53,66 @@ CPF_STALE_YEARS = 5
 CPF_DROP_YEARS = 8
 CLIMATE_CONTEXT_MAX_CHARS = 2500
 
-# Bounded FY parser: single optional space, no nested quantifiers (CodeQL-safe).
+# Bounded FY parser: single optional space or hyphen/slash, no nested quantifiers (CodeQL-safe).
 _FY_RANGE_RE = re.compile(
-    r"\bFY\s?(\d{2,4})(?:\s?[-–/]\s?(?:FY\s?)?(\d{2,4}))?\b",
+    r"\bFY\s?(\d{2,4})(?:\s?(?:[-–/]\s?|\s+)(?:FY\s?)?(\d{2,4}))?\b",
     re.IGNORECASE,
 )
+
+PROGRAMME_SOURCE_KIND_LABELS: dict[str, str] = {
+    "cpf": "Country strategy",
+    "cen": "Country Engagement Note",
+    "cpf_summary": "Country strategy (web)",
+    "plr": "Performance and Learning Review",
+    "pad": "Project document",
+    "icr": "Implementation Completion Report",
+    "peer_lesson": "Peer lesson",
+}
+
+_HEX_TITLE_RE = re.compile(r"^[0-9A-Fa-f]{16,}$")
+_GENERIC_TITLES = frozenset({"world bank document", "document", "pdf", "untitled"})
+
+
+def programme_source_kind_label(kind: object) -> str:
+    """Return a reader-friendly label for a programme-context source kind."""
+    raw = str(kind or "").strip()
+    if not raw:
+        return ""
+    return PROGRAMME_SOURCE_KIND_LABELS.get(raw.casefold(), raw.replace("_", " ").capitalize())
+
+
+def normalize_programme_source_title(title: object, url: object = "") -> str:
+    """Decode hex-encoded search titles and clean bare URLs / hostnames / generic labels."""
+    text = " ".join(str(title or "").split())
+    if text and len(text) % 2 == 0 and _HEX_TITLE_RE.fullmatch(text):
+        try:
+            decoded = bytes.fromhex(text).decode("utf-8", errors="strict")
+            decoded_clean = " ".join(decoded.split())
+            if decoded_clean and all(ch.isprintable() for ch in decoded_clean):
+                text = decoded_clean
+        except ValueError:
+            pass
+    url_str = str(url or "").strip()
+    lower = text.casefold()
+    is_url_or_host = bool(
+        not text
+        or lower in _GENERIC_TITLES
+        or lower.startswith(("http://", "https://"))
+        or (url_str and lower == url_str.casefold())
+        or (" " not in text and "." in text and not any(c in text for c in "()[]"))
+    )
+    if is_url_or_host and url_str:
+        from urllib.parse import unquote, urlparse
+
+        parsed = urlparse(url_str)
+        seg = unquote((parsed.path or "").rstrip("/").rsplit("/", 1)[-1])
+        seg = re.sub(r"\.(pdf|docx?|html?)$", "", seg, flags=re.IGNORECASE)
+        seg = re.sub(r"[-_]+", " ", seg).strip()
+        if seg and not seg.isdigit() and len(seg) >= 4:
+            return seg[:140]
+        if parsed.netloc:
+            return f"World Bank source ({parsed.netloc})"
+    return text or url_str
 
 _CPF_TEXT_MARKERS = (
     "country partnership framework",
@@ -221,7 +276,11 @@ def extract_fy_range(title: str) -> tuple[str, int | None]:
     end_year = _expand_fy_year(match.group(2)) if match.group(2) else start_year
     if start_year is None and end_year is None:
         return "", None
-    label = " ".join(match.group(0).split()).upper().replace(" ", "")
+    raw_lbl = " ".join(match.group(0).split()).upper()
+    if match.group(2) and "-" not in raw_lbl and "\u2013" not in raw_lbl and "/" not in raw_lbl:
+        label = f"FY{match.group(1)}-FY{match.group(2)}"
+    else:
+        label = raw_lbl.replace(" ", "")
     return label, end_year or start_year
 
 
@@ -410,19 +469,14 @@ class WdsAndMaiContextProvider:
     def _select_cpf_records(
         self, country: str, rows: list[dict[str, Any]]
     ) -> list[ProgrammeRecord]:
-        picked: list[ProgrammeRecord] = []
-        have_cpf = False
-        have_plr = False
+        cpf_candidates: list[ProgrammeRecord] = []
+        plr_candidates: list[ProgrammeRecord] = []
         for row in rows:
             docty = str(row.get("docty") or "").strip()
             lowered = docty.casefold()
             is_plr = "performance and learning review" in lowered
             is_cpf = "country partnership framework" in lowered or "country engagement note" in lowered
             if not is_plr and not is_cpf:
-                continue
-            if is_cpf and have_cpf:
-                continue
-            if is_plr and have_plr:
                 continue
             title = " ".join(str(row.get("display_title") or docty or "Country Strategy").split())
             doc_date = str(row.get("docdt") or "").strip()[:10]
@@ -431,7 +485,7 @@ class WdsAndMaiContextProvider:
                 continue
             fy_label, _ = extract_fy_range(title)
             rec = ProgrammeRecord(
-                record_id=f"wds-{row.get('id') or len(picked)}",
+                record_id=f"wds-{row.get('id') or (len(cpf_candidates) + len(plr_candidates))}",
                 kind="plr" if is_plr else "cpf",
                 title=title,
                 country=country,
@@ -445,13 +499,17 @@ class WdsAndMaiContextProvider:
                 is_stale=is_stale,
                 staleness_note=note,
             )
-            picked.append(rec)
             if is_plr:
-                have_plr = True
+                plr_candidates.append(rec)
             else:
-                have_cpf = True
-            if have_cpf and have_plr:
-                break
+                cpf_candidates.append(rec)
+        picked: list[ProgrammeRecord] = []
+        if cpf_candidates:
+            non_stale_cpf = [r for r in cpf_candidates if not r.is_stale]
+            picked.append(non_stale_cpf[0] if non_stale_cpf else cpf_candidates[0])
+        if plr_candidates:
+            non_stale_plr = [r for r in plr_candidates if not r.is_stale]
+            picked.append(non_stale_plr[0] if non_stale_plr else plr_candidates[0])
         return picked
 
     def _select_portfolio_records(
@@ -683,13 +741,37 @@ class WdsAndMaiContextProvider:
             cpf_basis = "Uploaded by user (context document)"
         elif cpf_records:
             top_cpf = cpf_records[0]
-            date_part = f" ({top_cpf.doc_date})" if top_cpf.doc_date else ""
-            fy_part = f" [{top_cpf.fy_period}]" if top_cpf.fy_period else ""
-            cpf_basis = f"{top_cpf.title}{fy_part}{date_part}"
-            cpf_url = top_cpf.url
-            cpf_is_stale = top_cpf.is_stale
-            if top_cpf.staleness_note:
-                freshness_parts.append(top_cpf.staleness_note)
+            _, wds_end_fy = extract_fy_range(top_cpf.title)
+            ref_date = self._today or datetime.now(timezone.utc).date()
+            current_wb_fy = ref_date.year + (1 if ref_date.month >= 7 else 0)
+            promoted_mai = None
+            if top_cpf.is_stale:
+                for rec in mai_records:
+                    if rec.kind != "cpf_summary" or not rec.fy_period:
+                        continue
+                    _, mai_end_fy = extract_fy_range(rec.fy_period)
+                    if mai_end_fy is not None and mai_end_fy >= current_wb_fy and (
+                        wds_end_fy is None or mai_end_fy > wds_end_fy
+                    ):
+                        promoted_mai = rec
+                        break
+            if promoted_mai is not None:
+                clean_title = normalize_programme_source_title(promoted_mai.title, promoted_mai.url)
+                fy_part = f" [{promoted_mai.fy_period}]" if promoted_mai.fy_period else ""
+                cpf_basis = f"{clean_title}{fy_part} (per web search, verify)"
+                cpf_url = promoted_mai.url
+                cpf_is_stale = False
+                freshness_parts.append(
+                    f"Latest WDS record ({top_cpf.title}) is historical/expired; verify the newer strategy via web search."
+                )
+            else:
+                date_part = f" ({top_cpf.doc_date})" if top_cpf.doc_date else ""
+                fy_part = f" [{top_cpf.fy_period}]" if top_cpf.fy_period else ""
+                cpf_basis = f"{top_cpf.title}{fy_part}{date_part}"
+                cpf_url = top_cpf.url
+                cpf_is_stale = top_cpf.is_stale
+                if top_cpf.staleness_note:
+                    freshness_parts.append(top_cpf.staleness_note)
         elif plr_records:
             top_plr = plr_records[0]
             cpf_basis = f"{top_plr.title} ({top_plr.doc_date or 'undated'})"
@@ -699,14 +781,15 @@ class WdsAndMaiContextProvider:
                 freshness_parts.append(top_plr.staleness_note)
         elif any(r.kind == "cpf_summary" for r in mai_records):
             first_hit = next(r for r in mai_records if r.kind == "cpf_summary")
-            cpf_basis = f"Public web search reference: {first_hit.title}"
+            clean_title = normalize_programme_source_title(first_hit.title, first_hit.url)
+            cpf_basis = f"Public web search reference: {clean_title} (per web search, verify)"
             cpf_url = first_hit.url
             freshness_parts.append(
                 "No CPF/CEN record was retrieved from WDS; verify exact strategy document and dates."
             )
 
         # Freshness cross-check: flag if mAI CPF hits mention a newer FY than WDS CPF.
-        if not uploaded_has_cpf and cpf_records:
+        if not uploaded_has_cpf and cpf_records and "(per web search, verify)" not in cpf_basis:
             _, wds_end_fy = extract_fy_range(cpf_records[0].title)
             newer_fys = [
                 (r.fy_period, extract_fy_range(r.fy_period)[1])
@@ -763,7 +846,7 @@ def _build_source_links(records: Iterable[ProgrammeRecord]) -> tuple[dict[str, s
         seen.add(key)
         items.append({
             "kind": rec.kind,
-            "title": rec.title,
+            "title": normalize_programme_source_title(rec.title, rec.url),
             "url": rec.url,
             "date": rec.doc_date,
             "project_id": rec.project_id,

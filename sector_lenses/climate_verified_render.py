@@ -1944,6 +1944,11 @@ def _programme_context_basis(ctx: object) -> str:
 
 
 def _programme_context_link_items(ctx: object) -> list[dict[str, str]]:
+    from country_programme_context import (
+        normalize_programme_source_title,
+        programme_source_kind_label,
+    )
+
     ctx = _mapping(ctx)
     raw = ctx.get("sources")
     if not isinstance(raw, list):
@@ -1957,8 +1962,8 @@ def _programme_context_link_items(ctx: object) -> list[dict[str, str]]:
         if not url or url in seen:
             continue
         seen.add(url)
-        title = _text(src.get("title")) or url
-        kind = _text(src.get("kind")).upper()
+        title = normalize_programme_source_title(_text(src.get("title")), url)
+        kind = programme_source_kind_label(_text(src.get("kind")))
         pid = _text(src.get("project_id"))
         dt = _text(src.get("date"))
         tag = "Peer FCV lesson (illustrative only)" if src.get("is_peer") else " · ".join(
@@ -2042,8 +2047,6 @@ def write_reader_docx(
     _docx_status_notices(report, model)
     if _text(dd.get("review_stage_notice")):
         report.small(_text(dd.get("review_stage_notice")))
-    if _text(dd.get("model_fallback_notice")):
-        report.small(_text(dd.get("model_fallback_notice")))
 
     # Reviewer notes are lifted out of the body (defect 1) and listed after the basis line.
     verify_notes: list[str] = []

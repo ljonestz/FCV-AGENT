@@ -3268,7 +3268,7 @@ policy obligations distinct from reviewer judgment and good-practice suggestions
 Preserve source-grounded exclusions, conditional scope, planned or under-preparation
 status and named instruments from the project record. Do not promote a Stage 2
 inference into a project fact or present a generic relevance flag as verified
-applicability, compliance or FPIC. If the available excerpt does not establish a
+applicability, compliance or FPIC. If the documents supplied do not establish a
 point, say so and identify what the team should verify. Retain dates and definitions
 for external numeric context. Keep concise generation targets practical: a title of no more than 12 words; a clear first sentence followed by explanation; a 35-50
 word optional gap in exactly two sentences when canonical evidence supports it; a
@@ -3536,7 +3536,7 @@ narrative, not by dropping the facts or conditions.
 Preserve the source's epistemic status for each material point: distinguish
 an explicitly documented risk or exclusion, mitigation or an instrument
 planned or under preparation, operational detail not verified, and a point
-not stated in the available excerpt. Preserve explicit conditional
+not stated in the documents supplied. Preserve explicit conditional
 geographic scope, named components, and planned versus completed status.
 A generic safeguard or standards relevance flag alone does not establish
 project-specific applicability, a compliance breach, FPIC, or another
@@ -3569,7 +3569,7 @@ Treat explicit project-record facts retained in Stage 1 as the primary
 evidence, and do not let a prior model assertion override an explicit
 document statement. Carry forward the distinction between a recognized
 risk, mitigation or an instrument planned or under preparation, operational
-detail not verified, and a point not stated in the available excerpt.
+detail not verified, and a point not stated in the documents supplied.
 Preserve explicit exclusions, conditional geographic scope, named existing
 instruments, and planned versus completed status. A generic relevance flag
 does not establish project-specific applicability, a compliance breach, FPIC,
@@ -5913,7 +5913,7 @@ RRA DRIVER ALIGNMENT: If a Risk and Resilience Assessment (RRA) or equivalent co
 
 Strict prohibitions: NO specific percentages or dollar amounts; NO generic language; NO criticism for post-preparation events. The `actions` field is a structured array (see JSON block below); all other fields use flowing prose.
 
-HALLUCINATED PRECISION GUARDRAIL: Do NOT include specific budget figures, staffing ratios, or quantitative thresholds (e.g., "allocate $150,000", "hire 3 FTE", "trigger at 10% displacement") unless the figure is directly cited from the uploaded project document or explicitly stated in the reference materials. Where a threshold or cost estimate would be useful, write it as a principle and label it: "the team should determine an appropriate threshold based on local data" rather than inventing a specific number. AI-generated figures read as authoritative but have no empirical basis and can mislead a TTL in budget or procurement exercises.
+HALLUCINATED PRECISION GUARDRAIL: Do NOT include specific budget figures, staffing ratios, geographic buffer distances (e.g., "5 km buffer"), named WBG frameworks, or quantitative thresholds (e.g., "allocate $150,000", "hire 3 FTE", "trigger at 10% displacement") unless directly cited from the uploaded project documents or explicitly stated in the reference materials. Where a threshold, distance, cost estimate, or operational claim cannot be verified from the supplied documents or knowledge base, flag it briefly as a "points to verify" note (e.g., "the team should verify whether...") rather than inventing specific numbers or unverified frameworks. AI-generated figures read as authoritative but have no empirical basis and can mislead a TTL in budget or procurement exercises.
 
 IPF PROCUREMENT COMPLIANCE: All employment, targeting, and hiring recommendations must be feasible under standard IPF procurement rules (Procurement Regulations for IPF Borrowers). Mandatory employment quotas as binding civil works contract conditions are NOT standard under IPF — they require PPSD justification and specific community contracting provisions. Do not draft recommendations that read as binding contractual employment requirements. Instead, frame workforce inclusion measures as: community contracting provisions in the PPSD, labour influx management provisions in the ESCP, or PIU-level operational commitments in the Operations Manual. If you are uncertain whether a measure requires non-standard procurement justification, frame it as an "Operations Manual commitment" rather than a contract specification.
 
@@ -11939,7 +11939,7 @@ class _EnteredStream:
         return self._ctx.__exit__(*exc_info)
 
 
-def stream_with_model_fallback(client, *, model, fallback_thinking=None, **kwargs):
+def stream_with_model_fallback(client, *, model, fallback_thinking=None, assessment_id=None, **kwargs):
     """Open client.messages.stream, returning (stream_context, model_used).
 
     Under provider mai, when the requested model is MODEL_REASONING and opening the
@@ -11957,9 +11957,10 @@ def stream_with_model_fallback(client, *, model, fallback_thinking=None, **kwarg
         if not _is_mai_quota_or_rate_limit(exc):
             raise
         app.logger.warning(
-            "Opus unavailable on mAI (%s); retrying once on %s",
+            "Opus unavailable on mAI (%s); retrying once on %s assessment_id=%s",
             type(exc).__name__,
             MODEL_STANDARD,
+            assessment_id or "unknown",
         )
     fallback_kwargs = dict(kwargs)
     if fallback_thinking is not None and 'thinking' not in fallback_kwargs:
@@ -11969,7 +11970,7 @@ def stream_with_model_fallback(client, *, model, fallback_thinking=None, **kwarg
     return _EnteredStream(ctx, stream), MODEL_STANDARD
 
 
-def create_with_model_fallback(client, *, model, **kwargs):
+def create_with_model_fallback(client, *, model, assessment_id=None, **kwargs):
     """Non-streaming counterpart: returns (response, model_used); same rules."""
     if not _fallback_applies(model):
         return client.messages.create(model=model, **kwargs), model
@@ -11979,9 +11980,10 @@ def create_with_model_fallback(client, *, model, **kwargs):
         if not _is_mai_quota_or_rate_limit(exc):
             raise
         app.logger.warning(
-            "Opus unavailable on mAI (%s); retrying once on %s",
+            "Opus unavailable on mAI (%s); retrying once on %s assessment_id=%s",
             type(exc).__name__,
             MODEL_STANDARD,
+            assessment_id or "unknown",
         )
     return client.messages.create(model=MODEL_STANDARD, **kwargs), MODEL_STANDARD
 
@@ -14523,9 +14525,10 @@ NORMAL_GUIDANCE = [
 
 
 def normal_word_narrative(summary):
-    """Normal-route Word narrative: "Executive Summary" becomes 01 Overall Assessment and the Opening
-    Assessment sub-heading is dropped, so its two paragraphs open the section (2026-12-04)."""
+    """Normal-route Word narrative: "Executive Summary" becomes 01 Overall Assessment, "Gaps" becomes
+    "Potential gaps", and the Opening Assessment sub-heading is dropped so its paragraphs open 01."""
     text = re.sub(r'(?im)^##\s+\**executive summary\**\s*$', '## Overall Assessment', str(summary or ''))
+    text = re.sub(r'(?im)^###\s+\**gaps\**\s*(?:\([^)\n]*\))?\s*$', '### Potential gaps', text)
     return re.sub(r'(?im)^###\s+\**opening assessment\**[^\n]*\n?', '', text)
 
 
@@ -14580,6 +14583,10 @@ def _programme_context_link_items(ctx) -> list[dict]:
     raw = ctx.get('sources')
     if not isinstance(raw, list):
         return []
+    from country_programme_context import (
+        normalize_programme_source_title,
+        programme_source_kind_label,
+    )
     from live_source_policy import safe_public_url
     seen, items = set(), []
     for src in raw:
@@ -14589,8 +14596,8 @@ def _programme_context_link_items(ctx) -> list[dict]:
         if not url or url in seen:
             continue
         seen.add(url)
-        title = str(src.get('title') or '').strip() or url
-        kind = str(src.get('kind') or '').strip().upper()
+        title = normalize_programme_source_title(src.get('title'), url)
+        kind = programme_source_kind_label(src.get('kind'))
         pid = str(src.get('project_id') or '').strip()
         dt = str(src.get('date') or '').strip()
         tag = 'Peer FCV lesson (illustrative only)' if src.get('is_peer') else ' · '.join(
@@ -15492,6 +15499,19 @@ def download_report():
         )
         report.banner()
         report.be_aware(BE_AWARE)
+        if finalized_pad and approval_date:
+            _doc_label = str(meta.get('document_type') or '').strip()
+            _retro_prefix = (
+                f'Retrospective screening - closed project / approved {_doc_label}'
+                if _doc_label and _doc_label.lower() != 'unknown'
+                else 'Retrospective screening - closed project / approved document'
+            )
+            _add_single_para(
+                f'{_retro_prefix}. This document was Board-approved in '
+                f'{approval_date}. The recommendations below represent the guidance this tool would '
+                f'have provided had the document been reviewed prior to appraisal.',
+                bold=True, color=AMBER,
+            )
         implementation_mode = (
             str(meta.get('review_mode') or 'design').strip().casefold()
             == 'implementation'
@@ -15508,8 +15528,10 @@ def download_report():
         # The summary text uses markdown headings (## / ###) and body paragraphs.
         # _md_to_docx_para handles headings, skips ---, handles bold/italic.
         if summary:
-            narrative = summary if climate_active else normal_word_narrative(summary)
-            add_markdown(bullet_finding_sections(narrative))
+            if climate_active:
+                add_markdown(bullet_finding_sections(summary))
+            else:
+                add_markdown(normal_word_narrative(summary))
 
         # ── AI caveat (legacy climate lens only; the normal route states it once in the basis line) ──
         if climate_active:
@@ -15519,20 +15541,10 @@ def download_report():
             )
 
         # Concrete route and source qualifications follow the assessment opening.
-        if finalized_pad and approval_date:
-            _add_single_para(
-                f'Retrospective screening - finalized PAD. This document was Board-approved in '
-                f'{approval_date}. The recommendations below represent the guidance this tool would '
-                f'have provided had the document been reviewed prior to appraisal.',
-                bold=True, color=AMBER,
-            )
         add_climate_notice()
         review_stage_notice = str(data.get('review_stage_notice') or '').strip()
         if review_stage_notice and not climate_valid:
             _add_single_para(review_stage_notice, size=9, color=WB_GRAY)
-        model_fallback_notice = str(data.get('model_fallback_notice') or '').strip()
-        if model_fallback_notice and not climate_valid:
-            _add_single_para(model_fallback_notice, size=9, color=WB_GRAY)
 
         # ── FCV Risk Exposure ──
         if climate_valid:
@@ -15653,7 +15665,7 @@ def download_report():
                 if not climate_active:
                     implementation_line = _strip_tag_notes(normal_implementation_note(priority))
                     if implementation_line:
-                        practical_notes.append(('Implementation note', implementation_line))
+                        practical_notes.append(implementation_line)
                 elif priority.get('implementation_note'):
                     practical_notes.append((
                         'Implementation consideration',

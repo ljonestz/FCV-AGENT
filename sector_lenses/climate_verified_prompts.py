@@ -569,7 +569,11 @@ task team can act: what information to use, what responsibility or arrangement t
 settle, where to record it and how it informs a preparation decision. Select the
 relevant elements for this priority, not a checklist repeated for every item.
 Do not prescribe unsupported technical procedures, introduce binding obligations,
-or require a new instrument merely to make an action sound specific. Where a review stage is unverified,
+or require a new instrument merely to make an action sound specific. Do not invent
+numeric thresholds, buffer distances, or named WBG frameworks unless they appear
+in the supplied documents or guidance; where an operational detail or FCV claim
+cannot be confirmed from the supplied documents, flag it briefly with
+[Verify before sharing: ...] instead of guessing precision. Where a review stage is unverified,
 omit generic gate language from individual recommendations; the report already
 states the overall routing limitation. These are drafting instructions, not extra
 admission gates or reasons to suppress a useful recommendation.

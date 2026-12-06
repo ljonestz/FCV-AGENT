@@ -728,7 +728,9 @@ class Report:
         for x in paras:
             p = c.add_paragraph(); pfmt(p, after=3)
             if isinstance(x, tuple):
-                add_run(p, x[0] + " ", BODY_SIZE - 0.5, True, color=NAVY)
+                lead = str(x[0] or "").strip()
+                if lead and lead.casefold().rstrip(":") != str(label or "").strip().casefold().rstrip(":"):
+                    add_run(p, lead + " ", BODY_SIZE - 0.5, True, color=NAVY)
                 self._runs_with_verify(p, x[1], size=BODY_SIZE - 0.5)
             else:
                 self._runs_with_verify(p, x, size=BODY_SIZE - 0.5)
