@@ -55,6 +55,8 @@ ENVIRONMENT = {
     # Sector mechanism cards on the normal FCV route, as in Render production
     # since 2026-11-29 (never active with the Climate-FCV lens or impl reviews).
     "SECTOR_CARDS_ENABLED": "1",
+    # Serve concurrent SSE streams in one Connect process without cross-process state split.
+    "GUNICORN_CMD_ARGS": "--worker-class gthread --threads 8",
 }
 RUNTIME_SETTINGS = {
     "min_processes": 1,
