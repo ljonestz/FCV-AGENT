@@ -35,9 +35,9 @@ def test_packet_binds_exact_exported_files_and_leaves_review_blank(pair):
         doc = Document(BytesIO(z.read('report.docx')))
         word = '\n'.join(p.text for p in doc.paragraphs)
         html = z.read('report.html').decode()
-        # Editorial rules 2026-12-04: Word no longer prints the snapshot hash (run telemetry). The packet still
-        # binds report.docx by its file digest in the manifest (checked above) and keeps the hash in the HTML.
-        assert manifest['snapshot_sha256'] not in word and manifest['snapshot_sha256'] in html
+        # Editorial rules 2026-12-04 & 2026-12-06 Q8: neither Word nor static HTML prints the snapshot hash
+        # (run telemetry). The packet still binds both report.docx and report.html by file digest in manifest.json.
+        assert manifest['snapshot_sha256'] not in word and manifest['snapshot_sha256'] not in html
         assert 'Draft - human review required' not in word
         assert 'Draft - human review required' not in html
         assert pair['climate_reader']['priorities'][0]['minimum_action'] in word

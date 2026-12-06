@@ -5766,9 +5766,9 @@
 
 
   function showErr(msg,stage){
-    const st=Math.max(1,parseInt(stage,10)||1);
-    setTabStatus('error',st);
-    setStepper(st,'err');
+    stage=Math.max(1,parseInt(stage,10)||1);
+    setTabStatus('error',stage);
+    setStepper(stage,'err');
     document.getElementById('err-area').innerHTML=`
       <div class="err-card ani" role="alert">
         <div class="err-top">
@@ -5779,11 +5779,11 @@
           </div>
         </div>
         <div class="err-acts">
-          <button class="btn btn-ghost btn-sm" onclick="retry(${st})">
+          <button class="btn btn-ghost btn-sm" onclick="retry(${stage})">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.87"/></svg>
             Try again
           </button>
-          ${st>1?`<button class="btn btn-ghost btn-sm" onclick="retry(${st-1})">← Back to Stage ${st-1}</button>`:''}
+          ${stage>1?`<button class="btn btn-ghost btn-sm" onclick="retry(${stage-1})">← Back to Stage ${stage-1}</button>`:''}
           <button class="btn btn-danger btn-sm" onclick="reset()">Start over</button>
         </div>
       </div>`;

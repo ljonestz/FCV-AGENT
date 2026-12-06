@@ -124,15 +124,15 @@ def test_integrity_flags_drop_residual_gap_references():
 INTRO = "none is a reason to stop the project"
 
 
-def test_points_to_check_intro_in_static_html_and_dropped_from_docx():
+def test_points_to_check_intro_dropped_from_static_html_and_docx():
     model = build_reader_model(_assessment())
     html = render_reader_html(model)
-    assert INTRO in html
+    assert INTRO not in html and "Points to check" not in html
     stream = BytesIO()
     write_reader_docx(model, stream)
     stream.seek(0)
     text = "\n".join(p.text for p in Document(stream).paragraphs)
-    # Editorial rules 2026-12-04: the Word note no longer carries a Points to check section.
+    # Editorial rules 2026-12-04 & 2026-12-06 Q8: neither static HTML nor Word carries a Points to check section.
     assert INTRO not in text and "Points to check" not in text
 
 

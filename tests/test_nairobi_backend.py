@@ -449,7 +449,8 @@ def test_express_stage_failure_logs_assessment_and_failed_stage(monkeypatch, cap
     ]
     failure = next(event for event in events if "error" in event)
     assert failure["failed_stage"] == 2
-    assert "mock provider failure at Stage 2" in failure["error"]
+    assert failure["error"] == "An internal error occurred. Please try again."
+    assert "mock provider failure at Stage 2" in caplog.text
     assembled = "\n".join(
         part.get("text", "")
         for message in calls[0]["messages"]
