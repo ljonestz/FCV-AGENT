@@ -1,3 +1,29 @@
+### 2026-12-06 Project Screener production readiness (Waves 1A-2 and live validation)
+
+See `docs/20261206_project-screener-production-readiness.md` on
+`feat/readout-exec-summary-restructure`. Completed two hardening waves plus
+post-gate fixes after independent FCV-domain and security/red-team audits:
+(1) suppressed model-fallback banners from reader UI/HTML/Word while keeping
+telemetry in session JSON/logs; (2) fixed Climate actor normalization (`PCU`),
+Subcomponent number retention, compound `PF-037/038` verify-note leftovers,
+Why/What splitting, checklist labels, and aligned static `render_reader_html`;
+(3) added `Project Paper`/`Program Paper` types, `approval_date_status`
+(`planned` Retrospective suppression), two-step TD/IR review routing, parallel
+chunked context distillation (`fcv_distillation.py`) with safe block-text
+extraction and partial/overflow UI notices, and French-input -> English-output
+support across classification, instrument resolution, research, and prompts;
+(4) added security/no-store headers, `_json_dict()` HTTP 400 validation,
+classification pre-gate on `/api/detect-document-type`, DOM XSS & XML
+control-char guards, pre-chunking PDF Datasheet `Financing Instrument`
+extraction, fast DOCX pre-check extraction, multi-process Posit scaling
+(`max_processes=4, max_conns_per_process=2`), SSE `busy`-clearing fixes in
+`index.html`, `_DESIGN_PRIMARY_ALLOW_MARKERS` expansion for Project/Program
+Papers, and `remapPriorityRefs()` + bare `DOC-` cleanup in
+`static/fcv_readout.js`. Verified via pytest suites, `ruff check --select E9 .`,
+`node --check`, 10 live QA runs (benchmarks + WBG API packages + French->English +
+Step-by-Step), deterministic leak scanning, Word COM page renders, and live
+confirmation on `bench_chad_normal`.
+
 ### 2026-12-03 Phase 3 automatic country programme & portfolio context (Posit Connect)
 
 Branch `feat/phase3-country-programme-context` adds Flask-agnostic
