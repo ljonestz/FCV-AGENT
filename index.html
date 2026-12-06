@@ -4565,6 +4565,7 @@
       </div>`;
     if(analysisMode!=='express')startSbsLoadingTimers(stage);
 
+    let _stageTimeoutId=null;
     try{
       const payload={stage,history:hist,user_message:followOn||'',document_type:docType,instrument_type:instrumentType,temporal_context:temporalContext,change_types:changeTypes,country_scope:countryScope,is_mpa:isMpa,review_mode:reviewMode,review_stage:reviewStage,instrument_choice:instrumentChoice,regime_context:regimeContext,process_type:processType,user_context:(document.getElementById('user-context')?.value||'').trim(),uploaded_doc_names:[...pF.map(f=>f.name),...pkF.map(f=>f.name),...cF.map(f=>f.name)],country_classification:countryClassification,context_flags:contextFlags,sector_context:sectorContext,sector_facts:sectorFacts,sector_off:sectorOff,sector_cards_off:sectorCardsOff,priority_questions:(priorityQuestions=getPriorityQuestions()),active_lenses:activeLenses,lens_versions:lensVersions(),lens_diagnostic:lensDiagnostic,lens_context_sources:lensContextSources,climate_research:climateResearch,climate_grounding:climateGrounding};
       // Attach session prompt override if user has edited this stage's prompt
@@ -4597,7 +4598,7 @@
       const _stageAbort=new AbortController();
       const _stageTimeoutMs=stage===1?15*60*1000:10*60*1000;
       const _stageTimeoutLabel=stage===1?'15':'10';
-      const _stageTimeoutId=setTimeout(()=>_stageAbort.abort(new Error('Stage '+stage+' timed out after '+_stageTimeoutLabel+' minutes. The AI service may be slow — please retry.')),_stageTimeoutMs);
+      _stageTimeoutId=setTimeout(()=>_stageAbort.abort(new Error('Stage '+stage+' timed out after '+_stageTimeoutLabel+' minutes. The AI service may be slow — please retry.')),_stageTimeoutMs);
 
       let res;
       try{
@@ -4841,7 +4842,7 @@
       else{showErr(_emsg,stage);}
       const _disp=document.getElementById('stage-disp');if(_disp)_disp.innerHTML='';
     }finally{
-      clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();
+      if(_stageTimeoutId)clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();
       busy=false;
     }
   }

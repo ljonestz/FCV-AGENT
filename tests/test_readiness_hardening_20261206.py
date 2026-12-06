@@ -208,3 +208,5 @@ def test_sse_loops_break_immediately_on_done():
     assert "if(_stageDone){try{reader.cancel();}catch(e){}break;}" in html
     assert "if(followDone){try{reader.cancel();}catch(e){}break;}" in html
     assert "if (deeperDone) { try { reader.cancel(); } catch(e) {} break; }" in html
+    assert "let _stageTimeoutId=null;" in html
+    assert "const _stageTimeoutId=" not in html
