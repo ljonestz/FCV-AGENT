@@ -786,3 +786,21 @@ def test_reader_failure_preserves_paid_result_only_as_diagnostics(monkeypatch):
     assert payload["diagnostic_only"] is True
     assert payload["assessment"]["executive_readout"] == "UNAPPROVED_RAW_MARKER"
     assert "EXECUTIVE_LENGTH_INVALID" in payload["reason_codes"]
+
+
+def test_glossary_acronyms_do_not_trigger_instrument_route_ambiguous():
+    prepared = prepare_verified_sources([{
+        "label": "PROJECT DOCUMENT",
+        "name": "Nigeria_ACReSAL_PAD.pdf",
+        "raw_text": (
+            "Abbreviations and Acronyms\n"
+            "IPF    Investment Project Financing\n"
+            "PforR  Program-for-Results\n"
+            "DPF    Development Policy Financing\n\n"
+            "I. STRATEGIC CONTEXT\n"
+            "This Investment Project Financing (IPF) operation supports watershed restoration."
+        ),
+    }], maximum_chars=12000)
+    context = resolve_verified_operation_context(prepared)
+    assert context.instrument_type == "IPF"
+    assert "INSTRUMENT_ROUTE_AMBIGUOUS" not in context.warning_codes

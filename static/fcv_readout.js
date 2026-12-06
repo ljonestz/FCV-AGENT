@@ -139,13 +139,18 @@
     t = t.replace(/\s*\((?:source )?blocks?\s+(?:B-)?[0-9a-f]{8,}[^)]*\)/gi, '');
     t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\bblocks?\s+(?:B-)?[0-9a-f]{8,}(?:\s*(?:,|and)\s*(?:B-)?[0-9a-f]{8,})*/gi, '');
     t = t.replace(/(?:,\s*)?\bB-[0-9a-f]{10,}\b/g, '');
-    t = t.replace(/(?:\band\s+|,\s*)?\bPF-\d+\b/g, '');
+    t = t.replace(/(?:\band\s+|,\s*|\/\s*)?\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*/g, '');
     // Internal document block ids ("(DOC-ab8b...-B-efa7...)") mean nothing to a task team.
     t = t.replace(/\s*\(DOC-[A-Za-z0-9-]+(?:\s*(?:,|;|and)\s*DOC-[A-Za-z0-9-]+)*\)/g, '');
-    // A connector left behind by a removed id ("Check and the...", "Check / against...") is dropped.
+    // Collapse orphan slashes left between removed IDs ("/ /", "and /", "against /").
+    t = t.replace(/(?:\s*\/\s*){2,}/g, ' ');
+    t = t.replace(/(?:^|\s)\/(?=\s*(?:[,.;:)]|$))/g, '');
+    // A connector left behind by a removed id ("Check and the...", "Check / against...", "Check against that...") is dropped.
     t = t.replace(/^(\s*(?:Check|See|Compare|Confirm))\s+(?:(?:and|\/|,|;)\s+)+/i, '$1 ');
+    t = t.replace(/^(\s*(?:Check|See|Compare|Confirm))\s+(?:against|in|of|from|with|to)\s+(?=(?:that|whether|if)\b)/i, '$1 ');
+    t = t.replace(/\b(against|and|in|of|from|with|to)\s+\/\s+/gi, '$1 ');
     // A lead clause left with no object ("Check  and :") is dropped.
-    t = t.replace(/^\s*(?:Check|See|Compare)(?:\s|,|and)*:\s*/i, '');
+    t = t.replace(/^\s*(?:Check|See|Compare)(?:\s|,|and|\/)*:\s*/i, '');
     t = t.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.;:])/g, '$1').trim();
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
   }
@@ -1040,8 +1045,17 @@
       const cards = priorities.map((p, i) => {
         const rank = i + 1;
         const paras = splitParagraphs(stripTagNotes(p.narrative));
-        const why = paras.length ? paras.slice(0, 1) : [p.limitation];
-        const act = paras.length > 1 ? paras.slice(1) : [p.minimum_action || p.decision];
+        let splitAt = paras.length > 1 ? 1 : paras.length;
+        if (paras.length > 2) {
+          const actionIdx = paras.findIndex((para, idx) => idx >= 1 && (
+            /^(?:In the|The)\s+(?:PAD|PID|PCN|Project Paper|Program Paper|task team|team)\b/i.test(para) ||
+            /\b(?:task team|team)\s+(?:should|could|can)\b/i.test(para) ||
+            /^(?:Embed|Establish|Add|Include|Strengthen|Ensure|Update|Develop|Build|Require|Screen|Integrate|Clarify|Define|Revise)\b/.test(para)
+          ));
+          if (actionIdx >= 1) splitAt = actionIdx;
+        }
+        const why = paras.length ? paras.slice(0, splitAt) : [p.limitation];
+        const act = paras.length > splitAt ? paras.slice(splitAt) : (paras.length > 1 ? paras.slice(1) : [p.minimum_action || p.decision]);
         const cur = o.draftingAllowed && p.current_document_drafting ? p.current_document_drafting : null;
         const opd = o.draftingAllowed && p.operational_instrument_drafting ? p.operational_instrument_drafting : null;
         const where = climateWhere(entryOf(p), p, o.draftingAllowed);

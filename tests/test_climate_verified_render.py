@@ -639,11 +639,11 @@ def test_review_checks_keep_content_in_closed_disclosure():
     }
     html = render_reader_html(build_reader_model(assessment))
     quick = html.split("Ranked operational priorities", 1)[1]
-    assert "Reconcile the figure" in quick
-    assert "Empty screening field" in quick
-    assert "How to address" in quick
+    assert "Reconcile the figure" not in quick
+    assert "Empty screening field" not in quick
+    assert "Smaller climate &amp; fragility points to consider" not in quick
+    assert "Document points to confirm" not in quick
     assert "Technical annex" not in quick
-    assert '<details class="climate-fold"><summary>Checks for the project team</summary>' in quick
 
 
 def test_watch_lines_render_in_standalone_section_not_inline():
@@ -1157,21 +1157,10 @@ def test_html_uses_balanced_hierarchy_without_reader_clutter():
     assert "Suggested targeted text for the current project document." in html
     assert "Distinct operational instrument text for continuity." in html
     assert "Complete drafting paragraph for priority four." in html
-    assert html.index("Smaller climate &amp; fragility points") < html.index(
-        "Document points to confirm"
-    )
-    assert "<h3>Smaller climate &amp; fragility points to consider</h3>" in html
-    assert "<h4>Confirm heat safeguards for field teams.</h4>" in html
-    assert "<h3>Document points to confirm</h3>" in html
-    assert "<h4>Two sections state different financing totals.</h4>" in html
-    assert html.count('class="climate-item-number"') == 2
-    assert html.count('<span class="climate-item-number">01</span>') == 2
-    assert '<span class="climate-item-number">02</span>' not in html
-    assert html.index("Relevant WBG guidance for this project") < html.index(
-        "Limitations"
-    )
-    assert "Use this source to identify positive peace outcomes." in html
-    assert "Use this source to identify positive peace outcomes." in html
+    assert "Smaller climate &amp; fragility points to consider" not in html
+    assert "Document points to confirm" not in html
+    assert "Guidance and sources" in html
+    assert "Limitations" not in html
     assert "The analysis depends on the uploaded document&#x27;s detail." in html
     assert "Sources &amp; further reading" not in html
     assert "Candidate country evidence: preview; not approved." in html
@@ -1186,11 +1175,9 @@ def test_html_heading_structure_is_ordered_and_priorities_navigable():
 
     assert html.count('<summary><h3 class="pc-title">') == 4
     assert '<span class="pc-rank">1</span><span class="pc-title-text">Priority 1' in html
-    assert "<h2>Points to check before the applicable review</h2>" in html
-    assert "<h3>Smaller climate &amp; fragility points to consider</h3>" in html
-    assert "<h4>Confirm heat safeguards for field teams.</h4>" in html
-    assert "<h3>Document points to confirm</h3>" in html
-    assert "<h4>Two sections state different financing totals.</h4>" in html
+    assert "<h2>Guidance and sources</h2>" in html
+    assert "Smaller climate &amp; fragility points to consider" not in html
+    assert "Document points to confirm" not in html
 
 
 def test_docx_matches_balanced_reader_content_and_keeps_all_priorities():
@@ -1244,11 +1231,11 @@ def test_zero_priority_message_is_shared_by_html_and_docx():
         paragraph.text for paragraph in _docx_paragraphs(Document(stream))
     )
 
-    message = "No operational priorities were identified in this assessment. Review the assessment findings and points to check below."
-    assert rendered.count(message) == 1
-    # Word has no points-to-check section any more, so its copy drops the pointer (display only, 2026-12-04).
+    assert rendered.count("No operational priorities were identified in this assessment.") == 1
+    # Both static HTML and Word drop the points-to-check section (2026-12-04 editorial alignment).
     assert document_text.count("No operational priorities were identified in this assessment.") == 1
     assert "points to check below" not in document_text
+    assert "points to check below" not in rendered
     assert "No final operational priority was admitted" not in rendered
     assert "No final operational priority was admitted" not in document_text
 
@@ -1387,10 +1374,10 @@ def test_zero_priority_output_hides_admission_and_review_diagnostics():
         paragraph.text for paragraph in _docx_paragraphs(Document(stream))
     )
 
-    message = "No operational priorities were identified in this assessment. Review the assessment findings and points to check below."
-    assert rendered.count(message) == 1
+    assert rendered.count("No operational priorities were identified in this assessment.") == 1
     assert document_text.count("No operational priorities were identified in this assessment.") == 1
     assert "points to check below" not in document_text
+    assert "points to check below" not in rendered
     for output in (rendered, document_text):
         assert "37 recommendation" not in output
         assert "revise" not in output
@@ -1939,13 +1926,14 @@ def test_climate_detailed_exports_place_advisory_and_keep_review_signals():
     summary_start = decoded_html.index('<div class="climate-priority-summary">')
     summary_end = decoded_html.index("</div>", summary_start)
     summary_box = decoded_html[summary_start:summary_end]
-    assert statement in summary_box
-    assert advisory in summary_box
-    assert decoded_html.index(statement) < decoded_html.index(advisory)
-    assert decoded_html.index(advisory) < decoded_html.index('id="climate-priority-1"')
-    # Word: the advisory sentence sits at the top of the detailed note, before 01, then the plain lead.
     shown = statement.replace(" Smaller points to check follow these priorities.", "")
+    assert shown in summary_box
+    assert advisory in summary_box
+    assert decoded_html.index(shown) < decoded_html.index(advisory)
+    assert decoded_html.index(advisory) < decoded_html.index('id="climate-priority-1"')
+    # Editorial rules 2026-12-04: static HTML and Word both drop the Smaller points sentence.
     assert "Smaller points to check" not in document_text
+    assert "Smaller points to check" not in decoded_html
     assert document_text.index(advisory) < document_text.index("Overall Assessment") < document_text.index(shown)
     timing_block = (
         '<div class="climate-priority-detail-timing">'

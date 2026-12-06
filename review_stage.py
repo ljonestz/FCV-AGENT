@@ -625,17 +625,18 @@ def _reader_digest(reader, limit=14000, *, readout: bool = False) -> str:
     for theme in reader.get("assessment_themes") or []:
         if isinstance(theme, dict):
             paras = theme.get("paragraphs") or []
-            themes.append({"title": theme.get("title"), "question": theme.get("question"),
-                           "text": " ".join(str(p) for p in paras if p)[:1800]})
+            themes.append({
+                "section": "02 Assessment Findings",
+                "question": theme.get("question"),
+                "text": " ".join(str(p) for p in paras if p)[:1800],
+            })
     digest = {
         "operation_context": reader.get("operation_context"),
         "assessment_findings": themes,
         "core_questions": records("core_questions", ("theme", "question", "summary")),
-        "what_the_design_provides": records("existing_responses", ("description", "limitation")),
-        "gaps": records("summary_gaps", ("gap_type", "text")),
-        "document_points_to_confirm": records("review_readiness_flags", ("flag", "why_it_matters")),
+        "strengths_in_01_overall_assessment": records("existing_responses", ("description", "limitation")),
+        "potential_gaps_in_01_overall_assessment": records("summary_gaps", ("gap_type", "text")),
         "priorities": records("priorities", ("rank", "title")),
-        "smaller_points": records("minor_climate_points", ("point",)),
     }
     if readout:
         priorities = []
@@ -672,8 +673,8 @@ def _reader_digest(reader, limit=14000, *, readout: bool = False) -> str:
             for theme in digest["assessment_findings"]:
                 theme["text"] = str(theme.get("text") or "")[:cap]
         while len(json.dumps(digest, ensure_ascii=False)) > limit and any(
-                digest.get(k) for k in ("smaller_points", "document_points_to_confirm", "core_questions")):
-            for key in ("smaller_points", "document_points_to_confirm", "core_questions"):
+                digest.get(k) for k in ("core_questions", "assessment_findings")):
+            for key in ("core_questions", "assessment_findings"):
                 if digest.get(key):
                     digest[key] = digest[key][:-1]
                     break
@@ -708,8 +709,12 @@ def climate_checklist_prompt(column, reader, readout_block: str = "") -> str:
           '"after_approval": "..."}, "review_close": [...]}')] if readout_block else [])
     checklist = (
         checklist_prompt_block(column, is_climate=True)
-        + nl + "In shows and check, point to the Executive Summary, an assessment finding, a priority or a "
-        "document point by its title where possible." + nl
+        + nl + "In shows and check, cite ONLY visible section headings and labels: "
+        "01 Overall Assessment (Strengths, Potential gaps, Operational context), "
+        "02 Assessment Findings (by guiding question text), Priority N title, or Annex B. "
+        "NEVER cite internal field names or internal finding titles such as "
+        "'what_the_design_provides', 'What the design provides', 'Climate risks, design and delivery', "
+        "or 'Access, inclusion and potential harm'." + nl
         + nl + "WATCH LIST: also return \"watch_list\": an array of 3 objects (fewer only if fewer specific "
         "items exist), each {\"label\": \"<short name of the risk> (<tracking vehicle: ISR risk flag, "
         "Mid-Term Review, RRA update, restructuring trigger or month-18 readiness check>)\", \"text\": "
@@ -763,6 +768,22 @@ def normalize_read(value) -> str:
     return ""
 
 
+_INTERNAL_CHECKLIST_REFS = (
+    (re.compile(r"\bwhat_the_design_provides\b|\bWhat the design provides\b", re.IGNORECASE), "Strengths (01 Overall Assessment)"),
+    (re.compile(r"\bClimate risks,?\s+design and delivery(?:\s+finding)?\b", re.IGNORECASE), "02 Assessment Findings"),
+    (re.compile(r"\bAccess,?\s+inclusion and potential harm(?:\s+finding)?\b", re.IGNORECASE), "02 Assessment Findings"),
+    (re.compile(r"\bsummary_gaps\b|\bpotential_gaps_in_01_overall_assessment\b", re.IGNORECASE), "Potential gaps (01 Overall Assessment)"),
+    (re.compile(r"\bstrengths_in_01_overall_assessment\b", re.IGNORECASE), "Strengths (01 Overall Assessment)"),
+)
+
+
+def _clean_checklist_text(value: object, limit: int) -> str:
+    text = _clip(value, limit)
+    for pattern, repl in _INTERNAL_CHECKLIST_REFS:
+        text = pattern.sub(repl, text)
+    return text
+
+
 def normalize_dd_checklist(raw, column=None) -> list[dict]:
     """Validate the model's ``dd_checklist`` rows.
 
@@ -788,9 +809,9 @@ def normalize_dd_checklist(raw, column=None) -> list[dict]:
         label, question = question_text(qid)
         if not question or qid in seen:
             continue
-        shows = _clip(item.get("shows"), _FIELD_MAX_CHARS)
-        missing = _clip(item.get("missing"), _FIELD_MAX_CHARS)
-        check = _clip(item.get("check"), _FIELD_MAX_CHARS)
+        shows = _clean_checklist_text(item.get("shows"), _FIELD_MAX_CHARS)
+        missing = _clean_checklist_text(item.get("missing"), _FIELD_MAX_CHARS)
+        check = _clean_checklist_text(item.get("check"), _FIELD_MAX_CHARS)
         structured = bool(shows or missing or check)
         if structured:
             note = " ".join(part for part in (
@@ -799,7 +820,7 @@ def normalize_dd_checklist(raw, column=None) -> list[dict]:
                 f"To check: {check}" if check else "",
             ) if part)
         else:
-            note = _clip(item.get("note"), _NOTE_MAX_CHARS)
+            note = _clean_checklist_text(item.get("note"), _NOTE_MAX_CHARS)
         if not note:
             continue
         seen.add(qid)

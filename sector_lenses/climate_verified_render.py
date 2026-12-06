@@ -1545,11 +1545,25 @@ def _reference_panel(number: int, title: str, description: str) -> str:
             '<p class="climate-section-description">' + html.escape(description) + '</p>')
 
 
+_ACTION_CUE_RE = re.compile(
+    r"^(?:(?:In the|The)\s+(?:PAD|PID|PCN|Project Paper|Program Paper|task team|team)\b|"
+    r"(?:Embed|Establish|Add|Include|Strengthen|Ensure|Update|Develop|Build|Require|Screen|Integrate|Clarify|Define|Revise)\b)"
+    r"|\b(?:task team|team)\s+(?:should|could|can)\b",
+    re.IGNORECASE,
+)
+
+
 def _priority_sections(priority: dict[str, object]) -> list[tuple[str, list[str]]]:
-    """Use generated paragraphs, with complete structured text for older saves."""
+    """Use generated paragraphs, splitting at the first action-cue paragraph (>=1 per zone)."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n+", _text(priority.get("narrative"))) if p.strip()]
-    why = paragraphs[:1] or [_text(priority.get("limitation"))]
-    action = paragraphs[1:] or [_text(priority.get("minimum_action") or priority.get("decision"))]
+    split_at = 1 if len(paragraphs) > 1 else len(paragraphs)
+    if len(paragraphs) > 2:
+        for idx in range(1, len(paragraphs)):
+            if _ACTION_CUE_RE.search(paragraphs[idx]):
+                split_at = idx
+                break
+    why = paragraphs[:split_at] or [_text(priority.get("limitation"))]
+    action = paragraphs[split_at:] or (paragraphs[1:] if len(paragraphs) > 1 else [_text(priority.get("minimum_action") or priority.get("decision"))])
     return [("Why this matters", [p for p in why if p]),
             ("What the team could do", [p for p in action if p])]
 
@@ -1589,12 +1603,25 @@ def _priority_detail_timing(priority: dict[str, object]) -> list[tuple[str, str]
             and " ".join(text.split()).lower() not in known]
 
 
-def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None = None) -> str:
-    """Render escaped HTML from the canonical reader dictionary."""
+def render_reader_html(
+    model: dict[str, object],
+    *,
+    snapshot_sha256: str | None = None,
+    report_meta: dict[str, object] | None = None,
+    dd: dict[str, object] | None = None,
+) -> str:
+    """Render escaped HTML from the canonical reader dictionary aligned with 2026-12-04 editorial rules."""
+    import review_stage as review_stage_mod
+
+    del snapshot_sha256  # run telemetry is never printed in reader outputs
+    dd = dd if isinstance(dd, dict) else {}
+    meta = report_meta if isinstance(report_meta, dict) else {}
+    priorities = _records(model.get("priorities"))
+    readout = review_stage_mod.normalize_climate_readout(
+        dd.get("climate_readout"), [_rank(p.get("rank")) for p in priorities]
+    )
 
     parts = ['<article class="climate-verified-assessment">']
-    if snapshot_sha256:
-        parts.append('<p>Review snapshot: ' + html.escape(snapshot_sha256) + '</p>')
     if model.get("analysis_status") == "partial" and _text(model.get("analysis_message")):
         parts.append("<p><strong>Assessment evidence is incomplete</strong>: "
                      + html.escape(_text(model["analysis_message"])) + "</p>")
@@ -1623,6 +1650,13 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
             "<p>Suggested document wording is not shown because the "
             "document type or financing route could not be confirmed reliably.</p>"
         )
+    summary_paras = [p for p in (readout.get("summary") or []) if _text(p)]
+    if summary_paras:
+        parts.append('<section class="climate-exec-summary">')
+        parts.append(_heading(2, "Executive summary"))
+        for paragraph in summary_paras:
+            parts.append('<p>' + html.escape(_text(paragraph)) + '</p>')
+        parts.append('</section>')
     parts.append(_paired_ratings_html(model))
     for paragraph in model.get("summary_overview", []) or [model.get("overview_summary", "")]:
         if _text(paragraph):
@@ -1655,11 +1689,10 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
                          "they are not required in every project.</p>")
 
     parts.append(_heading(2, HEADINGS[2]))
-    priorities = _records(model.get("priorities"))
     priority_summary = _mapping(model.get("priority_summary"))
     advisory = priority_advisory_text("climate")
     if priorities:
-        statement = _text(priority_summary.get("statement"))
+        statement = _without_removed_sections(_text(priority_summary.get("statement")))
         parts.append('<div class="climate-priority-summary">')
         if statement:
             parts.append("<p>" + html.escape(statement) + "</p>")
@@ -1667,7 +1700,7 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
             parts.append("<p>" + html.escape(advisory) + "</p>")
         parts.append("</div>")
     if not priorities:
-        parts.append(f"<p>{html.escape(_no_priority_message(model))}</p>")
+        parts.append(f"<p>{html.escape(_without_removed_sections(_no_priority_message(model)))}</p>")
     for priority in priorities:
         rank = _rank(priority.get("rank"))
         parts.append(
@@ -1713,66 +1746,12 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
         parts.append(_drafting_html("Suggested Text for an operational instrument", operational_drafting))
         parts.append("</details></div></details>")
 
-    # Secondary points remain visible, prose-led and locally numbered.
-    minor_points = _records(model.get("minor_climate_points"))
-    doc_flags = _records(model.get("review_readiness_flags"))
-    if minor_points or doc_flags:
-        parts.append(_reference_panel(4, HEADINGS[3], "Smaller checks to resolve alongside the main operational priorities."))
-        parts.append('<details class="climate-fold"><summary>Checks for the project team</summary>')
-        parts.append(_purpose_band_html(
-            "climate-decision-preparation",
-            "Climate decision preparation",
-            "Points to check at the next applicable review.",
-            "!",
-        ))
-        parts.append(f"<p>{html.escape(POINTS_TO_CHECK_INTRO)}</p>")
-        if minor_points:
-            parts.append("<h3>Smaller climate &amp; fragility points to consider</h3>")
-            parts.append(
-                "<p>These are smaller, climate- and fragility-specific points that were "
-                "not large enough to become a recommendation above, but are still worth "
-                "a look.</p>"
-            )
-            for index, point in enumerate(minor_points, start=1):
-                parts.append('<section class="climate-numbered-item">')
-                parts.append(
-                    f'<span class="climate-item-number">{index:02d}</span>'
-                    '<div class="climate-numbered-content">'
-                )
-                parts.append(_heading(4, _text(point.get("point"))))
-                parts.append("<p>" + html.escape(_text(point.get("why"))) + "</p>")
-                parts.append(
-                    "<p><strong>How to address:</strong> "
-                    + html.escape(_text(point.get("how_to_check")))
-                    + "</p></div></section>"
-                )
-
-        if doc_flags:
-            parts.append("<h3>Document points to confirm</h3>")
-        for index, flag in enumerate(doc_flags, start=1):
-            parts.append('<section class="climate-numbered-item">')
-            parts.append(
-                f'<span class="climate-item-number">{index:02d}</span>'
-                '<div class="climate-numbered-content">'
-            )
-            parts.append(_heading(4, _text(flag.get("flag"))))
-            parts.append(
-                "<p><strong>Why it matters:</strong> "
-                + html.escape(_text(flag.get("why_it_matters")))
-                + "</p><p><strong>Suggested verification:</strong> "
-                + html.escape(_text(flag.get("suggested_verification")))
-                + "</p></div></section>"
-            )
-
-    if minor_points or doc_flags:
-        parts.append("</details></section>")
-
     guidance_items = [
         item for item in _records(model.get("guidance_items"))
         if _is_public_world_bank_url(item.get("url"))
     ]
     if guidance_items:
-        parts.append(_reference_panel(5, "Relevant WBG guidance for this project", "Selected WBG resources to help the team take the findings forward."))
+        parts.append(_reference_panel(5, "Guidance and sources", "Selected WBG resources to help the team take the findings forward."))
         parts.append(
             '<details class="climate-guidance-disclosure"><summary>'
             "Where the team can go for more detailed follow-up</summary>"
@@ -1798,11 +1777,9 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
             parts.append("</article>")
         parts.append("</div></details></section>")
 
-    trail = _mapping(model.get("evidence_trail"))
-    if trail:
-        limitations = _field_text(trail.get("limitations")) or _DEFAULT_LIMITATIONS
-        parts.append(_reference_panel(6, "Limitations", ""))
-        parts.append(f"<p>{html.escape(limitations)}</p></section>")
+    basis = climate_basis_text(model, meta, dd)
+    if basis:
+        parts.append(f'<p class="climate-basis">{html.escape(basis)}</p>')
 
     parts.append(
         '<p class="climate-advisory">'
@@ -1933,10 +1910,10 @@ def climate_where(entry: dict, priority: dict, can_render: bool) -> str:
 def _programme_context_basis(ctx: object) -> str:
     ctx = _mapping(ctx)
     cpf_basis = _text(ctx.get("cpf_basis"))
-    if not cpf_basis:
-        return ""
     freshness = _text(ctx.get("freshness_note"))
-    parts = [f"Country strategy basis: {cpf_basis.rstrip('.')}."]
+    if not cpf_basis and not freshness:
+        return ""
+    parts = [f"Country strategy basis: {cpf_basis.rstrip('.')}."] if cpf_basis else []
     if freshness:
         parts.append(freshness.rstrip(".") + ".")
     parts.append("Uploaded documents take precedence over automatically retrieved country programme context.")
@@ -2249,16 +2226,9 @@ def write_reader_docx(
     report.link_items(guides)
     prog_ctx = _mapping(meta.get("country_programme_context"))
     prog_items = _programme_context_link_items(prog_ctx)
-    if _text(prog_ctx.get("cpf_basis")) or prog_items:
+    if prog_items:
         report.h2_caps("World Bank country programme and portfolio context")
-        if _text(prog_ctx.get("cpf_basis")):
-            freshness = _text(prog_ctx.get("freshness_note"))
-            basis_line = f"Country strategy basis: {_text(prog_ctx.get('cpf_basis'))}"
-            if freshness:
-                basis_line += f" ({freshness})"
-            report.body(basis_line, bold_lead=False)
-        if prog_items:
-            report.link_items(prog_items)
+        report.link_items(prog_items)
 
     report.save(output)
     return output

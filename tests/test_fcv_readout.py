@@ -975,6 +975,18 @@ def test_verify_notes_drop_document_ids_and_dangling_connectors():
     assert "Check the climate risk paragraph: relocation" in html
     assert "Check against Annex 3 and the MCBP description: confirm" in html
     assert "DOC-" not in html and "Check and" not in html and "Check /" not in html
+    nigeria1 = json.loads(run_js("process.stdout.write(JSON.stringify(FR.cleanVerifyNote('Check against PF-030, PF-037/038, PF-043, PF-049 and PF-023 that sites match.')));"))
+    nigeria2 = json.loads(run_js("process.stdout.write(JSON.stringify(FR.cleanVerifyNote('Check PF-053 (watershed) and PF-048/PF-049/PF-054; confirm overlap.')));"))
+    assert "/038" not in nigeria1 and "/ /" not in nigeria2
+    assert nigeria1 == "Check that sites match."
+    assert nigeria2 == "Check (watershed); confirm overlap."
+    split_reader = dict(CLIMATE_READER, priorities=[dict(
+        CLIMATE_READER["priorities"][1],
+        narrative="Context paragraph.\n\nThis matters because access breaks down.\n\nThe task team should add triggers.\n\nFollow up in the POM.",
+    )])
+    split_html = climate(split_reader)
+    why_sec = split_html[split_html.index("Why this matters"):split_html.index("What the team could do")]
+    assert "Context paragraph." in why_sec and "This matters because access breaks down." in why_sec
 
 
 def test_failed_web_research_is_a_plain_limitation_not_a_sources_box():

@@ -263,13 +263,17 @@ def logo_path(white=True):
 
 
 VERIFY_RE = re.compile(r"(\[Verify before sharing:.*?\])")
-_ID_TOKEN_RE = re.compile(r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]+|\bPF-\d+|\bB-[0-9a-f]{8,}|\b[0-9a-f]{12,}\b")
+_ID_TOKEN_RE = re.compile(
+    r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]+"
+    r"|\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*"
+    r"|\bB-[0-9a-f]{8,}|\b[0-9a-f]{12,}\b"
+)
 _INTERNAL_ID_HINT_RE = re.compile(r"\bPF-\d|\bDOC-|\bB-[0-9a-f]{8}|\b[0-9a-f]{12}")
-_PAREN_ID_RE = re.compile(r"\((?:PF|RG|CE|ER|EV)-\d+(?:(?:, |; | and |,|;)(?:PF|RG|CE|ER|EV)-\d+)*\)")
+_PAREN_ID_RE = re.compile(r"\((?:PF|RG|CE|ER|EV)-\d+(?:(?:, |; | and |,|;|/)(?:(?:PF|RG|CE|ER|EV)-)?\d+)*\)")
 _VERIFY_PREFIX = "[Verify before sharing:"
 _LEADS = {"check", "see", "compare", "confirm"}
-_JOINERS = {"and", ","}
-_CLOSERS = {":", ")", ",", "and", ".", ";"}
+_JOINERS = {"and", ",", "/"}
+_CLOSERS = {":", ")", ",", "and", ".", ";", "/"}
 _PREPS = {"in", "against", "of", "from", "with", "to"}
 
 
@@ -303,7 +307,7 @@ def _tidy_tokens(tokens):
         if low in _JOINERS and (prev is None or prev in _LEADS or after_joiner or prev == "("
                                 or prev in _PREPS or closes):
             continue
-        if low in _PREPS and nxt == ":":
+        if low in _PREPS and (nxt == ":" or (prev in _LEADS and (nxt in _CLOSERS or nxt in {"that", "whether", "if"} or nxt is None))):
             continue
         if tok == ")" and prev == "(":
             out.pop()
@@ -321,7 +325,7 @@ def clean_verify_note(note):
     Mirrors cleanVerifyNote in static/fcv_readout.js so Word and the browser agree.
     Linear token passes only (no backtracking-prone regexes)."""
     t = _ID_TOKEN_RE.sub(" ", str(note or ""))
-    t = t.replace("(", " ( ").replace(")", " ) ").replace(", ", " , ").replace(": ", " : ")
+    t = t.replace("(", " ( ").replace(")", " ) ").replace(", ", " , ").replace(": ", " : ").replace("/", " / ")
     if t.endswith(":") or t.endswith(","):
         t = t[:-1] + " " + t[-1]
     tokens = t.split()
@@ -333,6 +337,7 @@ def clean_verify_note(note):
     t = " ".join(tokens)
     for a, b in (("( ", "("), (" )", ")"), (" ,", ","), (" :", ":"), (" .", "."), (" ;", ";")):
         t = t.replace(a, b)
+    t = re.sub(r"\s*/\s*(?=$|[,.;:)])", "", t)
     t = t.strip()
     return t[:1].upper() + t[1:] if t else ""
 
@@ -877,7 +882,8 @@ class Report:
             add_run(q, intro, 9, italic=True, color=GREY_TXT)
         for m in meaning:
             q = self.doc.add_paragraph(); pfmt(q, after=3, keep_next=True)
-            add_run(q, m, 9.5, True, color=NAVY)
+            is_multi = bool(take_sentences(m, 1)[1])
+            add_run(q, m, 9.5, is_multi, color=NAVY)
         for w_ in why:
             self.body(w_, after=4)
         for nt in notes:

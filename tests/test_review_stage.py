@@ -361,6 +361,24 @@ if ((html.match(/fr-dd-row/g) || []).length !== 7) throw new Error('expected sev
     assert "Largely addressed: the documents cover the question" in body
 
 
+def test_climate_checklist_prompt_forbids_internal_names_and_normalizer_cleans_leaks():
+    prompt = rs.climate_checklist_prompt("key", {"assessment_themes": [{"title": "Climate risks, design and delivery", "question": "Q1?", "paragraphs": ["P1."]}]})
+    assert "what_the_design_provides" in prompt and "NEVER cite internal field names" in prompt
+    leaked = [{
+        "question_id": "context_key",
+        "read": "partly",
+        "shows": "See what_the_design_provides and Climate risks, design and delivery.",
+        "missing": "Missing detail.",
+        "check": "Verify Access, inclusion and potential harm.",
+    }]
+    rows = rs.normalize_dd_checklist(leaked, "key")
+    assert len(rows) == 1
+    assert "what_the_design_provides" not in rows[0]["shows"]
+    assert "Climate risks, design and delivery" not in rows[0]["shows"]
+    assert "Access, inclusion and potential harm" not in rows[0]["check"]
+    assert "Strengths (01 Overall Assessment)" in rows[0]["shows"]
+
+
 def test_checklist_and_next_review_labels_follow_the_stage():
     new = {"preparation_regime": "new_model", "processing_model": "two_step"}
     legacy = {"preparation_regime": "legacy_transitional"}

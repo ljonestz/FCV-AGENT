@@ -80,23 +80,20 @@ def _assessment(minor=True) -> dict[str, object]:
     return assessment
 
 
-def test_reader_and_render_show_two_points_to_check_groups():
+def test_reader_and_render_omit_legacy_points_to_check_groups():
     model = build_reader_model(_assessment(minor=True))
     assert model["minor_climate_points"][0]["point"].startswith("Heat exposure")
     html = render_reader_html(model)
-    assert "Document points to confirm" in html
-    assert "Smaller climate &amp; fragility points to consider" in html
-    assert "Heat exposure for site workers is not addressed" in html
-    assert html.index("Smaller climate &amp; fragility points") < html.index(
-        "Document points to confirm"
-    )
-    assert html.count('class="climate-item-number"') == 2
+    for gone in ("smaller climate &amp; fragility points to consider", "smaller climate & fragility points to consider",
+                 "document points to confirm", "heat exposure for site workers is not addressed",
+                 "placeholder value in the results framework"):
+        assert gone not in html.casefold(), gone
     stream = BytesIO()
     write_reader_docx(model, stream)
     stream.seek(0)
     paragraphs = _docx_body_paragraphs(Document(stream))
     text = "\n".join(paragraphs)
-    # Editorial rules 2026-12-04: the Word note no longer has a Smaller Points / Points to check section.
+    # Editorial rules 2026-12-04: Word and static HTML omit the legacy Smaller Points / Points to check section.
     for gone in ("smaller climate & fragility points to consider", "document points to confirm",
                  "heat exposure for site workers is not addressed", "placeholder value in the results framework"):
         assert gone not in text.casefold(), gone
@@ -122,7 +119,6 @@ def test_render_without_minor_points_omits_second_group():
     assert model["minor_climate_points"] == []
     html = render_reader_html(model)
     assert "Smaller climate &amp; fragility points to consider" not in html
-    # The document flags group still renders.
-    assert "Placeholder value in the results framework" in html
+    assert "Document points to confirm" not in html
     stream = BytesIO()
     write_reader_docx(model, stream)  # must not raise

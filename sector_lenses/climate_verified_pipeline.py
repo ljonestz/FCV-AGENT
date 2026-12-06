@@ -1314,10 +1314,6 @@ def run_verified_climate_pipeline(
         repairs.extend(enhancement_repairs)
         candidate, precision_repairs = normalize_unsupported_core_precision(candidate)
         repairs.extend(precision_repairs)
-        candidate, drafting_precision_repairs = (
-            normalize_unsupported_drafting_precision(candidate)
-        )
-        repairs.extend(drafting_precision_repairs)
         drafting_context = DraftingValidationContext(
             known_ids=frozenset(known_ids),
             guidance_ids=frozenset(item.guidance_id for item in guidance),
@@ -1338,6 +1334,13 @@ def run_verified_climate_pipeline(
             instrument_type=instrument_type,
             has_ipf_component=bool(resolved_context.get("has_ipf_component")),
         )
+        candidate, drafting_precision_repairs = (
+            normalize_unsupported_drafting_precision(
+                candidate,
+                drafting_context=drafting_context,
+            )
+        )
+        repairs.extend(drafting_precision_repairs)
         candidate, actor_repairs = normalize_unverified_completion_actor(
             candidate,
             drafting_context,
