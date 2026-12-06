@@ -267,6 +267,24 @@ def _select_relevant_chunks(
     return [chunks[i] for i in chosen_indices], total
 
 
+def _extract_response_text(response: Any) -> str:
+    """Extract concatenated text from Anthropic/mAI response blocks safely."""
+    blocks = getattr(response, "content", None)
+    if not isinstance(blocks, (list, tuple)):
+        text_val = getattr(response, "text", None)
+        return text_val.strip() if isinstance(text_val, str) else ""
+    parts: list[str] = []
+    for block in blocks:
+        text_val = (
+            block.get("text")
+            if isinstance(block, dict)
+            else getattr(block, "text", None)
+        )
+        if isinstance(text_val, str) and text_val.strip():
+            parts.append(text_val.strip())
+    return "\n".join(parts).strip()
+
+
 def _distill_chunk_text(snippet: str, role: str, api_client: Any, *, chunk_label: str = "") -> dict[str, Any]:
     prefix = f"--- {chunk_label} ---\n" if chunk_label else "--- DOCUMENT START ---\n"
     response = api_client.messages.create(
@@ -277,7 +295,7 @@ def _distill_chunk_text(snippet: str, role: str, api_client: Any, *, chunk_label
             "content": _schema_instructions(role) + "\n\n" + prefix + snippet,
         }],
     )
-    raw = response.content[0].text.strip()
+    raw = _extract_response_text(response)
     return _parse_json_response(raw)
 
 
@@ -343,7 +361,7 @@ def _reduce_chunk_results(
                 ),
             }],
         )
-        reduced = _parse_json_response(response.content[0].text.strip())
+        reduced = _parse_json_response(_extract_response_text(response))
         if isinstance(reduced, dict) and any(reduced.get(k) for k in reduced if k not in {"detected_type", "confidence"}):
             return reduced
     except Exception as exc:  # noqa: BLE001
@@ -387,10 +405,12 @@ def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
                         if isinstance(parsed, dict) and parsed:
                             chunk_dicts.append(parsed)
                     except Exception as chunk_exc:  # noqa: BLE001
+                        detail = getattr(chunk_exc, "name", "") or str(chunk_exc)[:80]
                         logger.warning(
-                            "Distillation chunk failed for %s (%s)",
+                            "Distillation chunk failed for %s (%s: %s)",
                             name,
                             type(chunk_exc).__name__,
+                            detail,
                         )
             if not chunk_dicts:
                 raise RuntimeError("all chunks failed to distill")

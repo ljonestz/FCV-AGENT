@@ -187,3 +187,17 @@ def test_classification_gate_caches_extraction_and_skips_units_on_secondary(monk
     assert blocked is None
     assert calls == [("pad.docx", True), ("rra.docx", False)]
     assert id(docs[0]) in cache and id(docs[1]) in cache
+
+
+def test_distillation_extracts_text_skipping_non_text_blocks():
+    from types import SimpleNamespace
+    import fcv_distillation
+
+    resp = SimpleNamespace(content=[
+        SimpleNamespace(type="thinking", thinking="internal"),
+        SimpleNamespace(type="text", text='  {"detected_type": "rra"}  '),
+    ])
+    assert fcv_distillation._extract_response_text(resp) == '{"detected_type": "rra"}'
+    assert fcv_distillation._extract_response_text(
+        SimpleNamespace(content=[{"text": '{"detected_type": "cpf"}'}])
+    ) == '{"detected_type": "cpf"}'
