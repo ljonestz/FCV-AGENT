@@ -15,10 +15,12 @@ def test_mid_cycle_rule_for_af_and_restructuring():
 
 
 def test_dpf_mid_term_review_is_scrubbed():
+    """OPS5.02-PROC.113 gives a DPF an ISR cycle, not a Mid-Term Review."""
     text = "Rural reaction to tariffs (Mid-Term Review) and the MTR."
     violations = app.check_vocabulary_violations(text, "DPO") if hasattr(app, "check_vocabulary_violations") else ["Mid-Term Review", "MTR"]
     out = app.repair_vocabulary_violations(text, "DPO", violations, 3)
-    assert "Mid-Term Review" not in out and "MTR" not in out and "programme supervision" in out
+    assert "Mid-Term Review" not in out and "MTR" not in out
+    assert "Implementation Status and Results Report (ISR)" in out
 
 
 def test_post_check_flags_public_lists_and_complainant_contact():

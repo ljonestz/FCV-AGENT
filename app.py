@@ -3876,21 +3876,39 @@ def append_core_concise_stage3_contract(
     )
 
 
+# IPF-only instruments that must never surface on PforR or DPF/DPO. The ESF
+# family (ESCP/ESS/SEP) was the original list; the 2026-12-07 OPCS cross-check
+# found the rest still permitted even though both module guides already state
+# the instruments do not exist for them (background_docs: PforR has no CERC
+# equivalent; a DPF has no PAD, ESCP, ESF, DLI or IPF-style results framework).
+_ESF_ONLY_TOOLS = [
+    "ESCP", "Environmental and Social Commitment Plan",
+    "ESS1", "ESS2", "ESS3", "ESS4", "ESS5", "ESS6", "ESS7", "ESS8", "ESS9", "ESS10",
+    "SEP", "Stakeholder Engagement Plan",
+    "ESRS", "Environmental and Social Review Summary",
+    "ESIA", "Environmental and Social Impact Assessment",
+    "ESMP", "Environmental and Social Management Plan",
+    "ESMF", "Environmental and Social Management Framework",
+    "RAP", "Resettlement Action Plan",
+    "LMP", "Labor Management Procedures", "Labour Management Procedures",
+    "ESRC",
+]
+
 INSTRUMENT_VOCABULARY_RULES: dict[str, dict[str, Any]] = {
     "PFORR": {
         "label": "PforR",
-        "banned": [
-            "ESCP", "Environmental and Social Commitment Plan",
-            "ESS1", "ESS2", "ESS3", "ESS4", "ESS5", "ESS6", "ESS7", "ESS8", "ESS9", "ESS10",
-            "SEP", "Stakeholder Engagement Plan",
-        ],
+        # CERC is IPF-specific and has no PforR equivalent.
+        "banned": [*_ESF_ONLY_TOOLS, "CERC", "Contingent Emergency Response Component"],
     },
     "DPO": {
         "label": "DPF/DPO",
+        # A DPF is appraised through prior actions in a Program Document: no PAD
+        # or Project Paper, no DLIs, and no Mid-Term Review (OPS5.02-PROC.113).
         "banned": [
-            "ESCP", "Environmental and Social Commitment Plan",
-            "ESS1", "ESS2", "ESS3", "ESS4", "ESS5", "ESS6", "ESS7", "ESS8", "ESS9", "ESS10",
-            "SEP", "Stakeholder Engagement Plan",
+            *_ESF_ONLY_TOOLS,
+            "CERC", "Contingent Emergency Response Component",
+            "PAD", "Project Appraisal Document", "Project Paper",
+            "DLI", "Disbursement-Linked Indicator",
             "Mid-Term Review", "MTR",
         ],
     },
@@ -3946,8 +3964,26 @@ _VOCABULARY_SCRUB_MAP: dict[str, dict[str, str]] = {
         "ESS7": "the ESSA",
         "ESS8": "the ESSA",
         "ESS9": "the ESSA",
-        "SEP": "the borrower's GRM",
-        "Stakeholder Engagement Plan": "the borrower's GRM",
+        # Stakeholder engagement is not grievance redress: in PforR, consultation
+        # is assessed through the ESSA and gaps are addressed through the PAP.
+        "SEP": "the stakeholder consultation arrangements assessed in the ESSA",
+        "Stakeholder Engagement Plan": "the stakeholder consultation arrangements assessed in the ESSA",
+        "ESRS": "the ESSA",
+        "Environmental and Social Review Summary": "the ESSA",
+        "ESIA": "the ESSA",
+        "Environmental and Social Impact Assessment": "the ESSA",
+        "ESMP": "the Program Action Plan (PAP)",
+        "Environmental and Social Management Plan": "the Program Action Plan (PAP)",
+        "ESMF": "the ESSA",
+        "Environmental and Social Management Framework": "the ESSA",
+        "RAP": "the ESSA findings on land and resettlement systems",
+        "Resettlement Action Plan": "the ESSA findings on land and resettlement systems",
+        "LMP": "the ESSA findings on labour systems",
+        "Labor Management Procedures": "the ESSA findings on labour systems",
+        "Labour Management Procedures": "the ESSA findings on labour systems",
+        "ESRC": "the ESSA risk findings",
+        "CERC": "a scalable or contingent DLI",
+        "Contingent Emergency Response Component": "a scalable or contingent DLI",
     },
     "DPO": {
         "ESCP": "the Program Document's policy matrix",
@@ -3962,10 +3998,36 @@ _VOCABULARY_SCRUB_MAP: dict[str, dict[str, str]] = {
         "ESS7": "the PSIA",
         "ESS8": "the PSIA",
         "ESS9": "the PSIA",
-        "SEP": "the Program Document",
-        "Stakeholder Engagement Plan": "the Program Document",
-        "Mid-Term Review": "programme supervision",
-        "MTR": "programme supervision",
+        # OPS5.02-POL.121 Section III para 9 makes consultation and participation
+        # a DPF requirement described in the Program Document.
+        "SEP": "the consultation and participation arrangements described in the Program Document",
+        "Stakeholder Engagement Plan": "the consultation and participation arrangements described in the Program Document",
+        "ESRS": "the PSIA",
+        "Environmental and Social Review Summary": "the PSIA",
+        "ESIA": "the environmental and natural-resource analysis in the Program Document",
+        "Environmental and Social Impact Assessment": "the environmental and natural-resource analysis in the Program Document",
+        "ESMP": "the Program Document's policy matrix",
+        "Environmental and Social Management Plan": "the Program Document's policy matrix",
+        "ESMF": "the environmental and natural-resource analysis in the Program Document",
+        "Environmental and Social Management Framework": "the environmental and natural-resource analysis in the Program Document",
+        "RAP": "the PSIA findings on affected groups",
+        "Resettlement Action Plan": "the PSIA findings on affected groups",
+        "LMP": "the PSIA findings on affected workers",
+        "Labor Management Procedures": "the PSIA findings on affected workers",
+        "Labour Management Procedures": "the PSIA findings on affected workers",
+        "ESRC": "the PSIA risk findings",
+        "CERC": "a Cat DDO or a rapid response option",
+        "Contingent Emergency Response Component": "a Cat DDO or a rapid response option",
+        "PAD": "the Program Document",
+        "Project Appraisal Document": "the Program Document",
+        "Project Paper": "the Program Document",
+        "DLI": "a prior action",
+        "Disbursement-Linked Indicator": "a prior action",
+        # OPS5.02-PROC.113 gives a DPF no Mid-Term Review. Its follow-up points
+        # are the ISR cycle (initial within six months of Board approval, then
+        # every twelve months to Loan Closing) and the ICR.
+        "Mid-Term Review": "the next Implementation Status and Results Report (ISR)",
+        "MTR": "the next Implementation Status and Results Report (ISR)",
     },
 }
 
