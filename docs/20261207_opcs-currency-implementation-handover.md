@@ -93,7 +93,22 @@ Do not redo these.
 
 Run `C:/WBG/Python313/python.exe -m pytest tests/test_opcs_currency.py -q` after each group. Line numbers are as of commit `47a3236`.
 
-### Group A — protection (findings 3, 4). Highest priority.
+### Group A — protection (findings 3, 3b, 3c, 4). Highest priority.
+
+**Source now available.** `C:\Users\wb559324\OneDrive - WBG\OPCS policies and proceedures\README\114278-WP-REVISED-PUBLIC-Environmental-and-Social-Framework-Dec18-2017.pdf` is the 121-page consolidated ESF containing the E&S Policy for IPF and ESS1 to ESS10. It is **not** in the hash-named library, so a title search there will not find it. The relevant provisions are ESS4 ¶¶24-27 (around p.62-67 of the PDF) and ESS10 ¶19 and ¶27(b) (around p.111-121).
+
+**A0. `app.py:6047`, the Stage 3 protection rule, fifth limb — this one is drafted wrongly and matters most.**
+Current text ends: *"Allegations involving security forces are received, documented and referred to competent authorities through an agreed mechanism; the project or its implementing entity does not investigate them."*
+
+ESS4 ¶27 requires the Borrower to **review all** allegations of unlawful or abusive acts of security personnel, take action (or urge appropriate parties to take action) to prevent recurrence, and where necessary report such acts to the relevant authorities. ESS4 ¶26 separately requires reasonable inquiries that security workers are not implicated in past abuses. A management review is not a criminal investigation; the current wording conflates them and could lead the tool to advise against a step the ESF requires. Rewrite so both duties survive, for example:
+
+> Allegations involving security personnel are received, documented, reviewed by the borrower and acted on to prevent recurrence, and reported to the competent authorities where required (ESS4 paragraph 27); the borrower also makes reasonable prior inquiries that security workers are not implicated in past abuses (paragraph 26). What the project or its implementing entity does not do is run its own criminal or fact-finding investigation of security forces in place of the competent authorities.
+
+Check the Cameroon case still fails under the new wording: a company officer investigating soldiers is still out.
+
+**A0b. Same rule, fourth limb.** *"Security risk assessments are disclosed only as summaries that withhold threat details."* ESS4 ¶25 has the Borrower encourage the relevant authorities to disclose security **arrangements** to the public, subject to overriding security concerns. Keep the restriction on threat detail, but add the ¶25 direction so the rule does not read as a blanket presumption against disclosure.
+
+**A0c. Add the positive citations while you are in there.** ESS10 ¶27(b) requires grievance handling to be discreet, objective and sensitive and requires the mechanism to allow **anonymous complaints** — that is the anchor for the rule's "confidential way to challenge decisions". ESS10 ¶19 covers disclosure of project information, which supports the published-criteria and aggregate-results alternative to publishing names.
 
 **A1. `background_docs.py:2756`, inside `WB_PROCESS_GUIDE["ISR"]["fcv_considerations"]`.**
 Current text asks: `"by displacement status, ethnicity, or geographic area? Is M&E functioning or are "`.
@@ -215,9 +230,16 @@ Deployment, when the owner asks for it, is Posit Connect — `scripts/20261202_d
 
 ## What this handover does NOT cover
 
-**1. The ESSs and the Good Practice Notes are absent from the corpus.** Zero matches across all 3,522 indexed PDFs for any Environmental and Social Standard or any Good Practice Note. Only the consolidated ESF PDF exists, in the README folder. Nothing on the use of security personnel, on labour, or on non-discrimination beyond `EXC5.07-DIR.117`. The only current SEA/SH document is procurement-specific (`OPS5.03-GUID.158`). The only stakeholder-engagement document is a 2009 note retired on 28 July 2026.
+**1. The Good Practice Notes and the ESF Guidance Notes for Borrowers are absent from the corpus.** Zero matches across all 3,522 indexed PDFs. Nothing on the use of security personnel, on labour influx, or on non-discrimination beyond `EXC5.07-DIR.117`. The only current SEA/SH document is procurement-specific (`OPS5.03-GUID.158`). The only stakeholder-engagement document is a 2009 note retired on 28 July 2026.
 
-This matters because it is the evidence base for the protection rules in Group A. **These are public World Bank documents.** Whoever picks this up with public web access should: retrieve the current ESS set and the current editions of the SEA/SH, security personnel, stakeholder engagement, non-discrimination and labour Good Practice Notes; confirm their edition dates, since the SEA/SH GPN has been reissued more than once; and re-check the Stage 3 protection rule against them — in particular whether the SEA/SH limb matches the current GPN's survivor-centred and referral-pathway language, and whether the security-forces limb matches the current GPN on the use of security personnel. Adjust the Group A wording if they diverge.
+*The ESSs themselves are no longer a gap* — the consolidated ESF is in the README folder and Group A is now cited to it. What remains is the guidance layer. **These are public World Bank documents.** Whoever picks this up with public web access should retrieve, confirm the edition date of, and re-check Group A against:
+
+- Good Practice Note: Addressing Sexual Exploitation and Abuse and Sexual Harassment in Investment Project Financing involving Major Civil Works (reissued more than once — get the edition right), and the Human Development operations companion
+- Good Practice Note: Assessing and Managing the Risks and Impacts of the Use of Security Personnel — **the priority**, because it is the guidance layer over ESS4 ¶¶24-27 and will say how far "review" goes before it becomes an investigation. If it contradicts the A0 wording above, follow the GPN
+- Good Practice Notes on non-discrimination (disability; sexual orientation and gender identity), and on labour influx and third-party monitoring
+- ESF Guidance Notes for Borrowers for ESS1, ESS2 and ESS10
+
+Do not copy any retrieved text into the repository; paraphrase into the rule wording only.
 
 **2. `OPS5.06-GUID.160` (MPA, 3 Dec 2026) was not read in full.** Only its cover page was checked. The phase-approval claim at `background_docs.py:1369` depends on it.
 

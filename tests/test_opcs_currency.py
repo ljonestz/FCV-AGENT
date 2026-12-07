@@ -50,6 +50,31 @@ def test_isr_entry_does_not_ask_for_ethnicity_disaggregation():
     assert "disaggregated by displacement status, ethnicity" not in isr
 
 
+def _stage3_prompt() -> str:
+    prompts = app.DEFAULT_PROMPTS
+    return prompts["3"] if "3" in prompts else "".join(map(str, prompts.values()))
+
+
+def test_security_forces_limb_preserves_the_ess4_review_duty():
+    """ESS4 para 27: the borrower reviews all allegations and acts to prevent
+    recurrence. 'Does not investigate' alone would suppress a required step.
+    Report finding 3b."""
+    prompt = _stage3_prompt()
+    assert "does not investigate them" not in prompt, (
+        "bare non-investigation wording conflates management review with "
+        "criminal investigation"
+    )
+    assert re.search(r"review", prompt, re.I)
+    assert "competent authorities" in prompt
+
+
+def test_security_assessment_limb_carries_the_ess4_disclosure_direction():
+    """ESS4 para 25: encourage disclosure of security arrangements, subject to
+    overriding security concerns. Report finding 3c."""
+    prompt = _stage3_prompt()
+    assert "overriding security concerns" in prompt
+
+
 # --- finding 5 and 14: governing policy citations -------------------------
 
 def test_governing_policies_use_the_14_july_2026_versions():
