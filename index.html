@@ -277,11 +277,12 @@
     .zone-status-badge.optional{background:#F1F5F9;color:#475569}
     .zone-status-badge.encouraged{background:#E0F2FE;color:#0369A1;border:1px solid #BAE6FD}
     .zone-lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--wbg-navy)}
-    .zone-hint{font-size:11.5px;color:var(--muted);line-height:1.45;flex:1}
+    .zone-hint{font-size:11.5px;color:var(--muted);line-height:1.45}
+    .zone-inner > .drop-zone{margin-top:auto}
     .zone-ex{font-size:11.5px;color:var(--muted);margin:4px 0 2px}
     .zone-ex summary{cursor:pointer;color:#0f5ea8;font-weight:600;width:max-content}
     .zone-ex ul{margin:4px 0 0 16px;padding:0;line-height:1.5}
-    .zone-limit{font-size:11px;font-weight:600;color:#475569;margin:2px 0 6px}
+    .zone-limit{font-size:11.5px;color:#64748b;margin:4px 0 2px}
     .upload-size-note{font-size:11.5px;color:var(--muted);margin:6px 24px 0}
     .scope-warn{display:flex;gap:8px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:8px;padding:7px 12px;font-size:12.5px;line-height:1.45;margin:0 24px 12px}
     .scope-warn a{color:#0f5ea8;font-weight:600}
@@ -2433,8 +2434,8 @@
             <span class="zone-status-badge required">Required</span>
           </div>
           <p class="zone-hint" id="zone-hint-primary">The main document for the operation you want to screen, from concept note to appraisal, or an Additional Financing or restructuring paper.</p>
+          <p class="zone-limit">Max 1 document &middot; PDF, Word, PowerPoint or text</p>
           <details class="zone-ex"><summary>Examples</summary><ul><li>Project Concept Note (PCN) or Project Information Document (PID)</li><li>Project Appraisal Document (PAD), or a Project Paper or Program Paper under the new operating model</li><li>Program Document for development policy financing (DPF)</li><li>Restructuring or Additional Financing paper</li><li>New-model packages: Technical Design, Implementation Readiness or One Review</li></ul></details>
-          <p class="zone-limit">1 document</p>
           <div class="drop-zone" id="dp">
             <p>Drag &amp; drop, or</p>
             <button type="button" class="browse-btn" aria-label="Browse primary project document" onclick="document.getElementById('ip').click()">Browse file</button>
@@ -2451,8 +2452,8 @@
             <span class="zone-status-badge optional">Optional</span>
           </div>
           <p class="zone-hint" id="zone-hint-package">Annexes and assessments that go with the main document, read for key signals.</p>
+          <p class="zone-limit">Max 10 documents</p>
           <details class="zone-ex"><summary>Examples</summary><ul><li>Investment financing (IPF): Environmental and Social Review Summary (ESRS), Environmental and Social Commitment Plan (ESCP), Stakeholder Engagement Plan (SEP), Project Procurement Strategy (PPSD)</li><li>Program-for-Results (PforR): Environmental and Social Systems Assessment (ESSA), fiduciary and technical assessments</li><li>Results or policy matrices, including disbursement-linked indicators (DLIs), and technical annexes</li></ul></details>
-          <p class="zone-limit">Up to 10 documents</p>
           <div class="drop-zone" id="dpack">
             <p>Drag &amp; drop, or</p>
             <button type="button" class="browse-btn subtle" aria-label="Browse supporting project package" onclick="document.getElementById('ipack').click()">Browse files</button>
@@ -2470,8 +2471,8 @@
             <span class="zone-status-badge encouraged">Encouraged</span>
           </div>
           <p class="zone-hint" id="zone-hint-context">Country strategy and fragility analysis that helps place the project in context. The tool also runs its own web research.</p>
+          <p class="zone-limit">Max 3 documents</p>
           <details class="zone-ex"><summary>Examples</summary><ul><li>Country Partnership Framework (CPF) or Country Engagement Note (CEN)</li><li>Risk and Resilience Assessment (RRA)</li><li>Systematic Country Diagnostic (SCD) or Country Climate and Development Report (CCDR)</li><li>Recovery and Peacebuilding Assessment (RPBA) or other relevant background</li></ul></details>
-          <p class="zone-limit">Up to 3 documents</p>
           <div class="drop-zone" id="dc">
             <p>Drag &amp; drop, or</p>
             <button type="button" class="browse-btn subtle" aria-label="Browse wider country and fcv context" onclick="document.getElementById('ic').click()">Browse files</button>
@@ -2481,7 +2482,7 @@
       </div>
 
     </div>
-    <p class="upload-size-note" id="upload-size-note">Total upload size: up to <span id="upload-size-mb">50</span> MB.</p>
+    <p class="upload-size-note" id="upload-size-note">Up to <span id="upload-size-mb">50</span> MB in total across all uploads.</p>
     </form>
 
     <div class="chips" id="chips" aria-live="polite"></div>
