@@ -2640,3 +2640,33 @@ The Stage 3 readout is reworked on both routes to the agreed editorial rules (`d
   - `normal-chad2` (`20260727_SYNTHETIC_new-model_project-paper_chad-lac-health.docx`, build `7f8ca05fbd49`): Executive summary 2 paras (112w), 4 priorities with `concise`, `Before the next review` / `Later` (expected per `review_stage.py` for an unspecified two-step new-model paper), 01-06 Detailed note, 7-row `One Review` checklist, Word 01-04 + Annexes A/B/C + country programme context in basis and Annex C, Arial only, 0 em dashes, 0 `[S+R]` tags, `OFFICIAL USE ONLY` footer.
 - **Automated checks:** 190 passed across 8 focused suites (`test_zero_priority_phase3.py`, `test_climate_readout_restructure.py`, `test_review_stage.py`, `test_overview_box.py`, `test_concise_stage3_contract.py`, `test_climate_word_layout.py`, `test_sector_cards_routes.py`, `test_stage3_prose_layer.py`), `ruff check --select E9` clean, and local `/api/download-report` replay on `climate-syria2` and `climate-nigeria2` confirmed `country_programme_context` in climate Word Annex C + basis (Arial only, 0 em dashes).
 - **Status:** PR opened to `main` (unmerged; merge and Render deploy await owner sign-off and confirmation of the 8 default choices in `docs/20261205_readout-restructure-session-handover.md` Section 6).
+
+### 2026-12-07 Second production-readiness review and live matrix on Posit (branch feat/readout-exec-summary-restructure)
+
+- **Scope:** independent review of the Antigravity red-team handover, then fixes and live runs on Posit (`fcv-screener`).
+- **Builds deployed:**
+  - `e194a4eb0f80` (commits `04bc3ed`, `229e7e7`, `476ce42`, `e194a4e`, `e0258ba`): distillation soft deadline, CPF title filters, Word priority order, doc-type disambiguation, `approval_date_status` parse, `X-Frame-Options: SAMEORIGIN`, How-it-works page and README.
+  - `6666e6838500` (commits `4fbb14f`, `6666e68`): fixes from the live matrix below.
+- **Live matrix on `e194a4e`:**
+  - **Cases (8 of 8 complete):** Honduras, Syria climate, Georgia DPF, Cameroon (French), Nigeria climate, Chad, Ethiopia AF/restructuring and Zambia MPA. Outputs are in `output/20261207_live-final/`.
+  - **Word and browser:** priorities, order and ratings agree in all cases.
+  - **Formatting:** no em dashes in any Word file.
+  - **Doc types:** correct (Ethiopia is Restructuring, Georgia is PAD for its DPF). Cameroon's input is a developer's stakeholder engagement plan, so its "Unknown" type is right.
+- **Defects found and fixed (`6666e68`):**
+  - **Georgia DPF had no executive summary**, reproduced in the 12-06 and 12-07 runs. The model led with the prompt's own label "Do not defer", which was missing from `_DESIGN_PRIMARY_ALLOW_MARKERS`. Every `project_cycle` failed closed, so `concise_readout` was dropped. Added the prompt's design labels to the allow list.
+  - **Syria showed an inline "[Sentence withheld. Verify before sharing: ...]".** Display-only extractors (Python `split_verify_notes`/`VERIFY_RE`, JS `VERIFY_NOTE_RE`, the Word highlighter) now accept the withheld form. The verified reader is unchanged.
+  - **"DOC-..." placeholders in verify notes** are now stripped in Word and browser.
+  - **Word 01 repeated** FCV Risk Exposure and S/R sub-blocks from the narrative (Zambia, Cameroon). Section 01 now drops them, since 02 and 03 carry them.
+  - **Annex C and basis showed unreadable or non-strategy web titles** ("content", "download", "Final CPF", press releases, file names, lowercase slugs). They are now filtered.
+  - **Knowledge base:** em dashes removed from the adaptive-management definition.
+- **Rerun on `6666e68` (Georgia, Syria, Zambia):** all three fixes are confirmed live. Outputs are in `output/20261207_live-rerun/`.
+- **Tests:** the focused suites pass (261 + 50 + 12 + 10). `test_distillation_timeout_returns_named_stub_without_waiting` is wall-clock flaky under machine load (also on base).
+- **Open for the owner (not fixed):**
+  - **Concurrency:** Posit allows about 8 concurrent connections (`max_processes 4 x max_conns 2`). This needs a load test or Posit admin advice before wide sharing.
+  - **No input-type gate:** a non-project document (Cameroon SEP) is screened as if it were a Bank operation.
+  - **DPF watch lists** can say "Mid-Term Review".
+  - **Stale temporal framing:** past elections are described as upcoming when the document predates them.
+  - **Drafting-style "points to verify"** wording on climate.
+  - **Untested live:** PforR, Go Deeper and the management brief.
+  - **Not done:** the PR (needs `gh auth login`) and the Q17 clutter move.
+- **Parity:** logged in `FCV_BUILD_PARITY.md` (ITS action: mirror the lifecycle allow-list labels and the 12-07 doc-type and status parse).
