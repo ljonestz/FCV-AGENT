@@ -3891,6 +3891,7 @@ INSTRUMENT_VOCABULARY_RULES: dict[str, dict[str, Any]] = {
             "ESCP", "Environmental and Social Commitment Plan",
             "ESS1", "ESS2", "ESS3", "ESS4", "ESS5", "ESS6", "ESS7", "ESS8", "ESS9", "ESS10",
             "SEP", "Stakeholder Engagement Plan",
+            "Mid-Term Review", "MTR",
         ],
     },
 }
@@ -3963,6 +3964,8 @@ _VOCABULARY_SCRUB_MAP: dict[str, dict[str, str]] = {
         "ESS9": "the PSIA",
         "SEP": "the Program Document",
         "Stakeholder Engagement Plan": "the Program Document",
+        "Mid-Term Review": "programme supervision",
+        "MTR": "programme supervision",
     },
 }
 
@@ -4143,6 +4146,17 @@ def get_process_slice(process_type: str) -> str:
 
 def get_mid_cycle_slice(doc_type: str) -> str:
     """Return mid-cycle overlay guidance for AF and Restructuring documents."""
+    rule = (
+        "\n\n--- Mid-cycle follow-up rule ---\n"
+        "Do not route follow-up through a Mid-Term Review unless the document shows one is still ahead; "
+        "near closing, use dated commitments in the restructuring or AF paper, ISR follow-up and implementation "
+        "support to completion. A change to scope, components, results or the closing date needs a formal "
+        "restructuring; a completion or action plan cannot settle it."
+    )
+    return _mid_cycle_overlay_guides(doc_type) + (rule if doc_type in {"AF", "Restructuring"} else "")
+
+
+def _mid_cycle_overlay_guides(doc_type: str) -> str:
     if doc_type == "AF":
         return (
             "\n\n--- Additional Financing Mid-Cycle Guide ---\n"
@@ -5731,7 +5745,7 @@ If INSTRUMENT_TYPE is DPO, write instrument-true recommendations anchored to **p
 - `suggested_language` targets the **Program Document, policy matrix, or Letter of Development Policy (LDP)**.
 - Anchor to the DPF reference set: Prior Actions, Policy Matrix, PSIA, Program Document, LDP, Results Indicators, Fund Relations Note (Cat DDO: trigger / parametric design).
 - `next-series` is the apt `action_timing` for indicative-trigger recommendations in a programmatic series.
-Foreground the two headline findings as priorities where material: the **macroeconomic framework / IMF coordination (para 8)** finding and, for conflict-affected operations, the **conflict-exception adequacy (Paragraph 38-39)** finding. Ground harm findings in **PSIA adequacy (para 13)** and reform-cost / safety-net sequencing. Close the narrative with a section titled **DPF FCV Watch** covering the macro/IMF watch, programmatic-series reversal and 24-month-lapse risk, Cat DDO activation (if present), and conflict-exception follow-through. Also populate top-level JSON field `dpf_watch` as an array of short strings. Keep all procedural and macroeconomic language advisory - never determine macroeconomic adequacy, financing source, or approval.
+Foreground the two headline findings as priorities where material: the **macroeconomic framework / IMF coordination (para 8)** finding and, for conflict-affected operations, the **conflict-exception adequacy (Paragraph 38-39)** finding. Ground harm findings in **PSIA adequacy (para 13)** and reform-cost / safety-net sequencing. Close the narrative with a section titled **DPF FCV Watch** covering the macro/IMF watch, programmatic-series reversal and 24-month-lapse risk, Cat DDO activation (if present), and conflict-exception follow-through. Also populate top-level JSON field `dpf_watch` as an array of short strings. DPF/DPO operations have no Mid-Term Review: tie follow-up to programme supervision, the triggers for the next operation in a series, and the completion report. Keep all procedural and macroeconomic language advisory - never determine macroeconomic adequacy, financing source, or approval.
 
 ## P4R / PforR Overlay (Program-for-Results only)
 If INSTRUMENT_TYPE is PforR, write instrument-true recommendations anchored to **DLIs, verification protocols, and the program** - not PAD-for-IPF sections, ESCP, ESF standards, or CERC. Use P4R-aware output framing:
@@ -5967,6 +5981,10 @@ IPF PROCUREMENT COMPLIANCE: All employment, targeting, and hiring recommendation
 POLICY CITATION GUARDRAIL: Do NOT invent paragraph- or sub-paragraph-level policy citations (e.g. "para 13", "para 9(f)", "paragraphs 24-27") or OPS catalogue-and-paragraph handles. Cite policy only at a level supported by the operational guidance provided to you — the instrument, the policy or standard by name, or a paragraph number that actually appears in that guidance. If you are not certain of an exact paragraph, name the policy or standard instead (e.g. "the DPF policy", "the Program Action Plan", "the SEA/SH Good Practice Note", "the relevant PforR core principle"). A precise-looking but wrong paragraph citation propagates into operational documents and does real reputational damage when a reviewer checks it.
 
 EXISTING-CONTROL RECONCILIATION (GROUNDING): Before flagging any safeguard, instrument, or control as absent — or recommending that the team "establish", "create", or "prepare" one — check whether the uploaded documents already evidence it (e.g. an ESCP commitment or covenant, an ISR management action, a SEA/SH Action Plan already prepared, Third-Party Monitoring already deployed, an operating GRM). If the record shows the control already exists, frame the recommendation as strengthen / extend / verify-coverage / confirm-adequacy — NOT create. Recommending the creation of a control that already exists on the record discredits the whole output with an operations team. Where the uploaded material is merely silent (not evidently absent), recommend confirming its status and putting it in place if missing — do not assert an absence you cannot substantiate from the documents.
+
+PROTECTION AND DO-NO-HARM IN SUGGESTED TEXT: Transparency, disaggregation and verification are not unqualified goods in FCV settings. Never recommend publishing or publicly displaying beneficiary names or lists; use published criteria, aggregate results and a confidential way to challenge decisions. Recommend recording displacement, return, ethnic, religious or political status against individual identifiers only where it is necessary for the stated purpose, and then with data-protection safeguards (purpose limitation, minimal fields, restricted access, retention limits, informed consent and a threat assessment). For SEA/SH, monitors and third-party verifiers check that the response system works (referral pathways, service availability, timeliness in aggregate); they never review individual case files, track individual cases or contact complainants or survivors. Security risk assessments are disclosed only as summaries that withhold threat details. Allegations involving security forces are received, documented and referred to competent authorities through an agreed mechanism; the project or its implementing entity does not investigate them.
+
+POLICY APPLICABILITY IS NOT YOURS TO DECIDE: Never state that a policy, exception or flexibility (for example the DPF conflict exception, a Cat DDO, Paragraph 12, OP 7.60 or OP 8.00) applies, does not apply, or is or is not triggered. Say whether it appears relevant on the documents and name who confirms it (OPCS, the Legal Vice Presidency or the country team).
 
 ---
 
@@ -7382,6 +7400,43 @@ def log_stage3_parse_failure(assessment_id, response_text, parsed, max_tokens,
         )
 
 
+# Do-no-harm post-check on suggested text (Copilot policy review, 2026-12-07). Plain substring tests
+# (linear, no regex on model text); a hit adds a reviewer note, it never rewrites the text.
+_PROTECTION_CHECKS = (
+    (("publicly display", "public display", "displayed publicly", "posted publicly", "lists will be published",
+      "publish the beneficiary", "published beneficiary list"), (),
+     ("Publishing beneficiary names can expose people in conflict-affected areas to coercion or retaliation; "
+      "consider published criteria, aggregate results and a confidential way to challenge decisions.")),
+    (("complainant", "survivor"), ("follow-up with", "follow up with", "phone", "contact", "call back", "case file"),
+     ("SEA/SH monitoring should confirm that the response system works without reviewing cases or contacting "
+      "complainants or survivors (survivor-centred confidentiality).")),
+    (("displacement status", "return status", "displaced and returning households will be identified",
+      "displacement or return status"), ("registry", "identifier", "recorded", "database"),
+     ("Recording displacement or return status against individual records needs a necessity test and "
+      "data-protection safeguards (purpose, minimal fields, restricted access, retention, consent).")),
+)
+
+
+def _protection_notes(text: str) -> list[str]:
+    low = str(text or "").casefold()
+    return [
+        note for triggers, companions, note in _PROTECTION_CHECKS
+        if any(t in low for t in triggers) and (not companions or any(c in low for c in companions))
+    ]
+
+
+def _add_protection_notes(priority: dict) -> None:
+    """Append a "[Verify before sharing: ...]" note to suggested text that trips a do-no-harm check."""
+    for action in priority.get("actions") or []:
+        if not isinstance(action, dict):
+            continue
+        text = str(action.get("suggested_language") or "")
+        notes = [n for n in _protection_notes(text) if n not in text]
+        if notes:
+            action["suggested_language"] = (text.rstrip() + " " + " ".join(
+                f"[Verify before sharing: {n}]" for n in notes)).strip()
+
+
 def extract_priorities(
     text: str,
     uploaded_doc_names: list = None,
@@ -7638,6 +7693,8 @@ def extract_priorities(
         check_text = (pr.get('the_gap', '') + ' ' + actions_text)
         pr['specificity_warning'] = _check_specificity(check_text)
         pr['unverified_citations'] = _check_citations(pr, uploaded_doc_names)
+
+        _add_protection_notes(pr)
 
         # Build body for Explorer compatibility
         pr['body'] = '\n\n'.join(filter(None, [
