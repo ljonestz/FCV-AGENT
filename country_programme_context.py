@@ -80,6 +80,7 @@ _TITLE_TAIL_RE = re.compile(
     r"\s+(?:Supporting Documents?|Table of Contents|Annex(?:es)?\b.*|Clean \d{6,}.*)$",
     re.IGNORECASE,
 )
+_ZERO_FILL_RE = re.compile(r"[A-Za-z]0{1,3}[A-Za-z]{2,}0")
 # Titles that may serve as a country strategy basis (not news or speeches).
 _STRATEGY_TITLE_RE = re.compile(
     r"country partnership framework|country engagement note|\bCPF\b|\bCEN\b|"
@@ -94,6 +95,15 @@ def is_presentable_source_title(title: object) -> bool:
     if not text or text.casefold() in _GENERIC_TITLES:
         return False
     if text.startswith("World Bank source ("):
+        return False
+    # URL slugs and file names ("content", "download", "SoRP_ICD_03Mar26_EN_Clean"), all-lowercase
+    # slugs, and zero-filled storage names ("Sri0Lanka000Co0fected0Areas0Project") are not titles.
+    if " " not in text:
+        return False
+    letters = [ch for ch in text if ch.isalpha()]
+    if letters and all(ch.islower() for ch in letters):
+        return False
+    if _ZERO_FILL_RE.search(text):
         return False
     return not _ID_TITLE_RE.fullmatch(text)
 
@@ -892,6 +902,9 @@ def _build_source_links(records: Iterable[ProgrammeRecord]) -> tuple[dict[str, s
         seen.add(key)
         title = normalize_programme_source_title(rec.title, rec.url)
         if not is_presentable_source_title(title):
+            continue
+        # A web hit listed as a country strategy must name one (not news or a speech) in a full title.
+        if rec.kind == "cpf_summary" and not (is_strategy_title(title) and len(title.split()) >= 3):
             continue
         items.append({
             "kind": rec.kind,
