@@ -200,7 +200,7 @@ def add_run(p, text, size=None, bold=None, italic=None, color=None, font=None, c
     if isinstance(text, str):
         text = strip_xml_illegal(text)
         if "\u2014" in text:
-            text = re.sub(r"\s*\u2014\s*", " - ", text)
+            text = em_dash_to_hyphen(text)
     r = p.add_run(text)
     f = r.font
     if size: f.size = Pt(size)
@@ -274,7 +274,60 @@ def logo_path(white=True):
     return os.path.join(HERE, "logo", f"fcv_screener_mark_{'white' if white else 'color'}.png")
 
 
-VERIFY_RE = re.compile(r"(\[Verify before sharing:.*?\])")
+VERIFY_RE = re.compile(r"(\[Verify before sharing:.*?\])")  # kept for callers; split_verify_parts is linear
+
+
+def em_dash_to_hyphen(text):
+    """Replace each em dash and its surrounding whitespace with " - " (linear; no regex on user text)."""
+    text = str(text)
+    if "\u2014" not in text:
+        return text
+    parts = text.split("\u2014")
+    out = [parts[0].rstrip()]
+    for part in parts[1:-1]:
+        out.append(part.strip())
+    out.append(parts[-1].lstrip())
+    return " - ".join(out)
+
+
+def split_verify_parts(text):
+    """Split text into plain and "[Verify before sharing: ...]" parts, in order (linear scan)."""
+    text = str(text or "")
+    parts, pos = [], 0
+    while True:
+        start = text.find(_VERIFY_OPEN_MARK, pos)
+        if start < 0:
+            break
+        end = text.find("]", start + len(_VERIFY_OPEN_MARK))
+        if end < 0:
+            break
+        parts.append((text[pos:start], False))
+        parts.append((text[start:end + 1], True))
+        pos = end + 1
+    parts.append((text[pos:], False))
+    return parts
+
+
+_VERIFY_OPEN_MARK = "[Verify before sharing:"
+
+
+def _drop_orphan_slashes(t):
+    """Remove a "/" (and the spaces around it) that sits before the end or before , . ; : )."""
+    out, i, n = [], 0, len(t)
+    while i < n:
+        ch = t[i]
+        if ch == "/":
+            j = i + 1
+            while j < n and t[j].isspace():
+                j += 1
+            if j >= n or t[j] in ",.;:)":
+                while out and out[-1].isspace():
+                    out.pop()
+                i = j
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 _ID_TOKEN_RE = re.compile(
     r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]*(?:\.\.\.|\u2026)?"
     r"|\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*"
@@ -349,7 +402,7 @@ def clean_verify_note(note):
     t = " ".join(tokens)
     for a, b in (("( ", "("), (" )", ")"), (" ,", ","), (" :", ":"), (" .", "."), (" ;", ";")):
         t = t.replace(a, b)
-    t = re.sub(r"\s*/\s*(?=$|[,.;:)])", "", t)
+    t = _drop_orphan_slashes(t)
     t = t.strip()
     return t[:1].upper() + t[1:] if t else ""
 
@@ -620,10 +673,10 @@ class Report:
     # ================================================================ text primitives
     def _runs_with_verify(self, p, text, size=None, color=None, italic=None, bold=None):
         """Body text; '[Verify before sharing: ...]' notes are highlighted so reviewers can't miss them."""
-        for part in VERIFY_RE.split(normalize_verify_markers(text)):
+        for part, is_note in split_verify_parts(normalize_verify_markers(text)):
             if not part:
                 continue
-            if VERIFY_RE.fullmatch(part):
+            if is_note:
                 part = clean_verify_marker(part)
                 if part:
                     add_run(p, part, (size or BODY_SIZE) - 1, True, italic, color=AMBER_TXT, shade=VERIFY_BG)

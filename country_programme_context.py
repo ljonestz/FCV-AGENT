@@ -154,12 +154,39 @@ def normalize_programme_source_title(title: object, url: object = "") -> str:
     return _tidy_title(text) or url_str
 
 
+def _strip_title_tail(text: str) -> str:
+    """Drop trailing "Supporting Documents", "Table of Contents", "Annex..." and "Clean <digits>..." (word scan)."""
+    words = text.split()
+    while len(words) > 1:
+        low = [w.casefold() for w in words]
+        if low[-2:] in (["supporting", "document"], ["supporting", "documents"]):
+            words = words[:-2]
+            continue
+        if len(words) > 3 and low[-3:] == ["table", "of", "contents"]:
+            words = words[:-3]
+            continue
+        cut = next((i for i in range(1, len(words)) if _is_annex_word(words[i])
+                    or (low[i] == "clean" and i + 1 < len(words) and words[i + 1][:6].isdigit()
+                        and len(words[i + 1]) >= 6 and words[i + 1][:6].isascii())), None)
+        if cut is None:
+            break
+        words = words[:cut]
+    return " ".join(words)
+
+
+def _is_annex_word(word: str) -> bool:
+    low = word.casefold()
+    for stem in ("annexes", "annex"):
+        if low.startswith(stem):
+            rest = word[len(stem):]
+            return not rest or not (rest[0].isalnum() or rest[0] == "_")
+    return False
+
+
 def _tidy_title(text: str) -> str:
     """Drop file extensions and trailing table-of-contents noise; soften ALL CAPS."""
     text = re.sub(r"\.(txt|pdf|docx?|html?)$", "", text.strip(), flags=re.IGNORECASE)
-    previous = None
-    while previous != text:
-        previous, text = text, _TITLE_TAIL_RE.sub("", text).strip()
+    text = _strip_title_tail(text)
     letters = [c for c in text if c.isalpha()]
     if letters and sum(c.isupper() for c in letters) / len(letters) > 0.8 and len(text) > 12:
         small = {"for", "of", "the", "and", "to", "in", "on", "a", "an"}

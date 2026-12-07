@@ -7029,7 +7029,7 @@ def _md_to_docx_para(doc, text: str, heading_color=None):
         heading_matched = False
         for level, prefix in [(3, '### '), (2, '## '), (1, '# ')]:
             if line.startswith(prefix):
-                heading_text = re.sub(r'\s*\u2014\s*', ' - ', line[len(prefix):].strip())
+                heading_text = _em_dash_to_hyphen(line[len(prefix):].strip())
                 h = doc.add_heading(heading_text, level=level)
                 if h.runs:
                     h.runs[0].font.color.rgb = color
@@ -7040,7 +7040,7 @@ def _md_to_docx_para(doc, text: str, heading_color=None):
 
         # Bullets and body text
         is_bullet = line.startswith('- ') or line.startswith('* ')
-        clean = re.sub(r'\s*\u2014\s*', ' - ', line[2:] if is_bullet else line)
+        clean = _em_dash_to_hyphen(line[2:] if is_bullet else line)
 
         style = 'List Bullet' if is_bullet else 'Normal'
         try:
@@ -7106,7 +7106,7 @@ def _add_md_table(doc, md_text: str):
     for j, text in enumerate(header_cells[:n_cols]):
         p = hdr_cells[j].paragraphs[0]
         p.clear()
-        run = p.add_run(re.sub(r'\s*\u2014\s*', ' - ', text))
+        run = p.add_run(_em_dash_to_hyphen(text))
         run.bold = True
         run.font.size = Pt(9)
         run.font.color.rgb = WB_NAVY
@@ -7117,7 +7117,7 @@ def _add_md_table(doc, md_text: str):
         for j, text in enumerate(row_data[:n_cols]):
             p = row_cells[j].paragraphs[0]
             p.clear()
-            run = p.add_run(re.sub(r'\s*\u2014\s*', ' - ', text))
+            run = p.add_run(_em_dash_to_hyphen(text))
             run.font.size = Pt(9)
 
     return True
@@ -14861,12 +14861,34 @@ def normal_implementation_note(priority):
     return ' '.join(part for part in (note, who) if part)
 
 
-_TAG_JUSTIFICATION_RE = re.compile(r'[ \t]*Tagged \[(?:S|R|S\+R)\][^.]*\.')
+_TAG_PREFIXES = ("Tagged [S]", "Tagged [R]", "Tagged [S+R]")
+
+
+def _em_dash_to_hyphen(text):
+    from fcv_docx_style import em_dash_to_hyphen
+    return em_dash_to_hyphen(text)
 
 
 def _strip_tag_notes(text) -> str:
     """Card prose only: drop model sentences that justify the S/R tag (mirrors browser stripTagNotes)."""
-    return _TAG_JUSTIFICATION_RE.sub('', str(text or '')).strip()
+    text = str(text or '')
+    out, pos = [], 0
+    while True:
+        start = text.find('Tagged [', pos)
+        if start < 0:
+            break
+        tag = next((t for t in _TAG_PREFIXES if text.startswith(t, start)), None)
+        dot = text.find('.', start + len(tag)) if tag else -1
+        if dot < 0:
+            out.append(text[pos:start + 1])
+            pos = start + 1
+            continue
+        kept = text[pos:start]
+        trimmed = kept.rstrip(' 	')
+        out.append(trimmed)
+        pos = dot + 1
+    out.append(text[pos:])
+    return ''.join(out).strip()
 
 
 def _programme_context_basis(ctx) -> str:
