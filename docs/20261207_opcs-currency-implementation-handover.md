@@ -93,9 +93,15 @@ Do not redo these.
 
 Run `C:/WBG/Python313/python.exe -m pytest tests/test_opcs_currency.py -q` after each group. Line numbers are as of commit `47a3236`.
 
-### Group A — protection (findings 3, 3b, 3c, 4). Highest priority.
+### Group A — protection (findings 3, 3b to 3h, 4). Highest priority.
 
-**Source now available.** `C:\Users\wb559324\OneDrive - WBG\OPCS policies and proceedures\README\114278-WP-REVISED-PUBLIC-Environmental-and-Social-Framework-Dec18-2017.pdf` is the 121-page consolidated ESF containing the E&S Policy for IPF and ESS1 to ESS10. It is **not** in the hash-named library, so a title search there will not find it. The relevant provisions are ESS4 ¶¶24-27 (around p.62-67 of the PDF) and ESS10 ¶19 and ¶27(b) (around p.111-121).
+**Sources now available.** Both the Standards and the guidance layer are in the owner's README folder; neither is in the hash-named library, so a title search there will not find them.
+
+- `…\OPCS policies and proceedures\README\114278-WP-REVISED-PUBLIC-Environmental-and-Social-Framework-Dec18-2017.pdf` — the 121-page consolidated ESF (E&S Policy for IPF, ESS1 to ESS10). Relevant: ESS4 ¶¶24-27 (around p.62-67), ESS10 ¶19 and ¶27(b) (around p.111-121).
+- `…\README\ESF\ESF Good Practice Note_Security Personnel_English.pdf` — **First Edition, October 2018**, 28 pages. This is the guidance layer over ESS4 ¶¶24-27 and it settles the A0 question below.
+- Also supplied in `…\README\ESF\`: the SOGI Good Practice Note, ESS1, ESS2, ESS10 as standalone PDFs, and the E&S Directive and Procedure.
+
+Cite the Note by title and edition ("Good Practice Note on Assessing and Managing the Risks and Impacts of the Use of Security Personnel, First Edition, October 2018"); do not paste its text into the repo.
 
 **A0. `app.py:6047`, the Stage 3 protection rule, fifth limb — this one is drafted wrongly and matters most.**
 Current text ends: *"Allegations involving security forces are received, documented and referred to competent authorities through an agreed mechanism; the project or its implementing entity does not investigate them."*
@@ -104,11 +110,26 @@ ESS4 ¶27 requires the Borrower to **review all** allegations of unlawful or abu
 
 > Allegations involving security personnel are received, documented, reviewed by the borrower and acted on to prevent recurrence, and reported to the competent authorities where required (ESS4 paragraph 27); the borrower also makes reasonable prior inquiries that security workers are not implicated in past abuses (paragraph 26). What the project or its implementing entity does not do is run its own criminal or fact-finding investigation of security forces in place of the competent authorities.
 
-Check the Cameroon case still fails under the new wording: a company officer investigating soldiers is still out.
+**The Good Practice Note confirms this and sharpens it.** §3 is explicit that investigations of allegations against security personnel and of Code of Conduct non-compliance **should be undertaken by an experienced and neutral party**, and that where allegations include gender-based violence an expert in that field is included in the investigation and is responsible for any discussion with survivors. So the defect is not that the app forbids investigation; it is that the app frames the bar as "nobody investigates" when the guidance frames it as "not the implementing entity or the security provider itself". Prefer neutrality wording over non-investigation wording in the final text.
 
-**A0b. Same rule, fourth limb.** *"Security risk assessments are disclosed only as summaries that withhold threat details."* ESS4 ¶25 has the Borrower encourage the relevant authorities to disclose security **arrangements** to the public, subject to overriding security concerns. Keep the restriction on threat detail, but add the ¶25 direction so the rule does not read as a blanket presumption against disclosure.
+Check the Cameroon case still fails under the new wording: a company officer investigating soldiers is still out — now because the investigator is neither experienced nor neutral.
+
+**A0b. Same rule, fourth limb.** *"Security risk assessments are disclosed only as summaries that withhold threat details."* This is **supported**, not wrong — the Good Practice Note's Box 3 checklist asks whether a summary or description of the Security Management Plan has been disclosed to nearby communities and stakeholders, including reference to the Code of Conduct and the grievance mechanisms for workers and the public, and ESS4 ¶25 has the Borrower encourage the relevant authorities to disclose security **arrangements** to the public, subject to overriding security concerns. What the limb omits is the positive duty. Keep the restriction on threat and vulnerability detail and add: a summary or description of the SMP, the Code of Conduct and the grievance route is disclosed to affected communities, and material changes are communicated to local stakeholders consistent with ESS10.
 
 **A0c. Add the positive citations while you are in there.** ESS10 ¶27(b) requires grievance handling to be discreet, objective and sensitive and requires the mechanism to allow **anonymous complaints** — that is the anchor for the rule's "confidential way to challenge decisions". ESS10 ¶19 covers disclosure of project information, which supports the published-criteria and aggregate-results alternative to publishing names.
+
+**A0d. Same rule, third limb — the survivor-contact carve-out (report finding 3d).** The limb tells monitors and third-party verifiers never to review individual case files, track individual cases or **contact complainants or survivors**. That is right for monitors, but read as a flat prohibition it collides with the Good Practice Note, which makes a gender-based-violence expert responsible for any discussion with survivors inside an investigation. Split the two roles: third-party monitors and verifiers check that the system works and do not contact complainants or survivors; where a case involving gender-based violence is investigated, a qualified GBV/SEA specialist is the only person who speaks with survivors. The Zambia case (a monitor phoning complainants) must still fail.
+
+**A0e. `background_docs.py:3487-3488`, `esf_security_personnel`, GBV and SEA Obligations (report finding 3e).** The entry requires an immediate Bank Management alert and GBV/SEA expert involvement but never says **who investigates**, so once A0 and A0d are reworded the model has no supporting knowledge to draw on. Add the neutral-party rule and the ESS4 ¶27 review duty here so prompt and knowledge base agree. Add the edition to the `source` line at `background_docs.py:3442`: First Edition, October 2018.
+
+**A0f. `background_docs.py:3494` — an unsourced "must" (report finding 3f).** *"Security personnel must not be present during community engagement meetings, consultations, or grievance hearings."* Sensible do-no-harm practice, but there is no such provision in ESS4 ¶¶24-27 or in the Good Practice Note; a search of the Note for security presence at consultations returns nothing. The repo's own Stage 3 guardrail forbids inventing established requirements and the tool is advisory only. Either source it or soften it to a question: consider whether security presence at consultations or grievance hearings would suppress participation, and separate community engagement from security arrangements where it would.
+
+**A0g. `background_docs.py:3490-3493`, Supervision Requirements (report finding 3g).** The ISR bullet is thinner than the guidance and the audit bullet is stronger than it.
+
+- ISR. The Good Practice Note asks the ISR to record significant changes in the security situation and in the composition of private or public security; a summary of incidents or credible allegations of abuse by security personnel in or around the project site; actions taken and follow-up on previous incidents; an update on meetings with public security providers covering commitments, performance, grievance management and the Code of Conduct; and, for armed security, training on the use of force and the Code of Conduct, and personnel rotation. That list is directly useful for FCV screening — expand the bullet to it.
+- Audit. The Note says the Security Management Plan is reviewed during Bank supervision missions and that, depending on the level of risk and where appropriate, this review **may** take place through an independent security audit. It is not tied to the mid-term review. Reword to match.
+
+**A0h. `background_docs.py:3453`, Instrument Scope (report finding 3h).** The entry says the ESF applies to IPF operations with a **Project Concept Note dated 1 October 2018 or later**. The trigger is the **Concept Decision** date, and `regime_router.classify_es_regime` already implements exactly that, citing `OPS5.03-DIR.123` §III.A ¶1. Under the new operating model there is no Concept Review at all and the router treats the OIS decision as the equivalent. Change the entry to "Concept Decision (or, for new-model operations, the OIS decision as the equivalent) on or after 1 October 2018" so the knowledge base stops contradicting the router.
 
 **A1. `background_docs.py:2756`, inside `WB_PROCESS_GUIDE["ISR"]["fcv_considerations"]`.**
 Current text asks: `"by displacement status, ethnicity, or geographic area? Is M&E functioning or are "`.
@@ -230,14 +251,15 @@ Deployment, when the owner asks for it, is Posit Connect — `scripts/20261202_d
 
 ## What this handover does NOT cover
 
-**1. The Good Practice Notes and the ESF Guidance Notes for Borrowers are absent from the corpus.** Zero matches across all 3,522 indexed PDFs. Nothing on the use of security personnel, on labour influx, or on non-discrimination beyond `EXC5.07-DIR.117`. The only current SEA/SH document is procurement-specific (`OPS5.03-GUID.158`). The only stakeholder-engagement document is a 2009 note retired on 28 July 2026.
+**1. Part of the ESF guidance layer is still missing — but the part Group A needed is not.** The hash-named library holds none of it: zero matches across all 3,522 indexed PDFs for the Good Practice Notes or the Guidance Notes for Borrowers. The only current SEA/SH document there is procurement-specific (`OPS5.03-GUID.158`); the only stakeholder-engagement document is a 2009 note retired on 28 July 2026.
 
-*The ESSs themselves are no longer a gap* — the consolidated ESF is in the README folder and Group A is now cited to it. What remains is the guidance layer. **These are public World Bank documents.** Whoever picks this up with public web access should retrieve, confirm the edition date of, and re-check Group A against:
+*The ESSs are no longer a gap, and neither is security personnel.* The owner supplied the consolidated ESF plus, in `…\README\ESF\`, the Security Personnel Good Practice Note (First Edition, October 2018), the SOGI Good Practice Note, ESS1, ESS2, ESS10 and the E&S Directive and Procedure. Group A is cited to those and findings 3b to 3h were derived from them. **Anyone re-checking the Security Personnel Note should still confirm it is the current edition** — October 2018 is a First Edition and the Bank has reissued other Notes since.
 
-- Good Practice Note: Addressing Sexual Exploitation and Abuse and Sexual Harassment in Investment Project Financing involving Major Civil Works (reissued more than once — get the edition right), and the Human Development operations companion
-- Good Practice Note: Assessing and Managing the Risks and Impacts of the Use of Security Personnel — **the priority**, because it is the guidance layer over ESS4 ¶¶24-27 and will say how far "review" goes before it becomes an investigation. If it contradicts the A0 wording above, follow the GPN
-- Good Practice Notes on non-discrimination (disability; sexual orientation and gender identity), and on labour influx and third-party monitoring
-- ESF Guidance Notes for Borrowers for ESS1, ESS2 and ESS10
+What is still outstanding, all of it public:
+
+- Good Practice Note: Addressing Sexual Exploitation and Abuse and Sexual Harassment in Investment Project Financing involving Major Civil Works (reissued more than once — get the edition right), and the Human Development operations companion. This is the one that would firm up the SEA/SH limb at A0d
+- Good Practice Notes on disability non-discrimination, on labour influx and on third-party monitoring
+- ESF Guidance Notes for Borrowers for ESS1, ESS2 and ESS10 (the Standards themselves are supplied; the Borrower guidance is not)
 
 Do not copy any retrieved text into the repository; paraphrase into the rule wording only.
 

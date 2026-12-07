@@ -75,6 +75,70 @@ def test_security_assessment_limb_carries_the_ess4_disclosure_direction():
     assert "overriding security concerns" in prompt
 
 
+def test_survivor_contact_bar_carves_out_the_gbv_specialist():
+    """Good Practice Note on Security Personnel (First Edition, October 2018):
+    a GBV expert is responsible for any discussion with survivors inside an
+    investigation. The monitor-facing bar must not read as absolute.
+    Report finding 3d."""
+    prompt = _stage3_prompt()
+    assert re.search(r"contact complainants or survivors", prompt), (
+        "third-limb monitoring bar missing"
+    )
+    assert re.search(
+        r"(gender-based violence|GBV|SEA)[^.]{0,120}(specialist|expert)", prompt, re.I
+    ), "no carve-out naming the qualified specialist who may speak with survivors"
+
+
+def _security_entry() -> str:
+    return background_docs.KNOWLEDGE_SNIPPETS["esf_security_personnel"]["content"]
+
+
+def test_security_entry_states_who_investigates():
+    """GPN section 3: an experienced and neutral party. Report finding 3e."""
+    entry = _security_entry()
+    assert "neutral" in entry.lower(), "neutral-party investigation rule missing"
+
+
+def test_security_entry_cites_the_note_edition():
+    """Report finding 3e: pin the edition so a reissue is detectable."""
+    source = background_docs.KNOWLEDGE_SNIPPETS["esf_security_personnel"]["source"]
+    assert "2018" in source
+
+
+def test_security_presence_claim_is_not_stated_as_a_requirement():
+    """No provision in ESS4 paras 24-27 or the GPN supports a 'must not be
+    present' rule. Report finding 3f."""
+    entry = _security_entry()
+    assert "must not be present" not in entry
+
+
+def test_independent_audit_is_tied_to_supervision_and_risk_not_the_mtr():
+    """GPN: the SMP is reviewed during supervision missions and, depending on
+    risk and where appropriate, that review may take the form of an independent
+    security audit. Report finding 3g."""
+    entry = _security_entry()
+    assert "audit should be commissioned at mid-term review" not in entry
+    assert re.search(r"audit", entry, re.I)
+    assert re.search(r"supervision", entry, re.I)
+
+
+def test_isr_security_reporting_covers_the_gpn_list():
+    """Report finding 3g: incidents and credible allegations, follow-up on
+    previous incidents, and meetings with public security providers."""
+    entry = _security_entry().lower()
+    for token in ("allegation", "follow-up", "public security"):
+        assert token in entry, f"ISR supervision bullet omits {token!r}"
+
+
+def test_esf_applicability_uses_the_concept_decision_date():
+    """regime_router.classify_es_regime uses the Concept Decision (OPS5.03-DIR.123
+    III.A para 1), with the OIS decision as the new-model equivalent. The
+    knowledge base must not say Project Concept Note. Report finding 3h."""
+    entry = _security_entry()
+    assert "Project Concept Note (PCN) dated October 1, 2018" not in entry
+    assert "Concept Decision" in entry
+
+
 # --- finding 5 and 14: governing policy citations -------------------------
 
 def test_governing_policies_use_the_14_july_2026_versions():
