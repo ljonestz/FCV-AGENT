@@ -70,7 +70,36 @@ PROGRAMME_SOURCE_KIND_LABELS: dict[str, str] = {
 }
 
 _HEX_TITLE_RE = re.compile(r"^[0-9A-Fa-f]{16,}$")
-_GENERIC_TITLES = frozenset({"world bank document", "document", "pdf", "untitled"})
+_GENERIC_TITLES = frozenset({
+    "world bank document", "document", "pdf", "untitled", "overview", "home", "index",
+})
+# Search-hit titles that are storage identifiers, not names: "BOSIB 0d129d49 0953 ...",
+# "P16892605ab7f206f0bb...", "BOSIB0298648c80740a0b...".
+_ID_TITLE_RE = re.compile(r"^(?:BOSIB|P)?\s?[0-9A-Fa-f]{6,}(?:[\s-]+[0-9A-Fa-f]{3,})*$")
+_TITLE_TAIL_RE = re.compile(
+    r"\s+(?:Supporting Documents?|Table of Contents|Annex(?:es)?\b.*|Clean \d{6,}.*)$",
+    re.IGNORECASE,
+)
+# Titles that may serve as a country strategy basis (not news or speeches).
+_STRATEGY_TITLE_RE = re.compile(
+    r"country partnership framework|country engagement note|\bCPF\b|\bCEN\b|"
+    r"performance and learning review|country strategy",
+    re.IGNORECASE,
+)
+
+
+def is_presentable_source_title(title: object) -> bool:
+    """False for titles that are storage IDs or generic labels after normalisation."""
+    text = " ".join(str(title or "").split())
+    if not text or text.casefold() in _GENERIC_TITLES:
+        return False
+    if text.startswith("World Bank source ("):
+        return False
+    return not _ID_TITLE_RE.fullmatch(text)
+
+
+def is_strategy_title(title: object) -> bool:
+    return bool(_STRATEGY_TITLE_RE.search(str(title or "")))
 
 
 def programme_source_kind_label(kind: object) -> str:
@@ -109,10 +138,27 @@ def normalize_programme_source_title(title: object, url: object = "") -> str:
         seg = re.sub(r"\.(pdf|docx?|html?)$", "", seg, flags=re.IGNORECASE)
         seg = re.sub(r"[-_]+", " ", seg).strip()
         if seg and not seg.isdigit() and len(seg) >= 4:
-            return seg[:140]
+            return _tidy_title(seg)[:140]
         if parsed.netloc:
             return f"World Bank source ({parsed.netloc})"
-    return text or url_str
+    return _tidy_title(text) or url_str
+
+
+def _tidy_title(text: str) -> str:
+    """Drop file extensions and trailing table-of-contents noise; soften ALL CAPS."""
+    text = re.sub(r"\.(txt|pdf|docx?|html?)$", "", text.strip(), flags=re.IGNORECASE)
+    previous = None
+    while previous != text:
+        previous, text = text, _TITLE_TAIL_RE.sub("", text).strip()
+    letters = [c for c in text if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) > 0.8 and len(text) > 12:
+        small = {"for", "of", "the", "and", "to", "in", "on", "a", "an"}
+        words = text.lower().split()
+        text = " ".join(
+            w if (i and w in small) else (w.upper() if w in {"cpf", "cen", "plr"} or w.startswith("fy") else w.capitalize())
+            for i, w in enumerate(words)
+        )
+    return text
 
 _CPF_TEXT_MARKERS = (
     "country partnership framework",
@@ -747,7 +793,7 @@ class WdsAndMaiContextProvider:
             promoted_mai = None
             if top_cpf.is_stale:
                 for rec in mai_records:
-                    if rec.kind != "cpf_summary" or not rec.fy_period:
+                    if rec.kind != "cpf_summary" or not rec.fy_period or not is_strategy_title(rec.title):
                         continue
                     _, mai_end_fy = extract_fy_range(rec.fy_period)
                     if mai_end_fy is not None and mai_end_fy >= current_wb_fy and (
@@ -779,8 +825,8 @@ class WdsAndMaiContextProvider:
             cpf_is_stale = top_plr.is_stale
             if top_plr.staleness_note:
                 freshness_parts.append(top_plr.staleness_note)
-        elif any(r.kind == "cpf_summary" for r in mai_records):
-            first_hit = next(r for r in mai_records if r.kind == "cpf_summary")
+        elif any(r.kind == "cpf_summary" and is_strategy_title(r.title) for r in mai_records):
+            first_hit = next(r for r in mai_records if r.kind == "cpf_summary" and is_strategy_title(r.title))
             clean_title = normalize_programme_source_title(first_hit.title, first_hit.url)
             cpf_basis = f"Public web search reference: {clean_title} (per web search, verify)"
             cpf_url = first_hit.url
@@ -844,9 +890,12 @@ def _build_source_links(records: Iterable[ProgrammeRecord]) -> tuple[dict[str, s
         if key in seen:
             continue
         seen.add(key)
+        title = normalize_programme_source_title(rec.title, rec.url)
+        if not is_presentable_source_title(title):
+            continue
         items.append({
             "kind": rec.kind,
-            "title": normalize_programme_source_title(rec.title, rec.url),
+            "title": title,
             "url": rec.url,
             "date": rec.doc_date,
             "project_id": rec.project_id,
