@@ -3555,7 +3555,7 @@ If no RRA exists and the country has significant FCV dynamics, flag this as a po
             "instrument": ["IPF"],
             "sector": [],
             "flags": [],
-            "doc_type": ["PAD", "PCN", "PID"],
+            "doc_type": ["PAD", "PCN", "PID", "Project Paper", "Program Paper"],
         },
         "content": """## Environmental and Social Framework (ESF) — FCV-Relevant Standards
 
@@ -3623,7 +3623,7 @@ The ESF requires that vulnerability be identified during the E&S assessment (ESS
             "instrument": [],
             "sector": [],
             "flags": [],
-            "doc_type": ["PAD", "PCN", "PID"],
+            "doc_type": ["PAD", "PCN", "PID", "Project Paper", "Program Paper"],
         },
         "content": """## SORT Risk Rating — Guidance for WBG Teams
 

@@ -20,7 +20,7 @@ def test_security_and_cache_headers_on_responses():
     health_resp = client.get("/health")
     assert health_resp.status_code == 200
     assert health_resp.headers["X-Content-Type-Options"] == "nosniff"
-    assert health_resp.headers["X-Frame-Options"] == "DENY"
+    assert health_resp.headers["X-Frame-Options"] == "SAMEORIGIN"
     assert health_resp.headers["Referrer-Policy"] == "no-referrer"
     assert "geolocation=()" in health_resp.headers["Permissions-Policy"]
 

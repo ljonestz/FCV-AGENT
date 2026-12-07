@@ -4183,10 +4183,14 @@ def extract_temporal_context(stage1_output: str) -> dict:
         ctx[field] = fm.group(1).strip() if fm else 'Unknown'
     sm = re.search(r'approval_date_status:\s*(.+)', block)
     raw_status = sm.group(1).strip().lower() if sm else 'unknown'
-    if 'actual' in raw_status or 'approved' in raw_status:
-        ctx['approval_date_status'] = 'actual'
-    elif 'plan' in raw_status or 'expect' in raw_status or 'schedul' in raw_status:
+    # Read the leading value only: "planned - not yet Board-approved" must not
+    # count as actual because the explanation mentions approval.
+    lead = re.match(r'[\s*_`"\'\[(]*([a-z]+)', raw_status)
+    lead_word = lead.group(1) if lead else ''
+    if lead_word.startswith(('plan', 'expect', 'schedul', 'anticipat', 'proposed', 'tentative')):
         ctx['approval_date_status'] = 'planned'
+    elif lead_word in {'actual', 'approved', 'confirmed'}:
+        ctx['approval_date_status'] = 'actual'
     else:
         ctx['approval_date_status'] = 'unknown'
     # lifecycle_status was added in Workstream 5 (2026-07); default to "active"
@@ -5054,6 +5058,7 @@ At the very end of your response, after all narrative sections, output these cla
 
 %%%DOC_TYPE: [exactly one of: PCN / PID / PAD / Project Paper / Program Paper / AF / Restructuring / ISR / Unknown]%%%
 Identify what type of World Bank project document was uploaded as the primary project document.
+Disambiguation: legacy Additional Financing and restructuring papers are also titled "Project Paper" (e.g. "Project Paper on a Proposed Additional Credit/Grant/Loan", or a paper restructuring an existing project) - classify those as AF or Restructuring, never as Project Paper. Use Project Paper only for a new-model IPF paper for a new operation, and Program Paper only for a new-model PforR. A DPF/DPO Program Document (either regime) is PAD.
 
 %%%INSTRUMENT_TYPE: [exactly one of: IPF / PforR / DPO / TA / MPA / IPF-DDO / Unknown]%%%
 Identify the World Bank financing instrument. Look for: "Investment Project Financing" or component-based design (IPF); "Program-for-Results" or DLI references (PforR); "Development Policy" or prior actions (DPO); "Technical Assistance" or ASA (TA); "Multiphase Programmatic Approach" or phase references (MPA); "Deferred Drawdown" or trigger mechanism (IPF-DDO). If the Data Sheet specifies the instrument, use that.
@@ -7903,6 +7908,8 @@ DOCUMENT_TYPE_DETECTION_PROMPT = """You are a World Bank document classifier. Ba
 
 Look for: explicit document type labels in the title or header; stage-specific sections (detailed results frameworks + cost tables + procurement plan suggest PAD, Project Paper, or Program Paper; DO rating + IP rating suggest ISR; "Additional Financing" in title suggests AF; references to component changes/reallocation suggest Restructuring; early-stage language with limited implementation detail suggests PCN; pre-appraisal basic description suggests PID).
 
+Disambiguation: legacy Additional Financing and restructuring papers are also titled "Project Paper" (e.g. "Project Paper on a Proposed Additional Credit/Grant/Loan", or a paper restructuring an existing project) - classify those as AF or Restructuring, never as Project Paper. Use Project Paper only for a new-model IPF paper for a new operation, and Program Paper only for a new-model PforR. A DPF/DPO Program Document (either regime) is PAD.
+
 Return ONLY the document type label from the list above — no explanation, no punctuation, no extra words.
 
 Document text:
@@ -9937,10 +9944,55 @@ app = Flask(__name__, static_folder='static')
 app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_MB * 1024 * 1024
 
 
+# ── Priority display order (mirrors static/fcv_readout.js orderByLevel) ──────
+_PRIORITY_LEVEL_ORDER = {'high': 0, 'medium': 1, 'low': 2}
+_PRIORITY_REF_RE = re.compile(
+    r'\b(Priorit(?:y|ies)\s+)(\d+(?:\s*(?:,|and|&|-|–)\s*\d+)*)', re.IGNORECASE
+)
+
+
+def order_priorities_by_level(priorities):
+    """Stable High, Medium, Low order as the browser shows it, plus the old->new rank map
+    (None when the order is unchanged)."""
+    items = [p for p in priorities if isinstance(p, dict)] if isinstance(priorities, list) else []
+    indexed = list(enumerate(items))
+    indexed.sort(key=lambda pair: (
+        _PRIORITY_LEVEL_ORDER.get(str(pair[1].get('risk_level') or '').strip().lower(), 3), pair[0]))
+    if all(old == new for new, (old, _p) in enumerate(indexed)):
+        return items, None
+    return [p for _i, p in indexed], {old + 1: new + 1 for new, (old, _p) in enumerate(indexed)}
+
+
+def remap_priority_refs(value, rank_map):
+    """Renumber "Priority N" / "Priorities N and M" references to the displayed order."""
+    if not rank_map:
+        return value
+    if isinstance(value, str):
+        def _sub(match):
+            prefix, nums = match.group(1), match.group(2)
+            mapped = re.sub(r'\d+', lambda m: str(rank_map.get(int(m.group(0)), m.group(0))), nums)
+            if not re.search(r'[-–]', nums) and prefix.lower().startswith('priorities'):
+                numbers = sorted(int(n) for n in re.findall(r'\d+', mapped))
+                if len(numbers) > 1:
+                    tail = numbers.pop()
+                    if re.search(r'\band\b|&', nums, re.IGNORECASE):
+                        return f"{prefix}{', '.join(map(str, numbers))} and {tail}"
+                    return prefix + ', '.join(map(str, numbers + [tail]))
+            return prefix + mapped
+        return _PRIORITY_REF_RE.sub(_sub, value)
+    if isinstance(value, list):
+        return [remap_priority_refs(item, rank_map) for item in value]
+    if isinstance(value, dict):
+        return {key: remap_priority_refs(item, rank_map) for key, item in value.items()}
+    return value
+
+
 @app.after_request
 def _apply_security_headers(response):
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
-    response.headers.setdefault('X-Frame-Options', 'DENY')
+    # SAMEORIGIN, not DENY: Posit Connect shows content inside its own
+    # same-origin dashboard iframe, and its proxy already adds SAMEORIGIN.
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     response.headers.setdefault('Referrer-Policy', 'no-referrer')
     response.headers.setdefault(
         'Permissions-Policy', 'camera=(), microphone=(), geolocation=()'
@@ -14965,6 +15017,20 @@ def download_report():
         )
         normalized_priorities.append(priority)
     priorities = normalized_priorities
+    # Word numbers priorities in the same High/Medium/Low order as the browser, and
+    # renumbers cross-references, so "Priority 3" means the same action in both.
+    priorities, _rank_map = order_priorities_by_level(priorities)
+    if _rank_map:
+        priorities = remap_priority_refs(priorities, _rank_map)
+        summary = remap_priority_refs(summary, _rank_map)
+        mid_cycle_watch = remap_priority_refs(mid_cycle_watch, _rank_map)
+        dpf_watch = remap_priority_refs(dpf_watch, _rank_map)
+        p4r_watch = remap_priority_refs(p4r_watch, _rank_map)
+        regional_watch = remap_priority_refs(regional_watch, _rank_map)
+        horizon = remap_priority_refs(horizon, _rank_map)
+        for _key in ('concise_readout', 'dd_checklist'):
+            if data.get(_key):
+                data[_key] = remap_priority_refs(data[_key], _rank_map)
     report_source_ids = {
         lens.id: {source.id for source in lens.sources} for lens in report_selection.lenses
     }
@@ -15104,6 +15170,10 @@ def download_report():
         if bold:
             for run in p.runs:
                 run.bold = True
+            # A bold lead-in label (for example "How FCV risks could affect this project:")
+            # must stay on the same page as the paragraph it introduces.
+            if str(text).rstrip().endswith(':'):
+                p.paragraph_format.keep_with_next = True
         if space_before is not None:
             p.paragraph_format.space_before = Pt(space_before)
         return p
