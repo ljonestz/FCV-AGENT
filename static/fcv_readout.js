@@ -993,6 +993,11 @@
     const h = k.numbering();
     const dd = o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null;
     const ro = dd && dd.climate_readout && typeof dd.climate_readout === 'object' ? scrubDeep(dd.climate_readout, verifyNotes) : {};
+    // Do-no-harm notes computed alongside the reader (never written into it) join the verify list.
+    (dd && Array.isArray(dd.protection_notes) ? dd.protection_notes : []).forEach(n => {
+      const t = String(n || '').trim();
+      if (t && !verifyNotes.some(x => x.toLowerCase() === t.toLowerCase())) verifyNotes.push(t);
+    });
     const roByRank = new Map((Array.isArray(ro.priorities) ? ro.priorities : []).filter(x => x && Number.isInteger(Number(x.rank))).map(x => [Number(x.rank), x]));
     const judgments = Array.isArray(r.judgments) ? r.judgments : [];
     const judgment = key => judgments.find(j => j && j.dimension === key) || {};

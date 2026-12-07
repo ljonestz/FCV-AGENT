@@ -6840,9 +6840,11 @@ ${climatePrintDisclosureScript()}
       after_review_label:String(p.after_review_label||''),
       watch_list:Array.isArray(p.watch_list)?p.watch_list.filter(w=>w&&typeof w==='object'&&w.label&&w.text).slice(0,3):[],
       // Climate-FCV readout fields from the checklist call (2026-12-04): executive summary, short titles, close.
-      climate_readout:(p.climate_readout&&typeof p.climate_readout==='object'&&!Array.isArray(p.climate_readout))?p.climate_readout:{}
+      climate_readout:(p.climate_readout&&typeof p.climate_readout==='object'&&!Array.isArray(p.climate_readout))?p.climate_readout:{},
+      // Do-no-harm notes for the Climate-FCV route (2026-12-07), shown under Points to verify.
+      protection_notes:Array.isArray(p.protection_notes)?p.protection_notes.filter(n=>typeof n==='string'&&n.trim()).slice(0,8):[]
     };
-    return (rows.length||state.watch_list.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length)?state:null;
+    return (rows.length||state.watch_list.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length||state.protection_notes.length)?state:null;
   }
 
   // ── Research brief state ───────────────────────────────────────────────────

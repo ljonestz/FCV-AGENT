@@ -4698,6 +4698,41 @@ def apply_instrument_choice(instrument_type, choice) -> str:
     return instrument_type
 
 
+_CLIMATE_PROTECTION_FIELDS = (
+    'title', 'decision', 'minimum_action', 'enhanced_action', 'enhanced_activation', 'narrative',
+    'limitation', 'caution',
+)
+
+
+def climate_protection_notes(reader, climate_readout=None) -> list[str]:
+    """Do-no-harm post-check for the Climate-FCV route (Syria rerun, 2026-12-07).
+
+    The verified reader must stay byte-identical to its canonical rebuild, so the notes are not written
+    into it: they travel alongside it with the checklist fields and both renderers list them under
+    "Points to verify before sharing". Same checks as ``_add_protection_notes`` on the normal route."""
+    texts = []
+    reader = reader if isinstance(reader, dict) else {}
+    for priority in reader.get('priorities') or []:
+        if not isinstance(priority, dict):
+            continue
+        texts.extend(str(priority.get(key) or '') for key in _CLIMATE_PROTECTION_FIELDS)
+        for key in ('current_document_drafting', 'operational_instrument_drafting'):
+            block = priority.get(key)
+            if isinstance(block, dict):
+                texts.append(str(block.get('text') or ''))
+    readout = climate_readout if isinstance(climate_readout, dict) else {}
+    texts.append(str(readout.get('executive_summary') or ''))
+    for item in readout.get('priorities') or []:
+        if isinstance(item, dict):
+            texts.extend(str(v) for v in item.values() if isinstance(v, str))
+    notes: list[str] = []
+    for text in texts:
+        for note in _protection_notes(text):
+            if note not in notes:
+                notes.append(note)
+    return notes
+
+
 def climate_review_stage_done_fields(reader, review_stage, operation_context, review_mode, call=None):
     """Review-stage and checklist fields for the verified Climate-FCV Stage 3 event.
 
@@ -4744,6 +4779,7 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
     parsed = parsed if isinstance(parsed, dict) else {}
     fields = review_stage_done_fields(parsed, review_stage, regime, review_mode)
     fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
+    fields['protection_notes'] = climate_protection_notes(reader, fields['climate_readout'])
     if column or readout_block:
         app.logger.info(
             'Climate checklist/readout done: dd_rows=%s watch=%s has_readout=%s chars=%s',
@@ -15236,7 +15272,7 @@ def download_report():
         write_reader_docx(
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
-                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list', 'climate_readout')},
+                'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list', 'climate_readout', 'protection_notes')},
         )
         verified_buf.seek(0)
         from flask import send_file

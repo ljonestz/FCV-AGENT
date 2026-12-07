@@ -2027,6 +2027,10 @@ def write_reader_docx(
 
     # Reviewer notes are lifted out of the body (defect 1) and listed after the basis line.
     verify_notes: list[str] = []
+    # Do-no-harm notes computed alongside the reader (never written into it); listed with the rest.
+    for note in dd.get("protection_notes") or [] if isinstance(dd.get("protection_notes"), list) else []:
+        if isinstance(note, str) and note.strip() and note.strip() not in verify_notes:
+            verify_notes.append(note.strip())
 
     def lift(value: object) -> str:
         clean, notes = split_verify_notes(_text(value))
