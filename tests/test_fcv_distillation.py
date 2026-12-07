@@ -351,3 +351,57 @@ def test_chunked_distillation_selects_relevant_chunks_and_reports_partial_reads(
     assert selected[0].startswith("Section 0")
     assert any("Section 18" in c for c in selected)
     assert any("partial_reads" in p.get("preprocessing", {}) for p in _parse_events(events))
+
+
+class _SlowChunkMessages:
+    """First two chunk calls answer at once; the rest outlast the soft deadline."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.calls = 0
+
+    def create(self, **kwargs):
+        with self.lock:
+            self.calls += 1
+            n = self.calls
+        if n > 2:
+            time.sleep(3)
+        return SimpleNamespace(content=[SimpleNamespace(text=json.dumps({
+            "detected_type": "rra",
+            "confidence": 0.9,
+            "drivers": [f"Driver from call {n}"],
+        }))])
+
+
+def test_soft_deadline_keeps_finished_chunks(monkeypatch):
+    monkeypatch.setattr(fcv_distillation, "DISTILL_SOFT_DEADLINE_SECONDS", 1)
+    monkeypatch.setattr(fcv_distillation, "DISTILL_TIMEOUT_SECONDS", 2)
+    monkeypatch.setattr(fcv_distillation, "DISTILL_MAX_WORKERS", 2)
+    client = SimpleNamespace(messages=_SlowChunkMessages())
+    paragraph = "Conflict drivers and violence in the region. " * 60
+    dp = {
+        "label": "CONTEXT DOCUMENT",
+        "name": "Big RRA.docx",
+        "raw_text": "\n\n".join([paragraph] * 120),
+    }
+    started = time.monotonic()
+    result = fcv_distillation._distill_one(dp, client)
+    elapsed = time.monotonic() - started
+    assert result["failed"] is False
+    assert "Driver from call" in result["card"]
+    assert result["partial_read"]["chunks_read"] < result["partial_read"]["chunks_total"]
+    assert elapsed < 3, "slow chunks must not hold the document past the soft deadline"
+
+
+def test_no_retry_client_uses_with_options():
+    seen = {}
+
+    class _Client:
+        def with_options(self, **kwargs):
+            seen.update(kwargs)
+            return "copy"
+
+    assert fcv_distillation._no_retry_client(_Client()) == "copy"
+    assert seen == {"max_retries": 0}
+    plain = object()
+    assert fcv_distillation._no_retry_client(plain) is plain

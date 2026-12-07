@@ -24,13 +24,18 @@ SECONDARY_CARD_BUDGET_CHARS = 32_000
 CONTEXT_RESERVE_CHARS = 7_000
 
 DISTILL_MAX_TOKENS = 900
-DISTILL_TIMEOUT_SECONDS = 90
+DISTILL_TIMEOUT_SECONDS = 120
+# Per-document soft deadline: collect whatever chunks finished by then and
+# merge them, rather than letting the hard timeout discard the whole document.
+DISTILL_SOFT_DEADLINE_SECONDS = 95
+# An LLM reduce call is only attempted when this much time is left.
+REDUCE_MIN_REMAINING_SECONDS = 30
 DISTILL_MAX_WORKERS = 4
 DISTILL_POLL_SECONDS = 2
 CONFIDENCE_FLOOR = 0.65
 CHUNK_TARGET_CHARS = 20_000
 CHUNK_REDUCE_THRESHOLD_CHARS = 24_000
-MAX_CHUNKS_PER_DOC = 15
+MAX_CHUNKS_PER_DOC = 12
 
 _RELEVANCE_TERMS = (
     "conflict", "fragil", "violence", "security", "displac", "refugee", "idp",
@@ -369,11 +374,23 @@ def _reduce_chunk_results(
     return fallback
 
 
+def _no_retry_client(api_client: Any) -> Any:
+    """Chunk calls run under a deadline; SDK retries would only push them past it."""
+    with_options = getattr(api_client, "with_options", None)
+    if callable(with_options):
+        try:
+            return with_options(max_retries=0)
+        except Exception:  # noqa: BLE001 - fall back to the shared client.
+            return api_client
+    return api_client
+
+
 def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
     role = _role_for(dp)
     name = dp.get("name", "document")
     raw_text = dp.get("raw_text") or ""
     partial_read = None
+    started = time.monotonic()
     try:
         if len(raw_text) <= CHUNK_REDUCE_THRESHOLD_CHARS:
             data = _distill_chunk_text(raw_text, role, api_client)
@@ -388,20 +405,26 @@ def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
                 }
             chunk_dicts: list[dict[str, Any]] = []
             max_workers = max(1, min(DISTILL_MAX_WORKERS, len(selected)))
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as chunk_pool:
+            chunk_client = _no_retry_client(api_client)
+            chunk_pool = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+            try:
                 futures = [
                     chunk_pool.submit(
                         _distill_chunk_text,
                         chunk,
                         role,
-                        api_client,
+                        chunk_client,
                         chunk_label=f"CHUNK {idx + 1} OF {len(selected)}",
                     )
                     for idx, chunk in enumerate(selected)
                 ]
+                remaining = DISTILL_SOFT_DEADLINE_SECONDS - (time.monotonic() - started)
+                done, not_done = concurrent.futures.wait(futures, timeout=max(1.0, remaining))
                 for future in futures:
+                    if future not in done:
+                        continue
                     try:
-                        parsed = future.result(timeout=DISTILL_TIMEOUT_SECONDS)
+                        parsed = future.result()
                         if isinstance(parsed, dict) and parsed:
                             chunk_dicts.append(parsed)
                     except Exception as chunk_exc:  # noqa: BLE001
@@ -412,12 +435,29 @@ def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
                             type(chunk_exc).__name__,
                             detail,
                         )
+                if not_done:
+                    logger.warning(
+                        "Distillation soft deadline for %s: %d of %d chunks finished",
+                        name, len(done), len(futures),
+                    )
+            finally:
+                # Do not wait for slow chunks: their results would be discarded anyway.
+                chunk_pool.shutdown(wait=False, cancel_futures=True)
             if not chunk_dicts:
                 raise RuntimeError("all chunks failed to distill")
+            finished = len(chunk_dicts)
+            if finished < len(selected):
+                partial_read = {
+                    "name": name,
+                    "chunks_read": finished,
+                    "chunks_total": total_chunks,
+                }
             if len(chunk_dicts) == 1:
                 data = chunk_dicts[0]
+            elif DISTILL_TIMEOUT_SECONDS - (time.monotonic() - started) >= REDUCE_MIN_REMAINING_SECONDS:
+                data = _reduce_chunk_results(chunk_dicts, role, name, chunk_client)
             else:
-                data = _reduce_chunk_results(chunk_dicts, role, name, api_client)
+                data = _merge_chunk_results_deterministically(chunk_dicts, role)
         try:
             confidence = float(data.get("confidence", 0.0))
         except (TypeError, ValueError):
@@ -530,7 +570,10 @@ def _iter_distillation_events(
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
     try:
         future_to_dp = {pool.submit(_distill_one, dp, api_client): dp for dp in dps}
-        start_times = {future: time.monotonic() for future in future_to_dp}
+        # A queued document's clock starts when it begins running, not when it
+        # was submitted, so documents beyond the worker count are not timed out
+        # while they wait their turn.
+        start_times: dict[Any, float] = {}
         pending = set(future_to_dp)
         while pending:
             done, _ = concurrent.futures.wait(
@@ -552,6 +595,10 @@ def _iter_distillation_events(
 
             now = time.monotonic()
             for future in list(pending):
+                if future not in start_times:
+                    if future.running():
+                        start_times[future] = now
+                    continue
                 if now - start_times[future] >= DISTILL_TIMEOUT_SECONDS:
                     dp = future_to_dp[future]
                     future.cancel()
