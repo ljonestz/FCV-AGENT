@@ -1,3 +1,29 @@
+### 2026-12-06 Project Screener production readiness (Waves 1A-2 and live validation)
+
+See `docs/20261206_project-screener-production-readiness.md` on
+`feat/readout-exec-summary-restructure`. Completed two hardening waves plus
+post-gate fixes after independent FCV-domain and security/red-team audits:
+(1) suppressed model-fallback banners from reader UI/HTML/Word while keeping
+telemetry in session JSON/logs; (2) fixed Climate actor normalization (`PCU`),
+Subcomponent number retention, compound `PF-037/038` verify-note leftovers,
+Why/What splitting, checklist labels, and aligned static `render_reader_html`;
+(3) added `Project Paper`/`Program Paper` types, `approval_date_status`
+(`planned` Retrospective suppression), two-step TD/IR review routing, parallel
+chunked context distillation (`fcv_distillation.py`) with safe block-text
+extraction and partial/overflow UI notices, and French-input -> English-output
+support across classification, instrument resolution, research, and prompts;
+(4) added security/no-store headers, `_json_dict()` HTTP 400 validation,
+classification pre-gate on `/api/detect-document-type`, DOM XSS & XML
+control-char guards, pre-chunking PDF Datasheet `Financing Instrument`
+extraction, fast DOCX pre-check extraction, multi-process Posit scaling
+(`max_processes=4, max_conns_per_process=2`), SSE `busy`-clearing fixes in
+`index.html`, `_DESIGN_PRIMARY_ALLOW_MARKERS` expansion for Project/Program
+Papers, and `remapPriorityRefs()` + bare `DOC-` cleanup in
+`static/fcv_readout.js`. Verified via pytest suites, `ruff check --select E9 .`,
+`node --check`, 10 live QA runs (benchmarks + WBG API packages + French->English +
+Step-by-Step), deterministic leak scanning, Word COM page renders, and live
+confirmation on `bench_chad_normal`.
+
 ### 2026-12-03 Phase 3 automatic country programme & portfolio context (Posit Connect)
 
 Branch `feat/phase3-country-programme-context` adds Flask-agnostic
@@ -2571,3 +2597,76 @@ Phase 2 of the Posit build: staff can screen Official Use Only and Confidential 
 - Proof: `tests/test_official_use_guard.py` builds the real research plan and queries for a synthetic OUO document and checks that no document-only token reaches a query, that lifted sentences, P-numbers, amounts and classification words are blocked, that the stubbed run route logs no document sentence and writes no file.
 - Known limit: the guard blocks names only through protected terms (file name, project elements, P-numbers) and 5-word overlap with the document. A hand-written query with a lone district, village, agency or staff name would pass `check_external_query`. This is safe today because queries are built only from templates (a test asserts the vocabulary), but any future free-text query path must add its own check.
 - Prompts, delimiter schemas, Stage 3 JSON fields and the knowledge base are unchanged.
+
+### 2026-12-04 Readout restructure: executive summary and detailed note (branch feat/readout-exec-summary-restructure)
+
+The Stage 3 readout is reworked on both routes to the agreed editorial rules (`docs/20261204_readout-editorial-rules.md`, target text v7). Decisions and progress are in `docs/20261203_readout-restructure-handoff.md`. The handover for the next session is `docs/20261204_readout-restructure-session-handover.md`. Render only; ITS untouched (parity log entry 2026-12-04, phases 1 to 4).
+
+- **Checklist (phase 1):** 7 structured rows (indicative read, Shows / Missing / To check), open by default, numbered 05. Word Annex A.
+- **Watch list (phase 2):** 3 labelled items in one collapsed disclosure (06). The climate items come from the checklist call. Word Annex B.
+- **Normal route (phase 3):**
+  - Stage 3 asks for a two-paragraph executive summary, two-sentence priority summaries and a stage-aware "Before the [review]" close (`NORMAL_SUMMARY_RULES`, `before_review_prompt_block`).
+  - The browser shows Executive summary and Detailed note tabs when a summary exists.
+  - Word runs 01 to 04, the close and the basis line, with lettered annexes.
+- **Climate route (phase 4):**
+  - The checklist call also returns `climate_readout` (summary, short titles, "Where in the PAD", the close). The verified reader stays byte-identical, so saved exports still pass the snapshot check.
+  - The browser and Word follow the same order as the normal route.
+  - The climate prose layer now asks for suggested text in the PAD's own voice.
+  - Sentences pointing at removed sections are dropped at display only.
+- **Removed on both routes:** the snapshot box, smaller points or points to check, the Limitations section, the subjective-judgement line, the review-snapshot telemetry, timing rows and the sector provenance line. A grey basis line and one "Guidance and sources" disclosure replace them.
+- **Aside (CPF Screener research audit):** `live_source_policy.country_relevance` now accepts adjective and plural forms through a curated demonym table, and the neighbour guards are kept. The CPF source-cap finding does not apply: the core route already keeps 8 sources.
+- **Tests:** about 80 old-layout tests were rewritten. New suites are `tests/test_climate_readout_restructure.py` and the demonym cases in `tests/test_live_source_policy.py`. The full suite passes (2,907 passed, 2 skipped; run as six parallel chunks, about 11 minutes).
+
+**Owner follow-ups:**
+- Paid validation: one normal and one climate run on `fcv-agent-1` with `bank_only` research, which needs a run count, a cost cap and a ledger entry.
+- Confirm the session-2 defaults and the three session-3 choices:
+  - no [placeholders] in climate suggested text (brackets stay banned);
+  - the static climate .html export keeps its older layout;
+  - Word omits 02 when there are no findings.
+- Then the Posit deploy.
+
+**Rollback:** revert the PR merge; production stays on `b66f1f73e91e` until a manual deploy.
+
+### 2026-12-05 Posit live validation for the readout restructure (branch feat/readout-exec-summary-restructure)
+
+- **Target & budget:** Internal Posit Connect (`https://datanalytics-int.worldbank.org/fcv-screener/`, content GUID `3933e9a5-1464-430d-ad77-07319a49ab86`), live build `7f8ca05fbd49`. 8 of 15 authorized slots consumed (`output/20261204_paid-validation-runs/20261204_authorization.json`, untracked). Render and ITS untouched.
+- **Fixes surfaced by live runs:**
+  - `5d36e66`: Disabled Sonnet 5.5 default thinking (`thinking={"type": "between_tools"}` via `_thinking_off_for_model()`) in `climate_review_stage_done_fields` and `recover_stage3_priorities`, added diagnostic logging, and guarded `watch_list` in `ddStateFrom`. Resolved Batch 1 climate `JSONDecodeError` / empty-text truncation where default thinking consumed `max_tokens=9000` on `climate-syria` and `climate-nigeria`.
+  - `7f8ca05`: Raised `STAGE_MAX_TOKENS[3]` from `48000` to `64000`, added `fallback_thinking` to `stream_with_model_fallback` (disabling thinking on Stage 3 Sonnet 5.5 fallback after Opus 5.5 mAI quota 403), passed the rendered `stage_prompt` to `_stage3_json_template`, and preserved `concise_readout`/`concise`/`dd_checklist` in `recover_stage3_priorities`. Stripped `[S+R]`/`[S]`/`[R]` tag notes from Word priority fields (`_strip_tag_notes`), eliminated Word em dashes (`fcv_docx_style.add_run`, `_md_to_docx_para`, `_add_md_table`, retrospective label), and wired `country_programme_context` into both Normal (`index.html`, `app.py`) and Climate (`sector_lenses/climate_verified_render.py`) Word basis lines and Annex C.
+- **Verified live runs (screenshots, DOM, session JSON, Word exports inspected):**
+  - `climate-syria2` (`P515346 Syria STAR PAD ROC.docx`, build `5d36e66eb766` + local Word replay on `7f8ca05`): Executive summary 2 paras (142w), 5 priorities, Before the Decision Review, 01-06 Detailed note, 7-row checklist, 3-item watch list, PAD-voice suggested text, Word 01-04 + Annexes A/B/C, Arial only, 0 em dashes, `OFFICIAL USE ONLY` footer.
+  - `climate-nigeria2` (`ENRM_Nigeria_ACReSAL_P175237_PAD_2021.pdf`, build `5d36e66eb766` + local Word replay on `7f8ca05`): Executive summary 2 paras (163w), 4 priorities, Before the Decision Review, 01-06 Detailed note, 7-row checklist, 3-item watch list, 0 `Nigerien*`/`Niamey` demonym hits, deliberate fail-closed `INSTRUMENT_ROUTE_AMBIGUOUS` (suggested text withheld), Word 01-04 + Annexes A/B/C, Arial only, 0 em dashes, `OFFICIAL USE ONLY` footer.
+  - `normal-honduras2` (`Project Appraisal Document (PAD) clean.pdf` + RRA, build `7f8ca05fbd49`): Stage 3 finished in ~2m 15s on Sonnet 5.5 fallback with no truncation; Executive summary 2 paras (103w), 5 priorities with `concise`, `Before the Decision Review` / `After approval`, 01-06 Detailed note, 7-row `Appraisal / Decision Review` checklist, Word 01-04 + Annexes A/B/C + country programme context in basis and Annex C, Arial only, 0 em dashes, 0 `[S+R]` tags, `OFFICIAL USE ONLY` footer.
+  - `normal-chad2` (`20260727_SYNTHETIC_new-model_project-paper_chad-lac-health.docx`, build `7f8ca05fbd49`): Executive summary 2 paras (112w), 4 priorities with `concise`, `Before the next review` / `Later` (expected per `review_stage.py` for an unspecified two-step new-model paper), 01-06 Detailed note, 7-row `One Review` checklist, Word 01-04 + Annexes A/B/C + country programme context in basis and Annex C, Arial only, 0 em dashes, 0 `[S+R]` tags, `OFFICIAL USE ONLY` footer.
+- **Automated checks:** 190 passed across 8 focused suites (`test_zero_priority_phase3.py`, `test_climate_readout_restructure.py`, `test_review_stage.py`, `test_overview_box.py`, `test_concise_stage3_contract.py`, `test_climate_word_layout.py`, `test_sector_cards_routes.py`, `test_stage3_prose_layer.py`), `ruff check --select E9` clean, and local `/api/download-report` replay on `climate-syria2` and `climate-nigeria2` confirmed `country_programme_context` in climate Word Annex C + basis (Arial only, 0 em dashes).
+- **Status:** PR opened to `main` (unmerged; merge and Render deploy await owner sign-off and confirmation of the 8 default choices in `docs/20261205_readout-restructure-session-handover.md` Section 6).
+
+### 2026-12-07 Second production-readiness review and live matrix on Posit (branch feat/readout-exec-summary-restructure)
+
+- **Scope:** independent review of the Antigravity red-team handover, then fixes and live runs on Posit (`fcv-screener`).
+- **Builds deployed:**
+  - `e194a4eb0f80` (commits `04bc3ed`, `229e7e7`, `476ce42`, `e194a4e`, `e0258ba`): distillation soft deadline, CPF title filters, Word priority order, doc-type disambiguation, `approval_date_status` parse, `X-Frame-Options: SAMEORIGIN`, How-it-works page and README.
+  - `6666e6838500` (commits `4fbb14f`, `6666e68`): fixes from the live matrix below.
+- **Live matrix on `e194a4e`:**
+  - **Cases (8 of 8 complete):** Honduras, Syria climate, Georgia DPF, Cameroon (French), Nigeria climate, Chad, Ethiopia AF/restructuring and Zambia MPA. Outputs are in `output/20261207_live-final/`.
+  - **Word and browser:** priorities, order and ratings agree in all cases.
+  - **Formatting:** no em dashes in any Word file.
+  - **Doc types:** correct (Ethiopia is Restructuring, Georgia is PAD for its DPF). Cameroon's input is a developer's stakeholder engagement plan, so its "Unknown" type is right.
+- **Defects found and fixed (`6666e68`):**
+  - **Georgia DPF had no executive summary**, reproduced in the 12-06 and 12-07 runs. The model led with the prompt's own label "Do not defer", which was missing from `_DESIGN_PRIMARY_ALLOW_MARKERS`. Every `project_cycle` failed closed, so `concise_readout` was dropped. Added the prompt's design labels to the allow list.
+  - **Syria showed an inline "[Sentence withheld. Verify before sharing: ...]".** Display-only extractors (Python `split_verify_notes`/`VERIFY_RE`, JS `VERIFY_NOTE_RE`, the Word highlighter) now accept the withheld form. The verified reader is unchanged.
+  - **"DOC-..." placeholders in verify notes** are now stripped in Word and browser.
+  - **Word 01 repeated** FCV Risk Exposure and S/R sub-blocks from the narrative (Zambia, Cameroon). Section 01 now drops them, since 02 and 03 carry them.
+  - **Annex C and basis showed unreadable or non-strategy web titles** ("content", "download", "Final CPF", press releases, file names, lowercase slugs). They are now filtered.
+  - **Knowledge base:** em dashes removed from the adaptive-management definition.
+- **Rerun on `6666e68` (Georgia, Syria, Zambia):** all three fixes are confirmed live. Outputs are in `output/20261207_live-rerun/`.
+- **Tests:** the focused suites pass (261 + 50 + 12 + 10). `test_distillation_timeout_returns_named_stub_without_waiting` is wall-clock flaky under machine load (also on base).
+- **Open for the owner (not fixed):**
+  - **Concurrency:** Posit allows about 8 concurrent connections (`max_processes 4 x max_conns 2`). This needs a load test or Posit admin advice before wide sharing.
+  - **No input-type gate:** a non-project document (Cameroon SEP) is screened as if it were a Bank operation.
+  - **DPF watch lists** can say "Mid-Term Review".
+  - **Stale temporal framing:** past elections are described as upcoming when the document predates them.
+  - **Drafting-style "points to verify"** wording on climate.
+  - **Untested live:** PforR, Go Deeper and the management brief.
+  - **Not done:** the PR (needs `gh auth login`) and the Q17 clutter move.
+- **Parity:** logged in `FCV_BUILD_PARITY.md` (ITS action: mirror the lifecycle allow-list labels and the 12-07 doc-type and status parse).

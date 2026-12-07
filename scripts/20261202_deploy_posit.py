@@ -58,7 +58,9 @@ ENVIRONMENT = {
 }
 RUNTIME_SETTINGS = {
     "min_processes": 1,
-    "max_processes": 1,
+    "max_processes": 4,
+    "max_conns_per_process": 2,
+    "load_factor": 0.5,
     "read_timeout": 1200,
     "connection_timeout": 1200,
     "idle_timeout": 1800,

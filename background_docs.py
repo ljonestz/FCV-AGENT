@@ -2552,8 +2552,8 @@ FCV_GLOSSARY = {
         "term": "Adaptive Management",
         "definition": (
             "A structured approach to project implementation in which evidence gathered during "
-            "implementation is used to make deliberate course corrections — adjusting activities, "
-            "targeting, or implementation arrangements — without necessarily triggering formal "
+            "implementation is used to make deliberate course corrections (adjusting activities, "
+            "targeting, or implementation arrangements) without necessarily triggering formal "
             "restructuring. A key principle for FCV operations where context volatility makes "
             "original designs rapidly outdated."
         ),
@@ -3555,7 +3555,7 @@ If no RRA exists and the country has significant FCV dynamics, flag this as a po
             "instrument": ["IPF"],
             "sector": [],
             "flags": [],
-            "doc_type": ["PAD", "PCN", "PID"],
+            "doc_type": ["PAD", "PCN", "PID", "Project Paper", "Program Paper"],
         },
         "content": """## Environmental and Social Framework (ESF) — FCV-Relevant Standards
 
@@ -3623,7 +3623,7 @@ The ESF requires that vulnerability be identified during the E&S assessment (ESS
             "instrument": [],
             "sector": [],
             "flags": [],
-            "doc_type": ["PAD", "PCN", "PID"],
+            "doc_type": ["PAD", "PCN", "PID", "Project Paper", "Program Paper"],
         },
         "content": """## SORT Risk Rating — Guidance for WBG Teams
 

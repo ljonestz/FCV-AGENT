@@ -82,7 +82,7 @@ def test_dividend_gap_list_keeps_scope_relative_optional_message():
     assert block.count('<p dir="auto" class="fr-p">')==5
     text=block.replace("<strong>","").replace("</strong>","")
     assert "A wider livelihoods dividend remains an optional opportunity." in text
-    assert "any additional action depends on the project's objectives and delivery capacity." in text
+    assert "any additional action depends on the project&#39;s objectives and delivery capacity." in text
 
 
 def test_prompts_keep_titles_minimum_actions_and_dividend_classification_aligned():

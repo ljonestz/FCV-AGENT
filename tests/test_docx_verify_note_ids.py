@@ -23,6 +23,10 @@ CASES = [
      "Confirm flooding, and that the wording matches."),
     ("Confirm the targeting rule in the Project Operations Manual.",
      "Confirm the targeting rule in the Project Operations Manual."),
+    ("Check against PF-030, PF-037/038, PF-043, PF-049 and PF-023 that sites match.",
+     "Check that sites match."),
+    ("Check PF-053 (watershed) and PF-048/PF-049/PF-054; confirm overlap.",
+     "Check (watershed); confirm overlap."),
 ]
 
 

@@ -9,23 +9,27 @@ from sector_lenses.climate_verified_render import build_reader_model, write_read
 from tests.test_fcv_readout import CLIMATE_READER, climate
 
 
-def test_climate_browser_overview_box_when_summary_generated():
-    # The whole first paragraph sits in the box (judgment bold, rest regular); the section starts at
-    # paragraph 2 under "Where the design is least settled", so it never opens mid-thought.
+def test_climate_browser_overview_is_the_01_paragraph_when_summary_generated():
+    # Restructure 2026-12-04: no snapshot box or S/R tiles. The generated overview's first paragraph opens
+    # 01 Overall Assessment and the next paragraphs sit under "Operational context".
     reader = dict(CLIMATE_READER, summary_overview=["First sentence here. Second sentence here. Third explains.",
                                                     "The most consequential remaining risk is X."])
     html = climate(reader)
-    top = html[:html.index("fr-exec")]
-    assert "fr-sc-overview" in top and '>First sentence here. <span class="fr-sc-ov-rest">Second sentence here. Third explains.</span>' in top
-    assert "fr-sc-tile-summary" not in top and "Assessment snapshot" not in html
-    section = html[html.index("fr-exec"):]
-    assert "First sentence here." not in section and "Third explains." not in section
-    assert section.index("Operational context") < section.index("The most consequential remaining risk is X.")
+    assert "fr-sc-overview" not in html and "fr-sc-tile-summary" not in html and "Assessment snapshot" not in html
+    section = html[html.index('class="fr-section fr-exec'):]
+    assert "Overall Assessment" in section
+    assert "First sentence here." in section and "Third explains." in section
+    assert section.index("First sentence here.") < section.index("Operational context") < section.index(
+        "The most consequential remaining risk is X.")
 
 
-def test_climate_browser_keeps_tiles_for_fallback_summary():
+def test_climate_browser_fallback_summary_shows_no_overview_and_a_basis_note():
     html = climate(dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback"))
-    assert "fr-sc-overview" not in html and html.count("fr-sc-tile-summary") == 2
+    assert "fr-sc-overview" not in html and "fr-sc-tile-summary" not in html
+    with_text = climate(dict(CLIMATE_READER, reader_contract="final-reader-v1", summary_overview_status="fallback",
+                             summary_overview=["Fallback text that must not be shown."]))
+    assert "Fallback text that must not be shown." not in with_text
+    assert "fr-basis" in with_text and "No overall assessment is shown for this run" in with_text
 
 
 def _docx(model):
@@ -37,40 +41,34 @@ def _docx(model):
     return tables, "\n".join(p.text for p in doc.paragraphs)
 
 
-def test_climate_word_overview_box_when_summary_generated():
+def test_climate_word_overview_is_the_01_paragraph_when_summary_generated():
     model = build_reader_model({"executive_readout": "", "judgments": {}, "priorities": []})
     model["summary_overview"] = ["Alpha one. Beta two. Gamma three.", "Next paragraph."]
     model["summary_overview_status"] = "generated"
     tables, body = _docx(model)
-    box = next(t for t in tables if t.startswith("SNAPSHOT"))
-    assert "Alpha one. Beta two. Gamma three." in box
-    assert "Alpha one." not in body and "Gamma three." not in body
+    assert not any(t.startswith("SNAPSHOT") for t in tables)
+    assert body.index("Overall Assessment") < body.index("Alpha one.") < body.upper().index("OPERATIONAL CONTEXT")
     assert body.upper().index("OPERATIONAL CONTEXT") < body.index("Next paragraph.")
 
 
-def test_climate_word_keeps_tiles_for_fallback_summary():
+def test_climate_word_fallback_summary_shows_no_overview():
     model = build_reader_model({"executive_readout": "", "judgments": {}, "priorities": []})
     model["summary_overview"] = ["Fallback text."]
     model["summary_overview_status"] = "fallback"
-    tables, _ = _docx(model)
-    assert not any(t.startswith("SNAPSHOT") for t in tables)
+    tables, body = _docx(model)
+    assert not any(t.startswith("SNAPSHOT") for t in tables) and "Fallback text." not in body
 
 
-def test_climate_word_box_keeps_verify_note_highlighted():
+def test_climate_word_lifts_verify_notes_out_of_the_overview_into_the_verify_list():
     model = build_reader_model({"executive_readout": "", "judgments": {}, "priorities": []})
     model["summary_overview"] = ["Alpha one. Beta two. Gamma three. [Verify before sharing: Confirm the dates.]",
                                  "Next paragraph."]
     model["summary_overview_status"] = "generated"
-    stream = BytesIO()
-    write_reader_docx(model, stream)
-    stream.seek(0)
-    doc = Document(stream)
-    cell = next(t.rows[0].cells[0] for t in doc.tables if t.rows[0].cells[0].text.startswith("SNAPSHOT"))
-    runs = [r for p in cell.paragraphs for r in p.runs]
-    note = next(r for r in runs if "Confirm the dates" in r.text)
-    assert note._r.find(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}shd") is not None
-    bold = "".join(r.text for r in runs if r.bold and not r._r.find(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}shd") is not None)
-    assert "Alpha one." in bold and "Beta two." not in bold
+    _, body = _docx(model)
+    marker = body.casefold().index("points to verify before sharing")
+    before, after = body[:marker], body[marker:]
+    assert "Alpha one." in before and "[Verify before sharing" not in before and "Confirm the dates" not in before
+    assert "Confirm the dates." in after
 
 
 def test_reader_compiler_prompt_keeps_sum001_and_sum002_to_one_role_each():

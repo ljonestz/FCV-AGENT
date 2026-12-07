@@ -169,10 +169,16 @@ def _instrument_markers(value: str) -> tuple[str, ...]:
     patterns = (
         (
             "PforR",
-            r"program(?:-| )for(?:-| )results|pforr|p4r",
+            r"program(?:-| )for(?:-| )results|pforr|p4r|programme\s+pour\s+les\s+r[eé]sultats",
         ),
-        ("DPF", r"development policy|dpf|dpo"),
-        ("IPF", r"investment project financing|\bipf\b"),
+        (
+            "DPF",
+            r"development policy|dpf|dpo|financement\s+(?:des|de)\s+politiques\s+de\s+d[eé]veloppement",
+        ),
+        (
+            "IPF",
+            r"investment project financing|\bipf\b|financement\s+(?:de|des)\s+projets?\s+d['’]investissement",
+        ),
     )
     return tuple(
         marker
@@ -202,6 +208,26 @@ def _is_compatible_pforr_ipf_hybrid(value: str) -> bool:
     )
 
 
+_DATASHEET_GRID_INSTRUMENT_RE = re.compile(
+    r"\b(?:financing instrument|instrument de financement)\b"
+    r"[^.]{0,160}?\bP\d{6}\b\s+"
+    r"(Investment\s+Project\s+Financing|Program[- ]for[- ]Results(?:\s+Financing)?|"
+    r"Development\s+Policy(?:\s+(?:Financing|Operation))?|IPF|PforR|DPF|"
+    r"Financement\s+(?:de|des)\s+projets?\s+d['’]investissement|"
+    r"Programme\s+pour\s+les\s+r[eé]sultats|"
+    r"Financement\s+(?:des|de)\s+politiques\s+de\s+d[eé]veloppement)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_datasheet_grid_instrument(text: str) -> str | None:
+    """Return the explicit WBG instrument label from a PDF datasheet grid row, if present."""
+    match = _DATASHEET_GRID_INSTRUMENT_RE.search(text)
+    if not match:
+        return None
+    return re.sub(r"\s+", " ", match.group(1)).strip()
+
+
 def _structured_financing_instruments(
     prepared: PreparedClimateSources,
 ) -> tuple[str, ...]:
@@ -212,17 +238,18 @@ def _structured_financing_instruments(
         for item in prepared.documents
         if item.relationship == "primary"
     }
+    _FINANCING_FIELD_NAMES = {"financing instrument", "instrument de financement"}
     structured_blocks = [
         block
         for block in prepared.structured_fields
         if block.document_id in primary_ids
-        and str(block.field_name or "").casefold() == "financing instrument"
+        and str(block.field_name or "").casefold() in _FINANCING_FIELD_NAMES
     ]
     metadata_blocks = structured_blocks or [
         block
         for block in prepared.blocks
         if block.document_id in primary_ids
-        and str(block.field_name or "").casefold() == "financing instrument"
+        and str(block.field_name or "").casefold() in _FINANCING_FIELD_NAMES
     ]
     if metadata_blocks:
         if any(not str(block.field_value or "").strip() for block in metadata_blocks):
@@ -230,16 +257,23 @@ def _structured_financing_instruments(
         candidate_values = [str(block.field_value or "").strip() for block in metadata_blocks]
     else:
         candidate_values = []
+        primary_seen_chars = 0
         for block in prepared.blocks:
             if block.document_id not in primary_ids:
                 continue
             match = re.fullmatch(
-                r"\s*financing instrument\s*:\s*(.+?)\s*",
+                r"\s*(?:financing instrument|instrument de financement)\s*:\s*(.+?)\s*",
                 block.text,
                 re.IGNORECASE,
             )
             if match:
                 candidate_values.append(match.group(1))
+                continue
+            if primary_seen_chars <= 25_000:
+                grid_value = _extract_datasheet_grid_instrument(block.text)
+                if grid_value:
+                    candidate_values.append(grid_value)
+            primary_seen_chars += len(block.text)
 
     selected: list[str] = []
     for raw_value in candidate_values:
@@ -261,7 +295,7 @@ def _structured_instrument_is_blank(prepared: PreparedClimateSources) -> bool:
     }
     return any(
         block.document_id in primary_ids
-        and str(block.field_name or "").casefold() == "financing instrument"
+        and str(block.field_name or "").casefold() in {"financing instrument", "instrument de financement"}
         and not str(block.field_value or "").strip()
         for block in (*prepared.structured_fields, *prepared.blocks)
     )
@@ -279,6 +313,68 @@ def _sole_document_instrument(source_text: str) -> str:
 
     present = set(_instrument_markers(source_text))
     return next(iter(present)) if len(present) == 1 else "Unknown"
+
+
+_GLOSSARY_PAIR_RE = re.compile(
+    r"(?<![A-Za-z])(?:ipf|pforr|p4r|dpf|dpo|dpl|fpi|fpd)\s*[-–—:\t ]+\s*"
+    r"(?:investment project financing|program[- ]for[- ]results(?:\s+financing)?|"
+    r"development policy(?:\s+(?:financing|operation|loan))?|"
+    r"financement\s+(?:de|des)\s+projets?\s+d['’]investissement|"
+    r"programme\s+pour\s+les\s+r[eé]sultats|"
+    r"financement\s+(?:des|de)\s+politiques\s+de\s+d[eé]veloppement)\b",
+    re.IGNORECASE,
+)
+_GLOSSARY_LINE_RE = re.compile(
+    r"^\s*(?:ipf|pforr|p4r|dpf|dpo|dpl|fpi|fpd)\s*[-–—:\t ]+\s*"
+    r"(?:investment project financing|program[- ]for[- ]results(?:\s+financing)?|"
+    r"development policy(?:\s+(?:financing|operation|loan))?|"
+    r"financement\s+(?:de|des)\s+projets?\s+d['’]investissement|"
+    r"programme\s+pour\s+les\s+r[eé]sultats|"
+    r"financement\s+(?:des|de)\s+politiques\s+de\s+d[eé]veloppement)\b",
+    re.IGNORECASE,
+)
+_ABBREV_BLOCK_HEAD_RE = re.compile(
+    r"^\s*(?:#{1,4}\s*)?(?:abbreviations(?:\s+and\s+acronyms)?|"
+    r"acronyms(?:\s+and\s+abbreviations)?|list\s+of\s+acronyms|"
+    r"abr[eé]viations(?:\s+et\s+(?:acronymes|sigles))?|"
+    r"sigles\s+et\s+abr[eé]viations)\b",
+    re.IGNORECASE,
+)
+
+
+def _strip_acronym_glossary_lines(text: str) -> str:
+    """Drop abbreviation/glossary definition lines so incidental acronyms do not fake instrument ambiguity."""
+    kept: list[str] = []
+    in_abbrev_section = False
+    for raw_line in str(text or "").splitlines():
+        stripped = raw_line.strip()
+        if re.match(
+            r"^(?:#{1,4}\s*)?(?:abbreviations(?:\s+and\s+acronyms)?|acronyms(?:\s+and\s+abbreviations)?|list\s+of\s+acronyms|"
+            r"abr[eé]viations(?:\s+et\s+(?:acronymes|sigles))?|sigles\s+et\s+abr[eé]viations)\s*:?\s*$",
+            stripped,
+            re.IGNORECASE,
+        ):
+            in_abbrev_section = True
+            continue
+        if _ABBREV_BLOCK_HEAD_RE.match(stripped) and len(_GLOSSARY_PAIR_RE.findall(stripped)) >= 1:
+            # Prepared blocks collapse paragraph newlines into spaces; drop inline glossary pairs from that block.
+            cleaned = _GLOSSARY_PAIR_RE.sub(" ", raw_line)
+            if cleaned.strip():
+                kept.append(cleaned)
+            continue
+        if in_abbrev_section:
+            if not stripped:
+                continue
+            if re.match(r"^(?:#{1,4}\s+|(?:section|chapter|part)\s+[ivx0-9]+|executive\s+summary|i+\.\s+|1\.\s+)", stripped, re.IGNORECASE):
+                in_abbrev_section = False
+            elif len(stripped) < 120 and re.match(r"^[A-Z0-9&/\-]{2,14}\b", stripped):
+                continue
+        if _GLOSSARY_LINE_RE.match(stripped):
+            continue
+        if len(_GLOSSARY_PAIR_RE.findall(stripped)) >= 2:
+            raw_line = _GLOSSARY_PAIR_RE.sub(" ", raw_line)
+        kept.append(raw_line)
+    return "\n".join(kept)
 
 
 def _context_matches(pattern: str, filenames: str, source_head: str) -> bool:
@@ -313,7 +409,18 @@ def resolve_verified_operation_context(
     the document leaves unresolved and never overrides unique document evidence."""
 
     filenames, source_text = _primary_context_text(prepared)
-    source_head = source_text[:8_000]
+    primary_ids = {
+        item.document_id
+        for item in prepared.documents
+        if item.relationship == "primary"
+    }
+    raw_source_text = "\n".join(
+        item.text
+        for item in prepared.blocks
+        if item.document_id in primary_ids
+    )
+    cleaned_source_text = _strip_acronym_glossary_lines(raw_source_text).casefold()
+    source_head = cleaned_source_text[:8_000]
     warnings: list[str] = []
     notes: list[str] = []
     document = str(doc_type or "Unknown").strip() or "Unknown"
@@ -327,16 +434,16 @@ def resolve_verified_operation_context(
         warnings.append("INSTRUMENT_HINT_UNSUPPORTED")
 
     document_markers = (
-        (r"\bprogram document\b", "Program Document"),
+        (r"\b(?:program document|document de programme)\b", "Program Document"),
         (r"\bprogram paper\b", "Program Paper"),
         (r"\bproject paper\b", "Project Paper"),
         (
-            r"\bproject appraisal document\b|(?:^|[\W_])pad(?:[\W_]|$)",
+            r"\b(?:project appraisal document|document d['’][eé]valuation de projet)\b|(?:^|[\W_])pad(?:[\W_]|$)",
             "PAD",
         ),
-        (r"\bproject concept note\b|(?:^|[\W_])pcn(?:[\W_]|$)", "PCN"),
+        (r"\b(?:project concept note|note conceptuelle de projet)\b|(?:^|[\W_])pcn(?:[\W_]|$)", "PCN"),
         (
-            r"\bproject information document\b|(?:^|[\W_])pid(?:[\W_]|$)",
+            r"\b(?:project information document|document d['’]information sur le projet)\b|(?:^|[\W_])pid(?:[\W_]|$)",
             "PID",
         ),
     )
@@ -370,8 +477,8 @@ def resolve_verified_operation_context(
     # Mid-cycle purpose takes precedence over the paper's generic cover title.
     mid_cycle = []
     for pattern, value in (
-        (r"\badditional financing\b|(?:^|[\W_])af(?:[\W_]|$)", "AF"),
-        (r"\brestructuring paper\b", "Restructuring"),
+        (r"\b(?:additional financing|financement additionnel)\b|(?:^|[\W_])af(?:[\W_]|$)", "AF"),
+        (r"\b(?:restructuring paper|document de restructuration|papier de restructuration)\b", "Restructuring"),
     ):
         if re.search(pattern, filenames) or re.search(pattern, source_head[:500]):
             mid_cycle.append(value)
@@ -382,17 +489,17 @@ def resolve_verified_operation_context(
         warnings.append("DOCUMENT_ROUTE_AMBIGUOUS")
 
     pforr = _context_matches(
-        r"\bprogram(?:-| )for(?:-| )results(?: financing)?\b|\bpforr\b|\bp4r\b",
+        r"\bprogram(?:-| )for(?:-| )results(?: financing)?\b|\bpforr\b|\bp4r\b|\bprogramme\s+pour\s+les\s+r[eé]sultats\b",
         filenames,
         source_head,
     )
     dpf = _context_matches(
-        r"\bdevelopment policy (?:financing|operation)\b|\bdpf\b|\bdpo\b",
+        r"\bdevelopment policy (?:financing|operation)\b|\bdpf\b|\bdpo\b|\bfinancement\s+(?:des|de)\s+politiques\s+de\s+d[eé]veloppement\b",
         filenames,
         source_head,
     )
     ipf = _context_matches(
-        r"\binvestment project financing\b|\bipf\b",
+        r"\binvestment project financing\b|\bipf\b|\bfinancement\s+(?:de|des)\s+projets?\s+d['’]investissement\b",
         filenames,
         source_head,
     )
@@ -430,7 +537,7 @@ def resolve_verified_operation_context(
             # datasheet Financing Instrument grid may have been chunked past it
             # (or dropped) during preparation. Fall back to the sole instrument
             # named across the whole primary source.
-            detected_instrument = _sole_document_instrument(source_text)
+            detected_instrument = _sole_document_instrument(cleaned_source_text)
     if detected_instrument != "Unknown":
         if (
             instrument.casefold() != "unknown"
@@ -444,8 +551,13 @@ def resolve_verified_operation_context(
             else f"instrument_marker:{instrument}"
         )
     elif not structured_instruments and sum((pforr, dpf, ipf)) > 1:
-        instrument = "Unknown"
-        warnings.append("INSTRUMENT_ROUTE_AMBIGUOUS")
+        sole_clean = _sole_document_instrument(cleaned_source_text)
+        if sole_clean != "Unknown":
+            instrument = sole_clean
+            notes.append(f"instrument_sole_fallback:{instrument}")
+        else:
+            instrument = "Unknown"
+            warnings.append("INSTRUMENT_ROUTE_AMBIGUOUS")
 
     # The user's instrument choice (review panel) resolves only what the document leaves open;
     # unique document evidence always wins (2026-11-17).
@@ -830,6 +942,20 @@ def prepare_verified_sources(
                 paragraph_index=paragraph_index,
             ))
         records = _structured_field_records(part)
+        if not any(
+            str(field["field_name"]).casefold()
+            in {"financing instrument", "instrument de financement"}
+            for field in records
+        ):
+            grid_instrument = _extract_datasheet_grid_instrument(raw_text[:25_000])
+            if grid_instrument:
+                records.append({
+                    "field_name": "Financing Instrument",
+                    "field_value": grid_instrument,
+                    "location": "datasheet:financing_instrument",
+                    "paragraph_index": None,
+                    "table_coordinates": None,
+                })
         seen_structured_blocks: set[str] = set()
         for field_index, field in enumerate(records):
             field_name = str(field["field_name"])

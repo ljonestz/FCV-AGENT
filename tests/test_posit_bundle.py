@@ -225,8 +225,8 @@ def test_deploy_creates_configures_and_activates(tmp_path):
     }
     settings = next(c for c in t.calls if c[0] == "PATCH" and c[1] == "/v1/content/new-guid")
     assert settings[3] == {
-        "min_processes": 1, "max_processes": 1, "read_timeout": 1200,
-        "connection_timeout": 1200, "idle_timeout": 1800, "init_timeout": 300,
+        "min_processes": 1, "max_processes": 4, "max_conns_per_process": 2, "load_factor": 0.5,
+        "read_timeout": 1200, "connection_timeout": 1200, "idle_timeout": 1800, "init_timeout": 300,
     }
     assert t.associations == [{"oauth_integration_guid": FAKE_GUID}]
     assert t.vanity == "/fcv-screener/"

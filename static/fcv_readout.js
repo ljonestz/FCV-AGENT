@@ -17,8 +17,6 @@
   const RESPONSIVENESS_INTRO = "Responsiveness is not required of every project. It is good practice where the context and the project's objectives allow it, so read what follows as an opportunity to consider rather than a gap to close.";
   const responsivenessIntroHtml = k => `<p class="fr-note fr-resp-intro" dir="auto">${k.esc(RESPONSIVENESS_INTRO)}</p>`;
 
-  // Limitations sit in a collapsed disclosure on both routes; printing opens it (beforeprint handler).
-  const LIMITS_SUMMARY = 'Limitations of this screening';
   const CLOSING_LINE = 'This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision.';
   const CONTACT_LINE = 'For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.';
 
@@ -133,7 +131,7 @@
 
   // Reviewer notes ("[Verify before sharing: ...]") are pulled out of displayed prose and listed once
   // in Limitations, without internal block hashes or PF-nnn fact ids.
-  const VERIFY_NOTE_RE = /[ \t]*\[Verify before sharing:\s*([^\]]*)\]/gi;
+  const VERIFY_NOTE_RE = /[ \t]*\[(Sentence withheld\.\s*)?Verify before sharing:\s*([^\]]*)\]/gi;
 
   function cleanVerifyNote(note) {
     let t = String(note || '');
@@ -141,13 +139,19 @@
     t = t.replace(/\s*\((?:source )?blocks?\s+(?:B-)?[0-9a-f]{8,}[^)]*\)/gi, '');
     t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\bblocks?\s+(?:B-)?[0-9a-f]{8,}(?:\s*(?:,|and)\s*(?:B-)?[0-9a-f]{8,})*/gi, '');
     t = t.replace(/(?:,\s*)?\bB-[0-9a-f]{10,}\b/g, '');
-    t = t.replace(/(?:\band\s+|,\s*)?\bPF-\d+\b/g, '');
-    // Internal document block ids ("(DOC-ab8b...-B-efa7...)") mean nothing to a task team.
+    t = t.replace(/(?:\band\s+|,\s*|\/\s*)?\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*/g, '');
+    // Internal document block ids ("(DOC-ab8b...-B-efa7...)" or bare "DOC-...") mean nothing to a task team.
     t = t.replace(/\s*\(DOC-[A-Za-z0-9-]+(?:\s*(?:,|;|and)\s*DOC-[A-Za-z0-9-]+)*\)/g, '');
-    // A connector left behind by a removed id ("Check and the...", "Check / against...") is dropped.
+    t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\b(?:block\s+)?DOC-[A-Za-z0-9-]*(?:\.\.\.|\u2026)?/gi, '');
+    // Collapse orphan slashes left between removed IDs ("/ /", "and /", "against /").
+    t = t.replace(/(?:\s*\/\s*){2,}/g, ' ');
+    t = t.replace(/(?:^|\s)\/(?=\s*(?:[,.;:)]|$))/g, '');
+    // A connector left behind by a removed id ("Check and the...", "Check / against...", "Check against that...") is dropped.
     t = t.replace(/^(\s*(?:Check|See|Compare|Confirm))\s+(?:(?:and|\/|,|;)\s+)+/i, '$1 ');
+    t = t.replace(/^(\s*(?:Check|See|Compare|Confirm))\s+(?:against|in|of|from|with|to)\s+(?=(?:that|whether|if)\b)/i, '$1 ');
+    t = t.replace(/\b(against|and|in|of|from|with|to)\s+\/\s+/gi, '$1 ');
     // A lead clause left with no object ("Check  and :") is dropped.
-    t = t.replace(/^\s*(?:Check|See|Compare)(?:\s|,|and)*:\s*/i, '');
+    t = t.replace(/^\s*(?:Check|See|Compare)(?:\s|,|and|\/)*:\s*/i, '');
     t = t.replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.;:])/g, '$1').trim();
     return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
   }
@@ -161,9 +165,9 @@
     if (/\((?:PF|RG|CE|ER|EV)-\d/.test(value)) value = value.replace(INTERNAL_IDS_RE, '');
     if (value.indexOf('[') < 0) return value;
     let found = false;
-    const out = value.replace(VERIFY_NOTE_RE, (m, note) => {
+    const out = value.replace(VERIFY_NOTE_RE, (m, withheld, note) => {
       found = true;
-      const clean = cleanVerifyNote(note);
+      const clean = cleanVerifyNote((withheld ? 'Sentence withheld. ' : '') + note);
       const key = clean.toLowerCase();
       if (clean && sink && !sink.some(x => x.toLowerCase() === key)) sink.push(clean);
       return '';
@@ -190,6 +194,28 @@
 
   // Display order for normal priorities: High, Medium, Low, then anything else; stable within a level.
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2 };
+  // Map Stage 3 1-based priority numbers in "Priority N" / "Priorities N, M" to reordered display ranks.
+  function remapPriorityRefs(text, rankMap) {
+    if (!text || !rankMap) return text;
+    return String(text).replace(
+      /\b(Priorit(?:y|ies)\s+)(\d+(?:\s*(?:,|and|&|-|–)\s*\d+)*)/gi,
+      (full, prefix, nums) => {
+        const hasRange = /[-–]/.test(nums);
+        const mapped = nums.replace(/\d+/g, m => String(rankMap[Number(m)] || m));
+        if (!hasRange && /^Priorities\b/i.test(prefix)) {
+          const listNums = (mapped.match(/\d+/g) || []).map(Number);
+          if (listNums.length > 1) {
+            listNums.sort((a, b) => a - b);
+            const tail = listNums.pop();
+            const usesAnd = /\band\b|&/i.test(nums);
+            return prefix + (usesAnd ? `${listNums.join(', ')} and ${tail}` : listNums.join(', '));
+          }
+        }
+        return prefix + mapped;
+      }
+    );
+  }
+
   function orderByLevel(priorities) {
     return (Array.isArray(priorities) ? priorities : []).map((p, index) => ({ p, index }))
       .sort((a, b) => {
@@ -371,6 +397,49 @@
       return `<p class="fr-p fr-research-intro">${esc(lead)}</p><ul class="fr-research-list">${items}</ul>`;
     }
 
+    const KIND_LABELS = {
+      cpf: 'Country strategy',
+      cen: 'Country Engagement Note',
+      cpf_summary: 'Country strategy (web)',
+      plr: 'Performance and Learning Review',
+      pad: 'Project document',
+      icr: 'Implementation Completion Report',
+      peer_lesson: 'Peer lesson',
+    };
+
+    function cleanProgrammeKind(rawKind) {
+      const raw = String(rawKind || '').trim();
+      if (!raw) return '';
+      const mapped = KIND_LABELS[raw.toLowerCase()];
+      return mapped || raw.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function cleanProgrammeTitle(rawTitle, url) {
+      let text = plainText(rawTitle).replace(/\s+/g, ' ').trim();
+      if (text && text.length % 2 === 0 && /^[0-9A-Fa-f]{16,}$/.test(text)) {
+        try {
+          const bytes = new Uint8Array(text.length / 2);
+          for (let i = 0; i < text.length; i += 2) bytes[i / 2] = parseInt(text.slice(i, i + 2), 16);
+          const decoded = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\s+/g, ' ').trim();
+          if (decoded && !/[\x00-\x1f\x7f]/.test(decoded)) text = decoded;
+        } catch (e) {}
+      }
+      const lower = text.toLowerCase();
+      const generic = lower === 'world bank document' || lower === 'document' || lower === 'pdf' || lower === 'untitled';
+      const isUrlOrHost = !text || generic || /^https?:\/\//i.test(text) || (url && lower === url.toLowerCase()) ||
+        (!/\s/.test(text) && text.includes('.') && !/[()[\]]/.test(text));
+      if (isUrlOrHost && url) {
+        try {
+          const parsed = new URL(url);
+          let seg = decodeURIComponent((parsed.pathname || '').replace(/\/+$/, '').split('/').pop() || '');
+          seg = seg.replace(/\.(pdf|docx?|html?)$/i, '').replace(/[-_]+/g, ' ').trim();
+          if (seg && !/^\d+$/.test(seg) && seg.length >= 4) return seg.slice(0, 140);
+          if (parsed.hostname) return `World Bank source (${parsed.hostname})`;
+        } catch (e) {}
+      }
+      return text || url;
+    }
+
     function programmeSourcesHtml(ctx) {
       if (!ctx || typeof ctx !== 'object') return '';
       const basis = String(ctx.cpf_basis || '').trim();
@@ -383,8 +452,8 @@
         const url = safeUrl(src.url);
         if (!url || seen.has(url)) continue;
         seen.add(url);
-        const title = plainText(src.title) || url;
-        const kind = String(src.kind || '').toUpperCase();
+        const title = cleanProgrammeTitle(src.title, url);
+        const kind = cleanProgrammeKind(src.kind);
         const pid = String(src.project_id || '').trim();
         const dt = String(src.date || '').trim();
         const tag = src.is_peer ? 'Peer FCV lesson (illustrative only)' : [kind, pid, dt].filter(Boolean).join(' · ');
@@ -450,6 +519,10 @@
     // A tile with a `summary` shows that one-sentence judgment instead of a rating label and meter.
     // An `overview` tile (normal route, 2026-11-27) carries the Opening assessment in one coloured box.
     function scoreTile(t) {
+      if (Array.isArray(t.paras)) {
+        const body = t.paras.map(x => `<p class="fr-sc-ov-text" dir="auto">${esc(x.head)}${x.rest ? ` <span class="fr-sc-ov-rest">${esc(x.rest)}</span>` : ''}</p>`).join('');
+        return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(t.label || 'Summary')}</div>${body}</div>`;
+      }
       if (t.overview !== undefined) {
         const rest = t.overviewRest ? ` <span class="fr-sc-ov-rest">${esc(t.overviewRest)}</span>` : '';
         return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(t.label || 'Snapshot')}</div><p class="fr-sc-ov-text" dir="auto">${esc(t.overview)}${rest}</p></div>`;
@@ -464,14 +537,14 @@
     function scorecard(tiles, count) {
       const tileHtml = tiles.map(scoreTile).join('');
       const summaryMode = tiles.some(t => t.summary !== undefined);
-      const overviewMode = tiles.some(t => t.overview !== undefined);
+      const overviewMode = tiles.some(t => t.overview !== undefined || Array.isArray(t.paras));
       const pills = (count.pills || []).map(p => `<span class="fr-pill ${p.cls}">${esc(p.text)}</span>`).join('');
       // With priorities, the tile is a jump link to them; the route fills in the section id at the end.
-      const linked = Number(count.number) > 0;
+      const linked = Number(count.number) > 0 && !count.nolink;
       const countTag = linked ? `<a class="fr-sc-count fr-sc-count-link" href="#${PRIORITIES_HREF}" aria-label="Go to the priority actions">` : '<div class="fr-sc-count">';
       const countEnd = linked ? '</a>' : '</div>';
       const lead = overviewMode ? OVERVIEW_LEAD : (summaryMode ? SUMMARY_CARD_LEAD : SCORECARD_LEAD);
-      return `<p class="fr-sc-lead">${esc(lead)}</p><section class="fr-scorecard${overviewMode ? ' fr-scorecard-ov' : ''}" aria-label="${overviewMode || summaryMode ? 'Assessment summary' : 'Assessment ratings'}">${tileHtml}${countTag}<div class="fr-sc-count-lbl">${esc(count.label)}</div><div class="fr-sc-count-num">${Number(count.number) || 0}</div>${pills ? `<div class="fr-sc-pills">${pills}</div>` : ''}${count.def ? `<div class="fr-sc-count-def">${esc(count.def)}</div>` : ''}${countEnd}</section>`;
+      return `${count.nolead ? '' : `<p class="fr-sc-lead">${esc(lead)}</p>`}<section class="fr-scorecard${overviewMode ? ' fr-scorecard-ov' : ''}" aria-label="${overviewMode || summaryMode ? 'Assessment summary' : 'Assessment ratings'}">${tileHtml}${countTag}<div class="fr-sc-count-lbl">${esc(count.label)}</div><div class="fr-sc-count-num">${Number(count.number) || 0}</div>${pills ? `<div class="fr-sc-pills">${pills}</div>` : ''}${count.def ? `<div class="fr-sc-count-def">${esc(count.def)}</div>` : ''}${countEnd}</section>`;
     }
 
     // Rows without a `value` key show the judgment only (no rating pill).
@@ -502,9 +575,9 @@
     }
 
     // Collapsed disclosure; a positive item count is shown after the summary, e.g. "... to confirm (6)".
-    function disclosure(summary, bodyHtml, count) {
+    function disclosure(summary, bodyHtml, count, open) {
       const label = Number.isInteger(count) && count > 0 ? `${summary} (${count})` : summary;
-      return `<details class="fr-disc"><summary class="fr-disc-sum"><span>${esc(label)}</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body">${bodyHtml}</div></details>`;
+      return `<details class="fr-disc"${open ? ' open' : ''}><summary class="fr-disc-sum"><span>${esc(label)}</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body">${bodyHtml}</div></details>`;
     }
 
     function checkItems(items) {
@@ -570,17 +643,6 @@
   const OVERVIEW_LEAD = 'This snapshot is a high-level AI reading of the project package. It does not reflect a formal WBG or FCV Group designation. The full sensitivity and responsiveness assessment follows below.';
   const SUMMARY_CARD_LEAD = 'The summaries below are a high-level AI reading of the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
 
-  // One-sentence headline for a summary card: the first sentence of the full judgment.
-  function headline(k, text) {
-    return k.takeSentences(stripBold(String(text || '').split(/\n\s*\n/)[0] || ''), 1).head;
-  }
-
-  // Zero gets no line: an empty list can mean a withheld or incomplete stage, not "none needed".
-  function countDef(n, one, many) {
-    if (!n) return '';
-    return n === 1 ? `1 ${one} is identified by the FCV Screener.` : `${n} ${many} are identified by the FCV Screener.`;
-  }
-
   function priorityTitle(title) {
     return String(title || 'Priority action').replace(/^\s*Priority\s+\d+\s*(?:[·•:.\-–]\s*)?/i, '').trim() || 'Priority action';
   }
@@ -591,20 +653,31 @@
     return labels.filter(l => counts[l.key]).map(l => ({ text: `${prefix || ''}${counts[l.key]} ${l.text}`, cls: l.cls }));
   }
 
-  // Due-diligence checklist (2026-11-29): default-on, stage-calibrated, unnumbered collapsible disclosure in the bottom reference band.
-  function ddChecklistSection(k, dd) {
+  // Due-diligence checklist (2026-11-29; 2026-12-04 restructure): all seven questions, open by default. Structured
+  // rows show a muted indicative read and Shows / Missing / To check; saved sessions with a single note still render.
+  function ddChecklistSection(k, dd, h) {
     if (!dd || typeof dd !== 'object') return '';
     const rows = (Array.isArray(dd.dd_checklist) ? dd.dd_checklist : [])
-      .filter(r => r && typeof r === 'object' && r.question && r.note).slice(0, 6);
+      .filter(r => r && typeof r === 'object' && r.question && r.note).slice(0, 7);
     if (!rows.length) return '';
-    const items = rows.map((r, i) => `<div class="fr-check fr-dd-row"><span class="fr-check-num">${String(i + 1).padStart(2, '0')}</span><div><h4 class="fr-check-title">${k.esc(r.element || '')}</h4><p class="fr-dd-q" dir="auto">${k.esc(r.question)}</p><p dir="auto" class="fr-p">${k.esc(r.note)}</p></div></div>`).join('');
+    const field = (label, text) => text ? `<p dir="auto" class="fr-p fr-dd-field"><strong>${label}:</strong> ${k.esc(text)}</p>` : '';
+    const items = rows.map((r, i) => {
+      const read = r.read_label ? `<p class="fr-dd-read" dir="auto">Indicative read: ${k.esc(r.read_label)}</p>` : '';
+      const body = (r.shows || r.missing || r.check)
+        ? field('Shows', r.shows) + field('Missing', r.missing) + field('To check', r.check)
+        : `<p dir="auto" class="fr-p">${k.esc(r.note)}</p>`;
+      return `<div class="fr-check fr-dd-row"><span class="fr-check-num">${String(i + 1).padStart(2, '0')}</span><div><h4 class="fr-check-title">${k.esc(r.element || '')}</h4><p class="fr-dd-q" dir="auto">${k.esc(r.question)}</p>${read}${body}</div></div>`;
+    }).join('');
     const colLabel = String(dd.dd_checklist_column || '').trim();
-    const calNote = String(dd.dd_checklist_calibration || '').trim();
-    const summaryLabel = colLabel ? `Due-Diligence Checklist · ${colLabel}` : 'Due-Diligence Checklist for this review';
-    const intro = calNote
-      ? `<p class="fr-intro"><strong>${k.esc(calNote)}</strong> Notes say what the package shows on each question and where to look; they are not ratings.</p>`
+    const structured = rows.some(r => r.read_label || r.shows || r.missing || r.check);
+    const summaryLabel = colLabel ? `FCV due-diligence questions · ${colLabel}` : 'FCV due-diligence questions';
+    const introText = String(dd.dd_checklist_intro || '').trim();
+    const defs = String(dd.dd_checklist_read_definitions || '').trim();
+    const intro = structured && introText
+      ? `<p class="fr-intro">${k.esc(introText)}${defs ? ` <span class="fr-dd-defs">${k.esc(defs)}</span>` : ''}</p>`
       : `<p class="fr-intro">These questions follow the FCV due-diligence review${colLabel ? ` (${k.esc(colLabel)})` : ''}. The notes say what the package shows on each question and where to look; they are not ratings.</p>`;
-    return k.section('fr-dd', k.disclosure(summaryLabel, intro + items, rows.length));
+    const heading = typeof h === 'function' ? h('Due-Diligence Checklist') : '';
+    return k.section('fr-dd', heading + k.disclosure(summaryLabel, intro + items, rows.length, true));
   }
 
   // Sector content (design v3, readout option C): one grey provenance line, plus a closed panel of at most two
@@ -630,40 +703,123 @@
     return out;
   }
 
+  // Executive summary and Detailed note views (readout restructure, editorial rules 2026-12-04). The tab
+  // handler is self-contained so the Share .html export keeps working tabs.
+  const VIEW_TAB_HANDLER = "var a=this.closest('.fr-readout'),v=this.getAttribute('data-fr-tab'),t=this;Array.prototype.forEach.call(a.querySelectorAll('[data-fr-view]'),function(x){x.hidden=x.getAttribute('data-fr-view')!==v});Array.prototype.forEach.call(a.querySelectorAll('[data-fr-tab]'),function(b){b.setAttribute('aria-selected',String(b===t))})";
+  const BASIS_JUDGMENT = "Sensitivity and responsiveness judgments are the tool's own, not an official WBG classification, and this note is not a compliance, eligibility, adequacy or clearance decision.";
+  const BASIS_ABSENCE = 'Where the note says something is missing, it means it was not found in the documents supplied.';
+
+  function viewTabs(k) {
+    const tab = (key, label, on) => `<button type="button" class="fr-view-tab" role="tab" data-fr-tab="${key}" aria-selected="${on}" onclick="${VIEW_TAB_HANDLER}">${k.esc(label)}</button>`;
+    return `<div class="fr-view-tabs" role="tablist" aria-label="Readout views" data-copy-skip>${tab('summary', 'Executive summary', true)}${tab('detail', 'Detailed note', false)}</div>`;
+  }
+
+  // Grey basis line at the end of the detailed note: provenance, the standard judgment and absence sentences,
+  // run notices and the contact line. Statements flagged for a human check stay visible here.
+  function basisLine(k, lines, verifyNotes) {
+    const text = lines.map(t => String(t || '').trim()).filter(Boolean).join(' ');
+    return `<section class="fr-section fr-basis-sec"><p class="fr-note fr-basis" dir="auto">${k.esc(text)} ${k.esc(CONTACT_LINE)}</p>${k.verifyList(verifyNotes)}</section>`;
+  }
+
+  function guidanceAndSources(k, guidesHtml, researchHtml) {
+    const body = guidesHtml + (researchHtml ? `<div class="out-body fr-research-body">${researchHtml}</div>` : '');
+    return body ? `<section class="fr-section fr-guidance">${k.disclosure('Guidance and sources', body)}</section>` : '';
+  }
+
+  // Normal-route "Where" column: the distinct document elements the actions name, in order.
+  function priorityWhere(p) {
+    const seen = new Set();
+    return (Array.isArray(p.actions) ? p.actions : []).map(a => String((a && a.document_element) || '').split(/[,(]/)[0].trim())
+      .filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 3).join('; ');
+  }
+
+  function prioritySummaryTable(k, ordered) {
+    const rows = ordered.map(({ p }, i) => `<tr><td>${i + 1}</td><td dir="auto">${k.esc(priorityTitle(p.title))}</td><td>${k.levelPill(p.risk_level)}</td><td dir="auto">${k.esc(priorityWhere(p))}</td></tr>`).join('');
+    return `<table class="fr-pri-table"><thead><tr><th>#</th><th>Priority action</th><th>Priority</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function beforeReviewLabel(dd) {
+    return String((dd && dd.next_review_label) || '').trim() || 'next review';
+  }
+
+  // Executive summary view shared by both routes: the Summary box with the count tile, the numbered
+  // priorities (bold title, optional pill, one summary line) and the "Before the [stage] review" close.
+  function summaryView(k, paras, countTile, items, br, dd, heading) {
+    const tile = { key: 'overview', label: 'Summary', paras: paras.map(t => k.takeSentences(t, 1)) };
+    let html = k.scorecard([tile], countTile);
+    if (items.length) {
+      html += k.sub(heading) + `<ol class="fr-sum-pri">${items.map(it => `<li dir="auto"><strong>${k.esc(it.title)}</strong>${it.after || ''}${it.line ? `<span class="fr-sum-pri-text">${k.esc(it.line)}</span>` : ''}</li>`).join('')}</ol>`;
+    }
+    if (br && String(br.for_review || '').trim()) {
+      const label = beforeReviewLabel(dd);
+      const after = String((dd && dd.after_review_label) || '').trim() || 'After approval';
+      html += k.sub(`Before the ${label}`)
+        + `<p dir="auto" class="fr-p"><strong>For the ${k.esc(label)}:</strong> ${k.esc(br.for_review)}</p>`
+        + (String(br.after_approval || '').trim() ? `<p dir="auto" class="fr-p"><strong>${k.esc(after)}:</strong> ${k.esc(br.after_approval)}</p>` : '');
+    }
+    return `<section class="fr-view fr-view-summary" data-fr-view="summary" role="tabpanel">${html}</section>`;
+  }
+
+  function execSummaryView(k, d, ordered, cr, dd) {
+    const paras = (cr.summary || []).map(t => String(t || '').trim()).filter(Boolean);
+    const countTile = { label: 'Priority actions', number: ordered.length, nolink: true, nolead: true, pills: countPills(ordered.map(x => x.p), p => String(p.risk_level || '').toLowerCase(), [
+      { key: 'high', text: 'high priority', cls: 'fr-pill-high' }, { key: 'medium', text: 'medium priority', cls: 'fr-pill-medium' }, { key: 'low', text: 'low priority', cls: 'fr-pill-low' }]) };
+    const items = ordered.map(({ p }) => {
+      const c = p.concise && typeof p.concise === 'object' ? p.concise : {};
+      return { title: String(c.title || '').trim() || priorityTitle(p.title), after: ` ${k.levelPill(p.risk_level)}`, line: String(c.summary || c.why || '').trim() };
+    });
+    const br = cr.before_review && typeof cr.before_review === 'object' ? cr.before_review : null;
+    return summaryView(k, paras, countTile, items, br, dd, 'Priority actions');
+  }
+
   function renderNormal(k, data) {
     const verifyNotes = [];
     const d = scrubDeep(data || {}, verifyNotes);
     const h = k.numbering();
     const s = parseStage3Sections(d.stage3Markdown);
     const priorities = Array.isArray(d.priorities) ? d.priorities.slice(0, 5) : [];
-    // Ratings stay in the data (ITS parity) but are not displayed; each card shows a one-sentence judgment.
-    let head = d.noticesHtml || '';
-    const dd = d.ddChecklist && typeof d.ddChecklist === 'object' ? d.ddChecklist : null;
-    if (dd && dd.review_stage_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.review_stage_notice)}</p>`;
-    if (dd && dd.model_fallback_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.model_fallback_notice)}</p>`;
-    // 2026-11-27 (owner): the Opening assessment replaces the two S/R snapshot tiles and appears once, at the top.
-    // Without an Opening assessment the S/R tiles stay as before.
-    // Same test as the Word export (split_opening_assessment): only an Opening Assessment heading fills the box.
-    const overviewTop = Boolean(s.found && s.snapshot && s.snapshotHeading);
-    // Parity with the climate box: opening sentence bold, the rest regular.
-    const snapSplit = overviewTop ? k.takeSentences(s.snapshot, 1) : { head: '', rest: '' };
-    head += k.scorecard(overviewTop ? [{ key: 'overview', label: 'Snapshot', overview: snapSplit.head, overviewRest: snapSplit.rest }] : [
-      { key: 'sensitivity', label: 'FCV Sensitivity', summary: headline(k, d.sensitivitySummary), def: DEFINITIONS.sensitivity },
-      { key: 'responsiveness', label: 'FCV Responsiveness', summary: headline(k, d.responsivenessSummary), def: DEFINITIONS.responsiveness },
-    ], { label: 'Priority actions', number: priorities.length, def: countDef(priorities.length, 'priority action', 'priority actions'), pills: countPills(priorities, p => String(p.risk_level || '').toLowerCase(), [
-      { key: 'high', text: 'high priority', cls: 'fr-pill-high' }, { key: 'medium', text: 'medium priority', cls: 'fr-pill-medium' }, { key: 'low', text: 'low priority', cls: 'fr-pill-low' }]) });
+    // Display order only (High, Medium, Low); extras keep the original index for Go Deeper and warnings.
+    const ordered = orderByLevel(priorities);
+    const reordered = ordered.some((item, idx) => item.index !== idx);
+    const rankMap = reordered ? Object.fromEntries(ordered.map((item, idx) => [item.index + 1, idx + 1])) : null;
+    const rawCr = d.conciseReadout && typeof d.conciseReadout === 'object' ? d.conciseReadout : {};
+    const cr = !rankMap ? rawCr : Object.assign({}, rawCr, {
+      review_close: (Array.isArray(rawCr.review_close) ? rawCr.review_close : []).map(t => remapPriorityRefs(t, rankMap)),
+      before_review: rawCr.before_review && typeof rawCr.before_review === 'object'
+        ? Object.fromEntries(Object.entries(rawCr.before_review).map(([key, val]) => [key, typeof val === 'string' ? remapPriorityRefs(val, rankMap) : val]))
+        : rawCr.before_review,
+    });
+    const rawDd = d.ddChecklist && typeof d.ddChecklist === 'object' ? d.ddChecklist : null;
+    const dd = !(rankMap && rawDd) ? rawDd : Object.assign({}, rawDd, {
+      dd_checklist: (Array.isArray(rawDd.dd_checklist) ? rawDd.dd_checklist : []).map(r => (r && typeof r === 'object'
+        ? Object.assign({}, r, {
+            shows: typeof r.shows === 'string' ? remapPriorityRefs(r.shows, rankMap) : r.shows,
+            missing: typeof r.missing === 'string' ? remapPriorityRefs(r.missing, rankMap) : r.missing,
+            check: typeof r.check === 'string' ? remapPriorityRefs(r.check, rankMap) : r.check,
+            note: typeof r.note === 'string' ? remapPriorityRefs(r.note, rankMap) : r.note,
+          })
+        : r)),
+    });
+    // Tabs only when the run wrote an executive summary; older runs show the detailed note alone.
+    const hasSummary = Array.isArray(cr.summary) && cr.summary.some(t => String(t || '').trim());
+    // Ratings stay in the data (ITS parity) but are not displayed.
+    let top = d.noticesHtml || '';
+    if (dd && dd.review_stage_notice) top += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.review_stage_notice)}</p>`;
 
     let html = '';
+    // One-sentence paragraphs are not bolded (house style); longer ones keep a bold opening sentence.
+    if (s.framing) html += `<div class="fr-note-intro">${k.limitParagraphs(splitParagraphs(stripBold(s.framing)))}</div>`;
+    if (priorities.length && d.advisoryText) html += k.advisory(d.advisoryText);
     if (s.found) {
-      html += k.section('fr-exec', h('Executive Summary')
-        + (s.snapshot && !overviewTop ? k.infoBox('Assessment snapshot', `<strong>${k.esc(s.snapshot)}</strong>`) : '')
+      html += k.section('fr-exec', h('Overall Assessment')
+        + (s.snapshot ? k.prose(s.snapshot) : '')
         + (s.leadRest ? k.prose(s.leadRest) : '')
         + (s.context ? k.sub('Operational context') + k.prose(s.context) : '')
         + (s.strengths ? k.sub('Strengths') + k.prose(s.strengths) : '')
         + (s.gaps ? k.sub('Potential gaps') + k.prose(s.gaps) : '')
         + s.other.map(o => (o.heading ? k.sub(o.heading) : '') + k.prose(o.body)).join(''));
     } else if (String(d.stage3Markdown || '').trim()) {
-      html += k.section('fr-exec', h('Executive Summary') + `<div class="fr-md">${k.md(d.stage3Markdown)}</div>`);
+      html += k.section('fr-exec', h('Overall Assessment') + `<div class="fr-md">${k.md(d.stage3Markdown)}</div>`);
     }
 
     const risk = d.riskExposure || {};
@@ -687,16 +843,17 @@
 
     if (priorities.length) {
       const n = priorities.length;
-      const intro = k.infoBox('', `<strong>Based on a three-stage assessment of the project documents, ${n} priority ${n === 1 ? 'action has' : 'actions have'} been identified</strong> to strengthen FCV sensitivity and responsiveness in the design and delivery of this project.` + k.advisory(d.advisoryText));
-
-      // Display order only (High, Medium, Low); extras keep the original index for Go Deeper and warnings.
-      const cards = orderByLevel(priorities).map(({ p, index }, i) => {
+      const lead = String(cr.priorities_transition || '').trim();
+      const cards = ordered.map(({ p, index }, i) => {
         const actions = Array.isArray(p.actions) ? p.actions : [];
         const actionsHtml = actions.length ? `<ol class="fr-actions">${actions.map(a => `<li>${a.document_element ? `<strong>${k.esc(a.document_element)}:</strong> ` : ''}${k.esc(stripTagNotes(a.guidance))}</li>`).join('')}</ol>` : '';
-        const cycleText = stripTagNotes(p.implementation_note || (p.project_cycle && p.project_cycle.primary_text) || '');
-        const cycleLabel = p.implementation_note ? 'Implementation note' : ((p.project_cycle && p.project_cycle.primary_label) || 'When to address');
+        const who = [p.who_acts ? `Who acts: ${p.who_acts}` : '', p.resources ? `Resources: ${p.resources}` : ''].filter(Boolean).join(' · ');
+        const noteText = stripTagNotes(p.implementation_note || (p.project_cycle && p.project_cycle.primary_text) || '');
+        const cycleText = [noteText, who].filter(Boolean).join(' ');
+        const cycleLabel = p.implementation_note || who ? 'Implementation note' : ((p.project_cycle && p.project_cycle.primary_label) || 'When to address');
         const sectorTag = Array.isArray(p.sector_cards) && p.sector_cards.length ? '<span class="fr-sector-tag">Informed by sector lens</span>' : '';
-        const sup = k.metaSegments([[k.levelPill(p.risk_level)], [k.esc(p.fcv_dimension || ''), 'fr-meta-dim'], [k.esc(k.timingLabel(p.action_timing)), 'fr-meta-time'], [sectorTag]]);
+        // Timing is the same on every card, so it is no longer shown (2026-12-04).
+        const sup = k.metaSegments([[k.levelPill(p.risk_level)], [k.esc(p.fcv_dimension || ''), 'fr-meta-dim'], [sectorTag]]);
         return k.priorityCard({
           id: `fr-priority-${i + 1}`, rank: i + 1, open: i === 0, supHtml: sup, title: priorityTitle(p.title), srcIndex: index,
           zones: [{ label: 'The gap', html: k.prose(stripTagNotes(p.the_gap)) }, { label: 'Why it matters', html: k.prose(stripTagNotes(p.why_it_matters)) },
@@ -706,41 +863,39 @@
           extraHtml: typeof d.priorityExtras === 'function' ? d.priorityExtras(p, index) : '',
         });
       }).join('');
-      html += k.section('fr-cards-sec', h('Priority Actions for the Task Team') + intro + (s.framing ? k.prose(s.framing) : '') + k.cards(cards, n) + sectorChecksHtml(k, d));
+      const close = (Array.isArray(cr.review_close) ? cr.review_close : []).map(t => String(t || '').trim()).filter(Boolean);
+      const closeHtml = close.length ? `<div class="fr-review-close">${k.sub(`Before the ${beforeReviewLabel(dd)}`)}${k.paragraphs(close)}</div>` : '';
+      html += k.section('fr-cards-sec', h('Priority Actions for the Task Team') + (lead ? k.intro(lead) : '')
+        + prioritySummaryTable(k, ordered) + k.cards(cards, n) + sectorChecksHtml(k, d) + closeHtml);
     }
 
-    const smaller = (Array.isArray(d.smallerPoints) ? d.smallerPoints : []).filter(x => x && x.title);
-    if (smaller.length) {
-      html += k.section('fr-checks', h('Smaller Points to Check During Preparation')
-        + k.disclosure('Smaller checks for the project team to confirm', '<p class="fr-intro">These smaller checks are separate from the priority actions. Most can be confirmed quickly during preparation.</p>' + k.checkItems(smaller), smaller.length));
-    }
+    html += ddChecklistSection(k, dd, h);
 
     if (d.watchHtml) {
+      // One collapsed disclosure; the item count comes from the rendered paragraphs or list items.
+      const watchCount = (String(d.watchHtml).match(/<p[\s>]|<li[\s>]/g) || []).length;
       html += k.section('fr-watch', h('Watch List for Supervision')
-        + k.disclosure('Risks to monitor during implementation', '<p class="fr-intro">These are FCV risks or dynamics the team cannot act on now but should monitor during implementation. They do not affect the FCV ratings above.</p>' + d.watchHtml));
+        + k.disclosure('Points to follow during supervision', d.watchHtml, watchCount || undefined));
     }
     html += d.tailHtml || '';
 
-    const guides = NORMAL_GUIDANCE.map(g => guideItem(k, g, '')).join('');
-    if (guides) html += k.section('fr-guidance', h('Relevant WBG Guidance') + k.disclosure('Selected WBG resources for the team', guides, NORMAL_GUIDANCE.length));
-
-    html += ddChecklistSection(k, dd);
-
     // A failed web search leaves only a one-line notice as the brief; say so plainly instead of showing it as sources.
     const researchFailed = RESEARCH_FAILED_RE.test(String(d.researchBrief || ''));
-    const limits = [
-      ...provenanceLimits(d.fileNames, researchFailed ? '' : d.researchBrief),
+    html += basisLine(k, [
+      ...provenanceLimits(d.fileNames, researchFailed ? '' : d.researchBrief, 'Where the note says that a document could not be read'),
       programmeBasisLimit(d.programmeContext),
       researchFailed ? RESEARCH_FAILED_NOTE : '',
       d.partial ? 'This run is partial; some sections may be missing.' : '',
       dd && !(Array.isArray(dd.dd_checklist) && dd.dd_checklist.length) ? (dd.dd_checklist_note || '') : '',
-      NORMAL_LIMITATION,
-    ];
-    html += k.section('fr-limits-sec', h('Limitations') + k.disclosure(LIMITS_SUMMARY, k.limitsBox(limits, verifyNotes)));
-    const progHtml = k.programmeSourcesHtml(d.programmeContext);
-    const combinedResearchHtml = ((d.researchHtml && !researchFailed) ? d.researchHtml : '') + progHtml;
-    if (combinedResearchHtml) html += `<details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body out-body">${combinedResearchHtml}</div></details>`;
-    return linkPriorities(`<article class="fr-readout fr-route-fcv">${head}${k.toc(h.list)}${html}${k.closing()}</article>`, h.list);
+      BASIS_JUDGMENT, BASIS_ABSENCE,
+    ], verifyNotes);
+    const guides = NORMAL_GUIDANCE.map(g => guideItem(k, g, '')).join('');
+    const research = ((d.researchHtml && !researchFailed) ? d.researchHtml : '') + k.programmeSourcesHtml(d.programmeContext);
+    html += guidanceAndSources(k, guides, research);
+
+    const detail = `${k.toc(h.list)}${html}`;
+    if (!hasSummary) return linkPriorities(`<article class="fr-readout fr-route-fcv">${top}${detail}</article>`, h.list);
+    return linkPriorities(`<article class="fr-readout fr-route-fcv fr-has-views">${top}${viewTabs(k)}${execSummaryView(k, d, ordered, cr, dd)}<section class="fr-view fr-view-detail" data-fr-view="detail" role="tabpanel" hidden>${detail}</section></article>`, h.list);
   }
   const THEME_QUESTIONS = {
     'Climate risks, design and delivery': 'Does the project address interacting climate and FCV risks in design and delivery?',
@@ -800,16 +955,35 @@
   }
 
   function safeUrl(url) {
-    return /^https?:\/\//i.test(String(url || '')) ? String(url) : '';
+    const value = String(url || '').trim();
+    return !/[\x00-\x1f\x7f]/.test(value) && /^https?:\/\//i.test(value) ? value : '';
   }
 
-  // Fallback overview text saved before the wording change; shown with the current sentence instead.
-  const LIMITS_FALLBACK_NOTE = 'No short summary is shown for this run because it could not be checked against the project documents. The findings and priority actions above are unaffected.';
-  const FALLBACK_OVERVIEW = 'A short summary is not shown for this run because it could not be checked against the project documents. The findings and priorities below remain available; read them alongside the limitations at the end of this note.';
   const LEGACY_FALLBACK_OVERVIEW = [
     'The automated Summary could not be independently verified. The operational context and assessment findings provide the available analysis.',
     'Use the ranked operational priorities and points to check as the basis for review. Confirm the stated evidence limitations before relying on the brief.',
   ];
+  const FALLBACK_BASIS_NOTE = 'No overall assessment is shown for this run because it could not be checked against the project documents; the findings and priorities are unaffected.';
+  // Run telemetry and generic disclaimers never reach the reader (defect 3; caveats are stated once).
+  const TELEMETRY_RE = /review snapshot|preview-[0-9a-f]{6,}|\bsnapshot sha|does not constitute/i;
+
+  // "Where in the PAD": the readout's location, else the drafting target in reader casing.
+  // Reader sentences that point at sections the detailed note no longer has; display only (the stored
+  // reader is unchanged). Mirrors _without_removed_sections in climate_verified_render.py.
+  function withoutRemovedSections(text) {
+    return String(text || '').replace(/\s*Smaller points to check follow these priorities\./g, '')
+      .replace(/;\s*review the assessment findings and points to\s+check below\./g, '.')
+      .replace(/\s*Review the assessment findings and points to\s+check below\./g, '').trim();
+  }
+
+  function climateWhere(entry, p, draftingAllowed) {
+    const where = String((entry && entry.where) || '').trim();
+    if (where) return where;
+    const cur = draftingAllowed && p.current_document_drafting ? p.current_document_drafting : null;
+    if (!cur) return '';
+    const section = titleKey(cur.target_section);
+    return section || titleKey(cur.target_document);
+  }
 
   function renderClimate(k, reader, opts) {
     const verifyNotes = [];
@@ -817,6 +991,9 @@
     const r = reader && typeof reader === 'object' ? scrubDeep(reader, verifyNotes) : {};
     const o = opts || {};
     const h = k.numbering();
+    const dd = o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null;
+    const ro = dd && dd.climate_readout && typeof dd.climate_readout === 'object' ? scrubDeep(dd.climate_readout, verifyNotes) : {};
+    const roByRank = new Map((Array.isArray(ro.priorities) ? ro.priorities : []).filter(x => x && Number.isInteger(Number(x.rank))).map(x => [Number(x.rank), x]));
     const judgments = Array.isArray(r.judgments) ? r.judgments : [];
     const judgment = key => judgments.find(j => j && j.dimension === key) || {};
     const csr = r.climate_sensitivity_rating || {};
@@ -825,6 +1002,11 @@
     const resp = judgment('responsiveness');
     const priorities = (Array.isArray(r.priorities) ? r.priorities : []).slice()
       .sort((a, b) => (Number(a.rank) || 999) - (Number(b.rank) || 999)).slice(0, 5);
+    const entryOf = p => roByRank.get(Number(p.rank)) || {};
+    const shortTitle = p => String(entryOf(p).title || '').trim() || priorityTitle(p.title);
+    // Tabs only when the checklist call wrote an executive summary; older runs show the detailed note alone.
+    const summaryParas = (Array.isArray(ro.summary) ? ro.summary : []).map(t => String(t || '').trim()).filter(Boolean);
+    const hasSummary = summaryParas.length > 0;
 
     // Count tile: "3 actions · medium confidence", or one pill per confidence level when mixed.
     const confOrder = ['high', 'medium', 'low'];
@@ -835,143 +1017,155 @@
       ? [{ text: `${priorities.length} ${priorities.length === 1 ? 'action' : 'actions'} \u00b7 ${confKeys[0]} confidence`, cls: 'fr-pill-conf ' + CONFIDENCE_CLASS[confKeys[0]] }]
       : confKeys.map(c => ({ text: `${confCounts[c]} ${c} confidence`, cls: 'fr-pill-conf ' + CONFIDENCE_CLASS[c] }));
 
-    let head = o.noticesHtml || '';
-    if (o.ddChecklist && o.ddChecklist.review_stage_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(o.ddChecklist.review_stage_notice)}</p>`;
-    if (o.ddChecklist && o.ddChecklist.model_fallback_notice) head += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(o.ddChecklist.model_fallback_notice)}</p>`;
+    let top = o.noticesHtml || '';
+    if (dd && dd.review_stage_notice) top += `<p class="fr-note fr-stage-notice" dir="auto">${k.esc(dd.review_stage_notice)}</p>`;
+
+    // 01 Overall Assessment: the generated overview's first paragraph, then Operational context.
     const overview = (Array.isArray(r.summary_overview) ? r.summary_overview : [r.summary_overview]).map(t => String(t || '').trim()).filter(Boolean)
-      .map(t => LEGACY_FALLBACK_OVERVIEW.includes(t) ? FALLBACK_OVERVIEW : t).filter((t, i, list) => list.indexOf(t) === i);
-    let snapshot = '';
-    let snapshotRest = '';
-    let contextHtml = '';
+      .filter(t => !LEGACY_FALLBACK_OVERVIEW.includes(t)).filter((t, i, list) => list.indexOf(t) === i);
+    let openingParas = [];
+    let contextParas = [];
     let fallbackNote = '';
     if (r.summary_overview_status === 'generated' && overview.length) {
-      const split = k.takeSentences(overview[0], 1);
-      snapshot = split.head;
-      snapshotRest = split.rest;
-      const later = overview.slice(1, 3);
-      contextHtml = later.length ? k.sub('Operational context') + k.paragraphs(later) : '';
+      openingParas = overview.slice(0, 1);
+      contextParas = overview.slice(1, 3);
     } else if (r.reader_contract === 'final-reader-v1') {
-      // Fallback text explains why no summary is shown; it opens the Limitations box, not the Executive Summary.
-      if (overview.length) fallbackNote = LIMITS_FALLBACK_NOTE;
+      if (String(r.summary_overview || '').trim() || (Array.isArray(r.summary_overview) && r.summary_overview.length)) fallbackNote = FALLBACK_BASIS_NOTE;
     } else {
       const paras = splitParagraphs(r.executive_readout);
-      const split = k.takeSentences(paras[0] || '', 2);
-      snapshot = split.head;
-      contextHtml = k.paragraphs([split.rest, paras[1]].filter(Boolean));
+      openingParas = paras.slice(0, 1);
+      contextParas = paras.slice(1, 2);
     }
-    const overviewTop = Boolean(snapshot) && r.summary_overview_status === 'generated';
-    head += k.scorecard(overviewTop ? [{ key: 'overview', label: 'Snapshot', overview: snapshot, overviewRest: snapshotRest }] : [
-      { key: 'climate-sensitivity', label: 'Climate-FCV sensitivity', summary: headline(k, sens.rationale), def: DEFINITIONS.climateSensitivity },
-      { key: 'climate-responsiveness', label: 'Climate-FCV responsiveness', summary: headline(k, resp.rationale), def: DEFINITIONS.climateResponsiveness },
-    ], { label: 'Priority actions', number: priorities.length, def: countDef(priorities.length, 'priority action', 'priority actions'), pills: confPills });
-    const execStrengths = (Array.isArray(r.executive_strengths) ? r.executive_strengths : [])
-      .map(t => String(t || '').trim()).filter(Boolean);
-    const execGaps = (Array.isArray(r.executive_gaps) ? r.executive_gaps : [])
-      .map(t => String(t || '').trim()).filter(Boolean);
-    const working = (Array.isArray(r.existing_responses) ? r.existing_responses : [])
-      .map(x => x && String(x.description || '').trim()).filter(Boolean).slice(0, 4);
-    const gaps = (Array.isArray(r.summary_gaps) ? r.summary_gaps : [])
-      .map(x => x && String(x.text || '').trim()).filter(Boolean).slice(0, 5);
+    const execStrengths = (Array.isArray(r.executive_strengths) ? r.executive_strengths : []).map(t => String(t || '').trim()).filter(Boolean);
+    const execGaps = (Array.isArray(r.executive_gaps) ? r.executive_gaps : []).map(t => String(t || '').trim()).filter(Boolean);
+    const working = (Array.isArray(r.existing_responses) ? r.existing_responses : []).map(x => x && String(x.description || '').trim()).filter(Boolean).slice(0, 4);
+    const gaps = (Array.isArray(r.summary_gaps) ? r.summary_gaps : []).map(x => x && String(x.text || '').trim()).filter(Boolean).slice(0, 5);
     const themeList = Array.isArray(r.assessment_themes) ? r.assessment_themes : [];
     const findingsId = 'fr-s02';
     const strengthsParas = execStrengths.length ? execStrengths : working;
     const gapsParas = execGaps.length ? execGaps : gaps;
-    let html = k.section('fr-exec', h('Executive Summary')
-      + (snapshot && !overviewTop ? k.infoBox('Assessment snapshot', `<strong>${k.esc(snapshot)}</strong>`) : '')
-      + contextHtml
+
+    let html = '';
+    if (priorities.length && o.advisoryText) html += k.advisory(o.advisoryText);
+    html += k.section('fr-exec', h('Overall Assessment')
+      + k.paragraphs(openingParas)
+      + (contextParas.length ? k.sub('Operational context') + k.paragraphs(contextParas) : '')
       + (strengthsParas.length ? k.sub('Strengths') + k.paragraphs(strengthsParas) : '')
       + (gapsParas.length ? k.sub('Potential gaps') + k.paragraphs(gapsParas) : ''));
 
+    // 02 Assessment Findings: the core questions word for word, each closing with its related priorities.
     const rankIndex = new Map();
     priorities.forEach((p, i) => { const n = Number(p.rank); if (Number.isInteger(n) && !rankIndex.has(n)) rankIndex.set(n, i + 1); });
-    let themeCount = 0;
     const themes = themeList.map(t => {
       const question = t.question || THEME_QUESTIONS[t.title] || t.title || '';
       const findings = Array.isArray(t.findings) ? t.findings : [];
       const paras = Array.isArray(t.paragraphs) && t.paragraphs.length ? t.paragraphs : [findings.map(f => f.text || '').join(' ')];
       const ranks = Array.isArray(t.priority_ranks) ? t.priority_ranks : [];
-      const links = ranks.map(n => rankIndex.get(n)).filter(Boolean).map(n => `<a href="#fr-priority-${n}" onclick="var d=document.getElementById('fr-priority-${n}');if(d)d.open=true;">Priority ${n}</a>`).join(' &middot; ');
-      themeCount += 1;
-      return `<div class="fr-theme"><h3 class="fr-theme-q">${k.esc(question)}</h3>${k.paragraphs(paras)}${links ? `<p class="fr-theme-links">Related priority actions: ${links}</p>` : ''}</div>`;
+      const links = ranks.map(n => rankIndex.get(n)).filter(Boolean).map(n => `<a href="#fr-priority-${n}" onclick="var d=document.getElementById('fr-priority-${n}');if(d)d.open=true;">${n}</a>`).join(' &middot; ');
+      return `<div class="fr-theme"><h3 class="fr-theme-q">${k.esc(question)}</h3>${k.paragraphs(paras)}${links ? `<p class="fr-theme-links">Related priorities: ${links}</p>` : ''}</div>`;
     }).join('');
-    if (themes) html += k.section('fr-themes', h('Assessment Findings') + k.intro(`${themeCount === 1 ? 'One cross-cutting question' : `${['', '', 'Two', 'Three', 'Four', 'Five'][themeCount] || themeCount} cross-cutting questions`} on how the project interacts with climate and FCV dynamics. Where relevant, each lists the priority actions that respond to it.`) + `<div class="fr-themes-stack">${themes}</div>`);
+    if (themes) html += k.section('fr-themes', h('Assessment Findings') + `<div class="fr-themes-stack">${themes}</div>`);
 
+    // 03 Climate and FCV Sensitivity and Responsiveness.
     const ops = judgment('operationalization');
     const rel = judgment('relevance');
     const notes = [rel.value ? `<p dir="auto" class="fr-p"><strong>Climate relevance (${k.esc(climateLabel(rel.value))}):</strong> ${k.esc(rel.rationale || '')}</p>` : '',
       ops.value ? `<p dir="auto" class="fr-p"><strong>Operational readiness (${k.esc(climateLabel(ops.value))}):</strong> ${k.esc(OPS_DEFINITION)} ${k.esc(ops.rationale || '')}</p>` : ''].join('');
-    html += k.section('fr-ratings-sec', h('Climate-FCV Sensitivity and Responsiveness')
+    html += k.section('fr-ratings-sec', h('Climate and FCV Sensitivity and Responsiveness')
       + k.intro('How well the design manages interacting climate and FCV risks and uses opportunities for wider peace and social dividends.')
       + k.ratingRows([
-        { eyebrow: 'Climate-FCV Sensitivity', dim: 'Does the design manage climate-FCV risks and avoid harm?', whyHtml: k.paragraphs([sens.rationale || sens.description]) },
-        { eyebrow: 'Climate-FCV Responsiveness · Optional', dim: 'Could the design generate wider peace and social dividends?', qualifier: 'Not required for every project. Read as an opportunity where context and objectives allow.', whyHtml: (resp.rationale || resp.description) ? k.paragraphs([resp.rationale || resp.description]) : '' },
+        { eyebrow: 'Climate and FCV Sensitivity', dim: 'Does the design manage climate-FCV risks and avoid harm?', whyHtml: k.paragraphs([sens.rationale || sens.description]) },
+        { eyebrow: 'Climate and FCV Responsiveness · Optional', dim: 'Could the design generate wider peace and social dividends?', qualifier: 'Not required for every project. Read as an opportunity where context and objectives allow.', whyHtml: (resp.rationale || resp.description) ? k.paragraphs([resp.rationale || resp.description]) : '' },
       ]) + (notes ? `<div style="margin-top:12px">${k.disclosure('Supporting dimensions: climate relevance and operational readiness', notes)}</div>` : ''));
 
-    const statement = (r.priority_summary && r.priority_summary.statement) || '';
+    // 04 Ranked Operational Priorities: lead, summary table, cards, then the before-review close.
+    const statement = withoutRemovedSections((r.priority_summary && r.priority_summary.statement) || '');
     if (priorities.length) {
       const n = priorities.length;
-      const lead = statement ? k.boldFirst(statement) : `<strong>${n} operational ${n === 1 ? 'priority is' : 'priorities are'} identified for the task team.</strong>`;
-      const intro = k.infoBox('', lead + k.advisory(o.advisoryText));
+      const rows = priorities.map((p, i) => `<tr><td>${i + 1}</td><td dir="auto">${k.esc(shortTitle(p))}</td><td dir="auto">${k.esc(climateWhere(entryOf(p), p, o.draftingAllowed))}</td><td>${confidencePill(k, p.confidence)}</td></tr>`).join('');
+      const table = `<table class="fr-pri-table"><thead><tr><th>#</th><th>Operational priority</th><th>Where in the PAD</th><th>Confidence</th></tr></thead><tbody>${rows}</tbody></table>`;
       const cards = priorities.map((p, i) => {
         const rank = i + 1;
         const paras = splitParagraphs(stripTagNotes(p.narrative));
-        const why = paras.length ? paras.slice(0, 1) : [p.limitation];
-        const act = paras.length > 1 ? paras.slice(1) : [p.minimum_action || p.decision];
+        let splitAt = paras.length > 1 ? 1 : paras.length;
+        if (paras.length > 2) {
+          const actionIdx = paras.findIndex((para, idx) => idx >= 1 && (
+            /^(?:In the|The)\s+(?:PAD|PID|PCN|Project Paper|Program Paper|task team|team)\b/i.test(para) ||
+            /\b(?:task team|team)\s+(?:should|could|can)\b/i.test(para) ||
+            /^(?:Embed|Establish|Add|Include|Strengthen|Ensure|Update|Develop|Build|Require|Screen|Integrate|Clarify|Define|Revise)\b/.test(para)
+          ));
+          if (actionIdx >= 1) splitAt = actionIdx;
+        }
+        const why = paras.length ? paras.slice(0, splitAt) : [p.limitation];
+        const act = paras.length > splitAt ? paras.slice(splitAt) : (paras.length > 1 ? paras.slice(1) : [p.minimum_action || p.decision]);
         const cur = o.draftingAllowed && p.current_document_drafting ? p.current_document_drafting : null;
         const opd = o.draftingAllowed && p.operational_instrument_drafting ? p.operational_instrument_drafting : null;
-        const target = cur ? [titleKey(cur.target_document), titleKey(cur.target_section)].filter(Boolean).join(' - ') : '';
+        const where = climateWhere(entryOf(p), p, o.draftingAllowed);
+        const target = cur ? [titleKey(cur.target_document), titleKey(cur.target_section)].filter(Boolean).join(', ') : '';
         const leadText = String(p.responsible_function || '').trim().replace(/\.+$/, '');
-        const cycle = p.project_cycle && typeof p.project_cycle === 'object' ? p.project_cycle : {};
         const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
         const visible = paras.map(norm).filter(Boolean);
         const visibleText = visible.join(' ');
         const shown = [];
         const fresh = text => {
-          const n = norm(text);
-          if (!n || visible.includes(n) || visibleText.includes(n) || shown.includes(n)) return false;
-          shown.push(n);
+          const v = norm(text);
+          if (!v || visible.includes(v) || visibleText.includes(v) || shown.includes(v)) return false;
+          shown.push(v);
           return true;
         };
         const practical = [p.caution, p.limitation].map(t => String(t || '').trim()).filter(fresh);
         const optionalText = [p.enhanced_action, p.enhanced_activation].map(t => String(t || '').trim()).filter(Boolean).join(' ');
         const optional = optionalText && fresh(optionalText) ? [optionalText] : [];
-        const moreParts = [];
-        if (practical.length) moreParts.push(`<p class="fr-p" style="margin:0 0 6px"><strong>Practical considerations:</strong> ${k.esc(practical.join(' '))}</p>`);
-        if (optional.length) moreParts.push(`<p class="fr-p" style="margin:0"><strong>Optional further work:</strong> ${k.esc(optional.join(' '))}</p>`);
-        const topMetaParts = [];
-        if (leadText) topMetaParts.push(`<strong>Suggested lead:</strong> ${k.esc(leadText)}`);
-        if (target) topMetaParts.push(`<strong>Target:</strong> ${k.esc(target)}`);
+        // One implementation note: practical points, any optional follow-up and the suggested lead (Timing dropped).
+        const noteText = [...practical, ...optional, leadText ? `Suggested lead: ${leadText}.` : ''].filter(Boolean).join(' ');
         return k.priorityCard({
-          id: `fr-priority-${rank}`, rank, open: i === 0, title: priorityTitle(p.title), draftsAt: 2,
-          supHtml: [confidencePill(k, p.confidence, ' confidence'), k.esc(target)].filter(Boolean).join(' &middot; '),
-          topMetaHtml: topMetaParts.join(' &nbsp;&middot;&nbsp; '),
+          id: `fr-priority-${rank}`, rank, open: i === 0, title: shortTitle(p), draftsAt: 2,
+          supHtml: [confidencePill(k, p.confidence, ' confidence'), k.esc(where)].filter(Boolean).join(' &middot; '),
           zones: [{ label: 'Why this matters', html: k.paragraphs(why) }, { label: 'What the team could do', html: k.paragraphs(act) }],
           drafts: [cur && { label: 'Suggested Text', forText: target, text: cur.text },
-            opd && { label: 'Suggested Text for an operational instrument', forText: [titleKey(opd.target_document), titleKey(opd.target_section)].filter(Boolean).join(' - '), text: opd.text }].filter(Boolean),
-          moreLabel: 'Implementation notes and optional follow-up',
-          moreHtml: moreParts.join(''),
-          cycle: { label: cycle.primary_label || 'When to address', text: cycle.primary_text || '' },
+            opd && { label: 'Suggested Text for an operational instrument', forText: [titleKey(opd.target_document), titleKey(opd.target_section)].filter(Boolean).join(', '), text: opd.text }].filter(Boolean),
+          cycle: { label: 'Implementation note', text: noteText },
           extraHtml: typeof o.priorityExtras === 'function' ? o.priorityExtras(p, i) : '',
         });
       }).join('');
-      html += k.section('fr-cards-sec', h('Priority Actions for the Task Team') + intro + k.cards(cards, n));
+      const close = (Array.isArray(ro.review_close) ? ro.review_close : []).map(t => String(t || '').trim()).filter(Boolean);
+      const closeHtml = close.length ? `<div class="fr-review-close">${k.sub(`Before the ${beforeReviewLabel(dd)}`)}${k.paragraphs(close)}</div>` : '';
+      html += k.section('fr-cards-sec', h('Ranked Operational Priorities') + (statement ? k.intro(statement) : '') + table + k.cards(cards, n) + closeHtml);
     } else {
-      html += k.section('fr-cards-sec', h('Priority Actions for the Task Team') + `<p class="fr-p">${k.esc(r.recommendation_message || 'No operational priorities were identified in this assessment. Review the assessment findings and points to check below.')}</p>`);
+      html += k.section('fr-cards-sec', h('Ranked Operational Priorities') + `<p class="fr-p">${k.esc(withoutRemovedSections(r.recommendation_message) || 'No operational priorities were identified in this assessment.')}</p>`);
     }
 
-    const checks = [].concat(
-      (Array.isArray(r.review_readiness_flags) ? r.review_readiness_flags : []).map(f => ({ title: f.flag || 'Point to verify', why: f.why_it_matters, how: f.suggested_verification })),
-      (Array.isArray(r.minor_climate_points) ? r.minor_climate_points : []).map(m => ({ title: m.point || 'Point to consider', why: m.why, how: m.how_to_check })));
-    if (checks.length) html += k.section('fr-checks', h('Smaller Points to Check During Preparation') + k.disclosure('Smaller checks for the project team to confirm', '<p class="fr-intro">These smaller checks are separate from the priority actions. Most can be confirmed quickly during preparation.</p>' + k.checkItems(checks), checks.length));
+    // 05 Due-Diligence Checklist and 06 Watch List for Supervision.
+    html += ddChecklistSection(k, dd, h);
+    const climateWatch = (dd && Array.isArray(dd.watch_list) ? dd.watch_list : []).filter(w => w && w.label && w.text).slice(0, 3);
+    if (climateWatch.length) {
+      const items = climateWatch.map(w => `<p dir="auto"><strong>${k.esc(w.label)}.</strong> ${k.esc(w.text)}</p>`).join('');
+      html += k.section('fr-watch', h('Watch List for Supervision')
+        + k.disclosure('Points to follow during supervision', `<div class="normal-fcv-watch-narrative">${items}</div>`, climateWatch.length));
+    }
 
-    // Pinned reports always show; the stored reader is never changed (the export snapshot compares it exactly).
+    // Basis line: provenance, withheld-content notes in the run's own words, evidence limits, standard sentences.
+    const withheldNotes = [
+      r.analysis_status === 'partial' && r.analysis_message ? `Withheld findings: ${String(r.analysis_message).trim()}` : '',
+      ['partial', 'incomplete'].includes(r.recommendation_status) ? `Withheld actions: ${String(r.recommendation_message || 'Some proposed actions were withheld because their evidence could not be validated; the number is not recorded for this run.').trim()}` : '',
+    ].filter(Boolean);
+    const trail = r.evidence_trail || {};
+    const limitList = (Array.isArray(trail.limitations) ? trail.limitations : [trail.limitations]).map(t => String(t || '').trim()).filter(Boolean);
+    // A run that states it used no live web evidence must not also show a research retrieval date.
+    const noLiveWeb = /no live web evidence/i.test(limitList.join(' '));
+    const ddNote = dd && !(Array.isArray(dd.dd_checklist) && dd.dd_checklist.length) ? String(dd.dd_checklist_note || '') : '';
+    html += basisLine(k, [
+      ...provenanceLimits(o.fileNames, noLiveWeb ? '' : o.researchBrief, 'Where a document could not be read'),
+      programmeBasisLimit(o.programmeContext), fallbackNote, ...withheldNotes,
+      ...limitList.filter(t => !TELEMETRY_RE.test(t)), ddNote, BASIS_JUDGMENT, BASIS_ABSENCE,
+    ], verifyNotes);
+
+    // Guidance and sources: pinned reports always show; the stored reader is never changed.
     const server = (Array.isArray(r.guidance_items) ? r.guidance_items : []).filter(g => g && g.title).slice(0, 4);
     const isPinned = g => PINNED_CLIMATE_GUIDANCE.some(c => guideKey(c.title) === guideKey(g.title));
     const guideList = PINNED_CLIMATE_GUIDANCE.map(c => server.find(g => guideKey(g.title) === guideKey(c.title)) || c)
       .concat(server.filter(g => !isPinned(g)));
-    // A core question whose source is this item points to the Assessment Findings question it feeds.
     const coreQuestions = Array.isArray(r.core_questions) ? r.core_questions : [];
-    // Short theme names read cleanly in a sentence; the full questions are in section 02.
     const shownQuestion = title => {
       const t = themeList.find(x => x && x.title === title);
       return t ? (t.title || '') : '';
@@ -984,31 +1178,17 @@
           if (label && !labels.includes(label)) labels.push(label);
         });
       }
-      const rel = labels.length ? `informs the Assessment Findings on ${labels.slice(0, 2).map(l => `<a href="#${findingsId}">${k.esc(l.charAt(0).toLowerCase() + l.slice(1))}</a>`).join(' and on ')}.` : '';
-      return guideItem(k, g, rel);
+      const relLine = labels.length ? `informs the Assessment Findings on ${labels.slice(0, 2).map(l => `<a href="#${findingsId}">${k.esc(l.charAt(0).toLowerCase() + l.slice(1))}</a>`).join(' and on ')}.` : '';
+      return guideItem(k, g, relLine);
     }).join('');
-    if (guides) html += k.section('fr-guidance', h('Relevant WBG Guidance') + k.disclosure('Selected WBG resources for the team', guides, guideList.length));
+    html += guidanceAndSources(k, guides, k.programmeSourcesHtml(o.programmeContext));
 
-    // Due-diligence checklist (2026-11-29): unnumbered collapsible disclosure in the bottom reference band.
-    html += ddChecklistSection(k, o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null);
-
-    // The partial-run banner points here, so say what was withheld in the run's own words.
-    const withheldNotes = [
-      r.analysis_status === 'partial' && r.analysis_message ? `Withheld findings: ${String(r.analysis_message).trim()}` : '',
-      ['partial', 'incomplete'].includes(r.recommendation_status) ? `Withheld actions: ${String(r.recommendation_message || 'Some proposed actions were withheld because their evidence could not be validated; the number is not recorded for this run.').trim()}` : '',
-    ].filter(Boolean);
-    const trail = r.evidence_trail || {};
-    const limits = Array.isArray(trail.limitations) ? trail.limitations.filter(Boolean).join(' ') : String(trail.limitations || '').trim();
-    // A run that states it used no live web evidence must not also show a research retrieval date.
-    const noLiveWeb = /no live web evidence/i.test(limits);
-    const limitsText = limits || 'This automated screening is advisory and is limited by the coverage and detail of the uploaded documents. The team should confirm material findings through project and country expertise.';
-    const ddClimate = o.ddChecklist && typeof o.ddChecklist === 'object' ? o.ddChecklist : null;
-    const ddNote = ddClimate && !(Array.isArray(ddClimate.dd_checklist) && ddClimate.dd_checklist.length) ? String(ddClimate.dd_checklist_note || '') : '';
-    html += k.section('fr-limits-sec', h('Limitations') + k.disclosure(LIMITS_SUMMARY, k.limitsBox([...provenanceLimits(o.fileNames, noLiveWeb ? '' : o.researchBrief, 'Where a document could not be read'), programmeBasisLimit(o.programmeContext), fallbackNote, ...withheldNotes, limitsText, ddNote, r.advisory_notice], verifyNotes)));
-    const climateProgHtml = k.programmeSourcesHtml(o.programmeContext);
-    if (climateProgHtml) html += `<details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">${CHEVRON_SVG}</span></summary><div class="fr-disc-body out-body">${climateProgHtml}</div></details>`;
-    const saysAlready = /does not constitute/i.test(`${limitsText} ${r.advisory_notice || ''}`);
-    return linkPriorities(`<article class="fr-readout fr-route-climate">${head}${k.toc(h.list)}${html}${k.closing(saysAlready)}</article>`, h.list);
+    const detail = `${k.toc(h.list)}${html}`;
+    if (!hasSummary) return linkPriorities(`<article class="fr-readout fr-route-climate">${top}${detail}</article>`, h.list);
+    const countTile = { label: 'Operational priorities', number: priorities.length, nolink: true, nolead: true, pills: confPills };
+    const items = priorities.map(p => ({ title: shortTitle(p), line: String(entryOf(p).summary || '').trim() }));
+    const summary = summaryView(k, summaryParas, countTile, items, ro.before_review && typeof ro.before_review === 'object' ? ro.before_review : null, dd, 'Operational priorities');
+    return linkPriorities(`<article class="fr-readout fr-route-climate fr-has-views">${top}${viewTabs(k)}${summary}<section class="fr-view fr-view-detail" data-fr-view="detail" role="tabpanel" hidden>${detail}</section></article>`, h.list);
   }
 
   const api = { FCV_SCALE, CLIMATE_SCALE, FOCUS_LABELS, DEFINITIONS, CLOSING_LINE, CHEVRON_SVG, PINNED_CLIMATE_GUIDANCE, NORMAL_GUIDANCE, parseStage3Sections, parseSupplementaryPoints, researchDate, provenanceLimits, programmeBasisLimit, shortenAtWord, researchSources, orderByLevel, stripTagNotes, extractVerifyNotes, cleanVerifyNote, displayFileName, create };
