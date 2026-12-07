@@ -314,11 +314,11 @@ POLICY_REGISTRY: dict[str, PolicyRegistryEntry] = {
     "dpf_policy": PolicyRegistryEntry(
         key="dpf_policy",
         title="Development Policy Financing Policy",
-        catalogue_id="OPS5.02-POL.120",
+        catalogue_id="OPS5.02-POL.121",
         source="World Bank Policy: Development Policy Financing",
-        last_updated="2026-06-16",
+        last_updated="2026-12-07",
         ati_designation="Public",
-        summary="Current DPF authority; effective 2024-02-01.",
+        summary="Current DPF authority; effective 2026-07-14 (replaced OPS5.02-POL.120).",
     ),
     "fcv_envelope_directive": PolicyRegistryEntry(
         key="fcv_envelope_directive",
@@ -3744,17 +3744,36 @@ def _embed_core_concise_stage3_schema(
     return prompt
 
 
+def _new_model_gate_label(doc_type: str, regime_context: dict | None) -> str:
+    """Named upcoming gate for a new-model design review, or "" when it cannot be told."""
+    if str((regime_context or {}).get('preparation_regime', '') or '').strip().lower() != 'new_model':
+        return ''
+    label = review_stage_mod.next_review_label(None, regime_context, doc_type, 'design')
+    return label if label in {
+        'One Review', 'Technical Design Review', 'Implementation Readiness Review'
+    } else ''
+
+
 def build_concise_lifecycle_context(
     doc_type: str,
     temporal_context: dict,
     review_mode: str,
+    regime_context: dict | None = None,
 ) -> str:
-    """Return conservative project-cycle labels for the concise core readout."""
+    """Return conservative project-cycle labels for the concise core readout.
+
+    New-model operations (OPS5.03-PROC.281/282) have no Decision Review: when the regime is
+    new_model the labels name the resolved gate (One Review, Technical Design Review or
+    Implementation Readiness Review), or fall back to the generic review gate.
+    """
     track = (temporal_context or {}).get('processing_track', 'Unknown')
     normalized_doc_type = re.sub(
         r'[^A-Z0-9]+', ' ', (doc_type or 'Unknown').upper()
     ).strip()
     normalized_review_mode = (review_mode or 'design').strip().lower()
+    new_model = str(
+        (regime_context or {}).get('preparation_regime', '') or ''
+    ).strip().lower() == 'new_model'
 
     if normalized_review_mode == 'implementation':
         if normalized_doc_type in {
@@ -3771,6 +3790,15 @@ def build_concise_lifecycle_context(
             'through current implementation, supervision, and agreed actions.'
         )
 
+    if new_model:
+        gate = _new_model_gate_label(doc_type, regime_context)
+        primary = f'Resolve before the {gate}' if gate else 'Resolve before the review gate'
+        return (
+            f'Concise project-cycle labels: "{primary}" and "Do not defer". This operation '
+            'follows the new operating model: name only its own gates and never a legacy '
+            'preparation gate or the appraisal stage. Treat unresolved design choices as readiness issues; only fine '
+            'operating detail may remain for later instruments.'
+        )
     if track == 'consolidated_condensed':
         return (
             'Concise project-cycle labels: "Resolve by Decision Review" and '
@@ -3858,6 +3886,7 @@ def append_core_concise_stage3_contract(
     temporal_context: dict,
     review_mode: str,
     active_lenses: list[dict[str, Any]],
+    regime_context: dict | None = None,
 ) -> str:
     """Append the standard concise contract only on the core Stage 3 route."""
     if active_lenses:
@@ -3868,7 +3897,7 @@ def append_core_concise_stage3_contract(
     return (
         _embed_core_concise_stage3_schema(stage_prompt, standard=True)
         + "\n\n--- Concise readout lifecycle framing ---\n"
-        + build_concise_lifecycle_context(doc_type, temporal_context, review_mode)
+        + build_concise_lifecycle_context(doc_type, temporal_context, review_mode, regime_context)
         + "\n\n"
         + _stage3_contract_text()
         + STANDARD_RESEARCH_EVIDENCE_CONTRACT
@@ -4032,6 +4061,25 @@ _VOCABULARY_SCRUB_MAP: dict[str, dict[str, str]] = {
 }
 
 
+# A banned term's own determiner ("a CERC", "no CERC", "Unlike a PAD") would double up with a replacement
+# that starts with an article ("a a scalable DLI", "no a Cat DDO"); keep one of them.
+_SCRUB_DETERMINERS = r'a|an|the|no|any|each|its|this|that|their'
+_SCRUB_ARTICLES = ('a ', 'an ', 'the ')
+
+
+def _scrub_with_determiner(determiner: str | None, replacement: str) -> str:
+    if not determiner:
+        return replacement
+    article = next((a for a in _SCRUB_ARTICLES if replacement.lower().startswith(a)), '')
+    if not article:
+        return f'{determiner} {replacement}'
+    if determiner.lower() in {'a', 'an', 'the'}:
+        out = replacement
+    else:
+        out = f'{determiner} {replacement[len(article):]}'
+    return out[0].upper() + out[1:] if determiner[0].isupper() else out
+
+
 def repair_vocabulary_violations(
     output_text: str,
     instrument_type: str,
@@ -4063,7 +4111,11 @@ def repair_vocabulary_violations(
     scrub_map = _VOCABULARY_SCRUB_MAP.get(key, {})
     scrubbed = output_text
     for term, replacement in scrub_map.items():
-        scrubbed = re.sub(r'\b' + re.escape(term) + r'\b', replacement, scrubbed, flags=re.IGNORECASE)
+        scrubbed = re.sub(
+            r'\b(?:(' + _SCRUB_DETERMINERS + r')\s+)?' + re.escape(term) + r'\b',
+            lambda m, rep=replacement: _scrub_with_determiner(m.group(1), rep),
+            scrubbed, flags=re.IGNORECASE,
+        )
 
     still_bad = validate_instrument_vocabulary(scrubbed, instrument_type)
     if still_bad:
@@ -4316,6 +4368,7 @@ def extract_regime_context(stage1_output: str, instrument: str = "IPF") -> dict:
         "additional_financing_exception_applies": False,
         "op_7_50_screen": False,
         "op_7_60_screen": False,
+        "mpa_phase_instrument": "",
         "evidence_markers": "",
         "conflicting_evidence": "",
         "verification_flag": False,
@@ -4376,6 +4429,7 @@ def extract_regime_context(stage1_output: str, instrument: str = "IPF") -> dict:
         af_exclusively_cost_overrun_or_gap=fields["additional_financing_exception_applies"],
         preparation_regime=fields["preparation_regime"],
         ois_creation_date=ois,
+        phase_instrument=fields.get("mpa_phase_instrument") or None,
     )
     if (fields["preparation_regime"] == "unresolved_policy_source"
             or fields["es_regime"] == "UNRESOLVED"):
@@ -5162,6 +5216,7 @@ op_bp_4_03_applies: [true|false — PS1-PS8 / Performance Standards present]
 additional_financing_exception_applies: [true ONLY if this is an AF addressing EXCLUSIVELY a cost overrun / financing gap]
 op_7_50_screen: [true if an international waterway is implicated, else false]
 op_7_60_screen: [true if a disputed territory is implicated, else false]
+mpa_phase_instrument: [IPF | PforR | DPF | Unknown — ONLY for a phase of a Multiphase Programmatic Approach, the financing instrument of this phase as the document states it; else Unknown]
 evidence_markers: [semicolon list of the exact strings you keyed on]
 conflicting_evidence: [any contradictory signals, else none]
 %%%REGIME_CONTEXT_END%%%
@@ -5446,6 +5501,8 @@ Assess the project against these 9 Do No Harm principles:
 7. Monitoring for unintended negative consequences
 8. Establishing accessible and trusted grievance mechanisms
 9. {dnh_seash_guidance}
+
+When you suggest a mitigation, do not recommend publishing beneficiary names, recording ethnic, religious, political or displacement status against individuals without a necessity test and data-protection safeguards, monitors contacting SEA/SH complainants or survivors, full disclosure of security assessments, or the implementing entity investigating security personnel (investigations are for an experienced and neutral party).
 
 Output format — a standalone section titled "## Do No Harm":
 Line 1: "**Do No Harm: [X] of 9 principles addressed | [Y] partial | [Z] not addressed**"
@@ -5871,7 +5928,7 @@ Before generating any priority card, identify the detected document type from St
 - Restructuring: Only instruments being changed in the restructuring are modifiable. Reference only the components and instruments being restructured.
 
 DPF/DPO INSTRUMENT EXCLUSIONS — when instrument_type is DPF, DPO, or DPL, the following are EXCLUDED from all priority cards:
-- ESCP (Environmental and Social Commitment Plan): IPF-only instrument. DPFs are governed by OPS5.02-POL.120 — use "environmental and poverty/social analysis" or "PSIA" framing instead.
+- ESCP (Environmental and Social Commitment Plan): IPF-only instrument. DPFs are governed by OPS5.02-POL.121 — use "environmental and poverty/social analysis" or "PSIA" framing instead.
 - ESS1–ESS10 (Environmental and Social Standards): IPF-only framework. DPFs do not apply the ESF.
 - SORT as an adaptive management or monitoring dashboard: SORT is a preparation-phase risk tool. Do not recommend it as an implementation monitoring mechanism.
 - DLIs (Disbursement-Linked Indicators): DPF-specific instrument is prior action policy conditions, not DLIs. Do not recommend DLIs for DPF operations.
@@ -6044,9 +6101,9 @@ POLICY CITATION GUARDRAIL: Do NOT invent paragraph- or sub-paragraph-level polic
 
 EXISTING-CONTROL RECONCILIATION (GROUNDING): Before flagging any safeguard, instrument, or control as absent — or recommending that the team "establish", "create", or "prepare" one — check whether the uploaded documents already evidence it (e.g. an ESCP commitment or covenant, an ISR management action, a SEA/SH Action Plan already prepared, Third-Party Monitoring already deployed, an operating GRM). If the record shows the control already exists, frame the recommendation as strengthen / extend / verify-coverage / confirm-adequacy — NOT create. Recommending the creation of a control that already exists on the record discredits the whole output with an operations team. Where the uploaded material is merely silent (not evidently absent), recommend confirming its status and putting it in place if missing — do not assert an absence you cannot substantiate from the documents.
 
-PROTECTION AND DO-NO-HARM IN SUGGESTED TEXT: Transparency, disaggregation and verification are not unqualified goods in FCV settings. Never recommend publishing or publicly displaying beneficiary names or lists; use published criteria, aggregate results and a confidential way to challenge decisions. Recommend recording displacement, return, ethnic, religious or political status against individual identifiers only where it is necessary for the stated purpose, and then with data-protection safeguards (purpose limitation, minimal fields, restricted access, retention limits, informed consent and a threat assessment). For SEA/SH, monitors and third-party verifiers check that the response system works (referral pathways, service availability, timeliness in aggregate); they never review individual case files, track individual cases or contact complainants or survivors. Security risk assessments are disclosed only as summaries that withhold threat details. Allegations involving security forces are received, documented and referred to competent authorities through an agreed mechanism; the project or its implementing entity does not investigate them.
+PROTECTION AND DO-NO-HARM IN SUGGESTED TEXT: Transparency, disaggregation and verification are not unqualified goods in FCV settings. Never recommend publishing or publicly displaying beneficiary names or lists; use published criteria, aggregate results and a confidential way to challenge decisions. Recommend recording displacement, return, ethnic, religious or political status against individual identifiers only where it is necessary for the stated purpose, and then with data-protection safeguards (purpose limitation, minimal fields, restricted access, retention limits, informed consent and a threat assessment). For SEA/SH, monitors and third-party verifiers check that the response system works (referral pathways, service availability, timeliness in aggregate); they never review individual case files, track individual cases or contact complainants or survivors. Where a case involving gender-based violence or SEA/SH is investigated, only a qualified GBV/SEA specialist speaks with the survivor, within a survivor-centred process. Security risk assessments are not disclosed in full: threat and vulnerability details are withheld, but a summary of the security arrangements, the Code of Conduct and the grievance route is shared with affected communities, subject to overriding security concerns, and material changes are communicated to local stakeholders. Allegations involving security personnel are received, documented, reviewed by the borrower and acted on to prevent recurrence, and reported to the competent authorities where required; the borrower also makes reasonable inquiries that security workers have not been implicated in past abuses. Any investigation is carried out by an experienced and neutral party, never by the implementing entity or the security provider itself. Grievance channels are confidential and accept anonymous complaints.
 
-POLICY APPLICABILITY IS NOT YOURS TO DECIDE: Never state that a policy, exception or flexibility (for example the DPF conflict exception, a Cat DDO, Paragraph 12, OP 7.60 or OP 8.00) applies, does not apply, or is or is not triggered. Say whether it appears relevant on the documents and name who confirms it (OPCS, the Legal Vice Presidency or the country team).
+POLICY APPLICABILITY IS NOT YOURS TO DECIDE: Never state that a policy, exception or flexibility (for example the DPF conflict exception, a Cat DDO, Paragraph 12, OP 7.60 or the Rapid Response Option) applies, does not apply, or is or is not triggered. Say whether it appears relevant on the documents and name who confirms it (OPCS, the Legal Vice Presidency or the country team).
 
 ---
 
@@ -6258,7 +6315,7 @@ For the given priority, draw directly from the FCV Playbook content above to ide
 
 3. **WBG resources the TTL can access** — Name the specific teams, units, or coordination mechanisms available: GEMS team, FCV Group, OPCS, SSI, LEGAM, regional FCV coordinators, HDP nexus partners. For each, explain what they can provide for this specific priority.
 
-4. **Policy hooks** — Cite the specific policy provisions (OP 7.30, OP 8.00, Para 12 IPF, etc.) that enable or support the recommended action. Explain briefly how each applies.
+4. **Policy hooks** — Cite the specific policy provisions (OP 7.30, the Rapid Response Option, Para 12 IPF, etc.) that may enable or support the recommended action. Explain briefly why each appears relevant and who confirms it (OPCS, the Legal Vice Presidency or the country team); never state that one applies.
 
 # Output Format
 Structured prose, 300-500 words. Use clear thematic headings (bold). Write for a TTL who needs to know what is available to them and how to access it.
@@ -6453,6 +6510,8 @@ Assess current implementation against the 9 DNH principles:
 6. Protecting project staff and beneficiaries from security risks
 7. Monitoring for unintended negative consequences
 8. Establishing accessible and trusted grievance mechanisms
+
+When you suggest a course correction, do not recommend publishing beneficiary names, recording ethnic, religious, political or displacement status against individuals without a necessity test and data-protection safeguards, monitors contacting SEA/SH complainants or survivors, full disclosure of security assessments, or the implementing entity investigating security personnel (investigations are for an experienced and neutral party).
 
 Output: "**Do No Harm: [X] of 9 principles actively maintained | [Y] partial | [Z] not addressed**"
 Then 2–4 sentences on the most critical implementation-stage DNH issues.
@@ -7464,38 +7523,101 @@ def log_stage3_parse_failure(assessment_id, response_text, parsed, max_tokens,
 
 # Do-no-harm post-check on suggested text (Copilot policy review, 2026-12-07). Plain substring tests
 # (linear, no regex on model text); a hit adds a reviewer note, it never rewrites the text.
+# Each check is (triggers, companions, exclusions, note): a trigger must appear, plus one companion when
+# companions are given, and no exclusion (wording that already carries the safeguard).
 _PROTECTION_CHECKS = (
     (("publicly display", "public display", "displayed publicly", "posted publicly", "lists will be published",
-      "publish the beneficiary", "published beneficiary list"), (),
+      "publish the beneficiary", "published beneficiary list"), (), (),
      ("Publishing beneficiary names can expose people in conflict-affected areas to coercion or retaliation; "
       "consider published criteria, aggregate results and a confidential way to challenge decisions.")),
     (("complainant", "survivor"), ("follow-up with", "follow up with", "phone", "contact", "call back", "case file"),
+     (),
      ("SEA/SH monitoring should confirm that the response system works without reviewing cases or contacting "
-      "complainants or survivors (survivor-centred confidentiality).")),
+      "complainants or survivors (survivor-centred confidentiality); only a qualified GBV/SEA specialist "
+      "speaks with survivors in an investigation.")),
     (("displacement status", "return status", "displaced and returning households will be identified",
-      "displacement or return status"), ("registry", "identifier", "recorded", "database"),
+      "displacement or return status"), ("registry", "identifier", "recorded", "database"), (),
      ("Recording displacement or return status against individual records needs a necessity test and "
       "data-protection safeguards (purpose, minimal fields, restricted access, retention, consent).")),
+    (("ethnicity", "ethnic origin", "ethnic affiliation", "religious affiliation", "political affiliation",
+      "clan affiliation", "tribal affiliation"), (), (),
+     ("Collecting ethnic, religious, clan or political affiliation can put people at risk in conflict settings; "
+      "check it is necessary, kept off individual records where possible, and protected (purpose, minimal "
+      "fields, restricted access, retention, consent, threat assessment).")),
+    (("security risk assessment", "security assessment", "security management plan", "threat assessment"),
+     ("disclosed in full", "full disclosure", "disclose the full", "publish the security", "publicly disclose",
+      "made public", "publicly available", "full security"), ("summary", "summaries"),
+     ("Security assessments should not be disclosed in full; share a summary of the security arrangements, the "
+      "Code of Conduct and the grievance route, withholding threat and vulnerability details.")),
+    (("investigat",), ("soldier", "security force", "security personnel", "police", "military", "armed forces",
+                       "security provider", "gendarm"),
+     ("neutral", "independent", "competent authorit"),
+     ("Allegations against security personnel should be reviewed by the borrower and reported to the competent "
+      "authorities where required; any investigation is for an experienced and neutral party, not the "
+      "implementing entity or the security provider.")),
 )
+
+# Action text the post-check reads; a note is attached to the suggested text when there is one.
+_PROTECTION_ACTION_FIELDS = ("suggested_language", "recommendation", "guidance")
+
+
+# Applicability backstop for the Stage 3 "POLICY APPLICABILITY IS NOT YOURS TO DECIDE" rule (Georgia DPF,
+# "conflict exception not triggered"): a determinative verb in the same sentence as a named policy or
+# flexibility gets a reviewer note. Sentence split is a linear scan, not a regex on model text.
+_APPLICABILITY_POLICIES = (
+    "conflict exception", "cat ddo", "paragraph 12", "para 12", "op 7.30", "op 7.60", "op 2.30",
+    "rapid response", "condensed procedure", "fcv envelope", "flexibilit", "exception",
+)
+_APPLICABILITY_VERBS = (
+    "does not apply", "do not apply", "not applicable", "is not triggered", "not triggered", "is triggered",
+    "are triggered", " applies", "is eligible", "not eligible", "are eligible", "qualifies for",
+)
+_APPLICABILITY_NOTE = (
+    "Whether a policy, exception or flexibility applies is for OPCS, the Legal Vice Presidency or the country "
+    "team to confirm; say whether it appears relevant on the documents."
+)
+
+
+def _sentences(low: str) -> list[str]:
+    out, start = [], 0
+    for i, ch in enumerate(low):
+        if ch in ".;\n" and (i + 1 == len(low) or low[i + 1] in " \n"):
+            out.append(low[start:i])
+            start = i + 1
+    out.append(low[start:])
+    return out
 
 
 def _protection_notes(text: str) -> list[str]:
     low = str(text or "").casefold()
-    return [
-        note for triggers, companions, note in _PROTECTION_CHECKS
-        if any(t in low for t in triggers) and (not companions or any(c in low for c in companions))
+    notes = [
+        note for triggers, companions, exclusions, note in _PROTECTION_CHECKS
+        if any(t in low for t in triggers)
+        and (not companions or any(c in low for c in companions))
+        and not any(x in low for x in exclusions)
     ]
+    if any(
+        any(p in s for p in _APPLICABILITY_POLICIES) and any(v in s for v in _APPLICABILITY_VERBS)
+        and "appears relevant" not in s
+        for s in _sentences(low)
+    ):
+        notes.append(_APPLICABILITY_NOTE)
+    return notes
 
 
 def _add_protection_notes(priority: dict) -> None:
-    """Append a "[Verify before sharing: ...]" note to suggested text that trips a do-no-harm check."""
+    """Append a "[Verify before sharing: ...]" note to action text that trips a do-no-harm check."""
     for action in priority.get("actions") or []:
         if not isinstance(action, dict):
             continue
-        text = str(action.get("suggested_language") or "")
-        notes = [n for n in _protection_notes(text) if n not in text]
+        texts = [str(action.get(f) or "") for f in _PROTECTION_ACTION_FIELDS]
+        target = "suggested_language" if texts[0].strip() else "recommendation"
+        current = str(action.get(target) or "")
+        notes = list(dict.fromkeys(
+            n for t in texts for n in _protection_notes(t) if n not in " ".join(texts)
+        ))
         if notes:
-            action["suggested_language"] = (text.rstrip() + " " + " ".join(
+            action[target] = (current.rstrip() + " " + " ".join(
                 f"[Verify before sharing: {n}]" for n in notes)).strip()
 
 
@@ -11421,6 +11543,7 @@ def run_stage():
                     data.get('temporal_context', {}),
                     review_mode,
                     lens_context['active_lenses'],
+                    data.get('regime_context') or {},
                 )
                 stage_prompt = append_review_stage_blocks(
                     stage_prompt, 3, review_stage, data.get('regime_context') or {}, review_mode,
@@ -13796,6 +13919,7 @@ def run_express():
                         temporal_context,
                         review_mode,
                         lens_context_s3['active_lenses'],
+                        regime_context or {},
                     )
                     stage3_prompt = append_review_stage_blocks(
                         stage3_prompt, 3, review_stage, regime_context or {}, review_mode,
@@ -16456,10 +16580,11 @@ _DESIGN_PRIMARY_ALLOW_MARKERS = re.compile(
     r"do\s+not\s+defer|"
     r"complete\s+in\s+parallel|"
     r"develop\s+during\s+preparation|"
-    r"between\s+(?:td|technical\s+decision)\s+and\s+(?:ir|implementation\s+readiness)(?:\s+review)?|"
-    r"(?:before|at)\s+(?:the\s+)?(?:td|technical\s+decision)(?:\s+(?:review|gate))?|"
-    r"(?:before|at)\s+(?:the\s+)?(?:ir|implementation\s+readiness)(?:\s+(?:review|gate))?|"
-    r"(?:before|at)\s+(?:the\s+)?one\s+review(?:\s+gate)?|"
+    r"between\s+(?:td|technical\s+(?:decision|design))\s+and\s+(?:ir|implementation\s+readiness)(?:\s+review)?|"
+    # New-model gate labels from build_concise_lifecycle_context ("Resolve before the One Review").
+    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?(?:td|technical\s+(?:decision|design))(?:\s+(?:review|gate))?|"
+    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?(?:ir|implementation\s+readiness)(?:\s+(?:review|gate))?|"
+    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?one\s+review(?:\s+gate)?|"
     r"(?:in|for)\s+the\s+(?:project|program)\s+(?:paper|document)|"
     r"(?:project|program)\s+(?:paper|document)\s+(?:stage|phase|review)"
     r")\s*$",

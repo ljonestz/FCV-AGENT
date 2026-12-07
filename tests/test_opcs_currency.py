@@ -36,7 +36,7 @@ def test_paragraph_12_cites_the_live_procedure_not_proc_254():
 
 def test_paragraph_12_entry_distinguishes_legacy_from_new_model():
     """PROC.284 applies only to operations with OIS creation before 18 April 2026."""
-    entry = background_docs.KNOWLEDGE_SNIPPETS["ipf_urgent_need"]["content"]
+    entry = background_docs.SECONDARY_KNOWLEDGE["ipf_policy_fcv"]["content"]
     assert "One Review" in entry, "new-model branch missing"
     assert re.search(r"before\s+18\s+April\s+2026", entry), "legacy boundary not stated"
     assert "OPS5.03-PROC.281" in entry, "new-model one-step route not cited"
@@ -64,7 +64,7 @@ def test_security_forces_limb_preserves_the_ess4_review_duty():
         "bare non-investigation wording conflates management review with "
         "criminal investigation"
     )
-    assert re.search(r"review", prompt, re.I)
+    assert re.search(r"review", prompt, re.IGNORECASE)
     assert "competent authorities" in prompt
 
 
@@ -85,12 +85,12 @@ def test_survivor_contact_bar_carves_out_the_gbv_specialist():
         "third-limb monitoring bar missing"
     )
     assert re.search(
-        r"(gender-based violence|GBV|SEA)[^.]{0,120}(specialist|expert)", prompt, re.I
+        r"(gender-based violence|GBV|SEA)[^.]{0,120}(specialist|expert)", prompt, re.IGNORECASE
     ), "no carve-out naming the qualified specialist who may speak with survivors"
 
 
 def _security_entry() -> str:
-    return background_docs.KNOWLEDGE_SNIPPETS["esf_security_personnel"]["content"]
+    return background_docs.SECONDARY_KNOWLEDGE["esf_security_personnel"]["content"]
 
 
 def test_security_entry_states_who_investigates():
@@ -101,7 +101,7 @@ def test_security_entry_states_who_investigates():
 
 def test_security_entry_cites_the_note_edition():
     """Report finding 3e: pin the edition so a reissue is detectable."""
-    source = background_docs.KNOWLEDGE_SNIPPETS["esf_security_personnel"]["source"]
+    source = background_docs.SECONDARY_KNOWLEDGE["esf_security_personnel"]["source"]
     assert "2018" in source
 
 
@@ -118,8 +118,8 @@ def test_independent_audit_is_tied_to_supervision_and_risk_not_the_mtr():
     security audit. Report finding 3g."""
     entry = _security_entry()
     assert "audit should be commissioned at mid-term review" not in entry
-    assert re.search(r"audit", entry, re.I)
-    assert re.search(r"supervision", entry, re.I)
+    assert re.search(r"audit", entry, re.IGNORECASE)
+    assert re.search(r"supervision", entry, re.IGNORECASE)
 
 
 def test_isr_security_reporting_covers_the_gpn_list():
@@ -166,7 +166,7 @@ def test_op_8_00_is_not_presented_as_a_live_instrument():
     for line in kb.splitlines():
         if "OP 8.00" not in line:
             continue
-        assert re.search(r"retired|replaced|former", line, re.I), (
+        assert re.search(r"retired|replaced|former", line, re.IGNORECASE), (
             f"OP 8.00 used as a live instrument: {line.strip()[:120]}"
         )
 
@@ -247,3 +247,58 @@ def test_pforr_module_uses_program_paper_terminology():
     """OPS5.04-GUID.128, Preparing the Program Paper (PP), eff 28 June 2026."""
     guide = background_docs.P4R_MODULE_GUIDE
     assert "Program Paper" in guide
+
+
+# --- finding 7: regime-aware lifecycle labels -----------------------------
+
+def test_new_model_lifecycle_labels_never_name_the_decision_review():
+    """OPS5.03-PROC.281/282: the new model has no Decision Review."""
+    for track in ("consolidated_condensed", "standard", "Unknown"):
+        for model in ("one_step", "two_step", ""):
+            for doc_type in ("Project Paper", "PID", "PAD"):
+                text = app.build_concise_lifecycle_context(
+                    doc_type, {"processing_track": track}, "design",
+                    {"preparation_regime": "new_model", "processing_model": model},
+                )
+                assert "Decision Review" not in text, (track, model, doc_type)
+    one = app.build_concise_lifecycle_context(
+        "Project Paper", {}, "design",
+        {"preparation_regime": "new_model", "processing_model": "one_step"},
+    )
+    assert '"Resolve before the One Review"' in one
+
+
+def test_new_model_gate_labels_pass_the_cycle_validator():
+    """The concise bundle is all-or-nothing, so the prompt's own labels must validate."""
+    for gate in ("One Review", "Technical Design Review", "Implementation Readiness Review"):
+        cycle = {"primary_label": f"Resolve before the {gate}", "primary_text": "x",
+                 "secondary_label": "Do not defer", "secondary_text": "y"}
+        assert app._normalize_project_cycle_for_document(cycle, "Project Paper") is not None
+
+
+def test_legacy_condensed_track_keeps_the_decision_review():
+    text = app.build_concise_lifecycle_context(
+        "PAD", {"processing_track": "consolidated_condensed"}, "design",
+        {"preparation_regime": "legacy"},
+    )
+    assert "Resolve by Decision Review" in text
+
+
+# --- finding 25: MPA phases route on their own instrument -----------------
+
+def test_mpa_phase_routes_on_its_own_instrument():
+    """OPS5.03-POL.130 para 24: ESF classification applies to a Project under an MPA Program."""
+    import datetime as dt
+
+    import regime_router
+    later = dt.date(2025, 1, 10)
+    assert regime_router.classify_es_regime("MPA", later) == "UNRESOLVED"
+    assert regime_router.classify_es_regime("MPA", later, phase_instrument="Unknown") == "UNRESOLVED"
+    assert regime_router.classify_es_regime("MPA", later, phase_instrument="IPF") == "ESF_ESS1_TO_ESS10"
+    assert regime_router.classify_es_regime("MPA", later, phase_instrument="PforR") == "INSTRUMENT_SPECIFIC"
+
+
+def test_regime_block_reads_the_mpa_phase_instrument():
+    block = ("%%%REGIME_CONTEXT_START%%%\nconcept_decision_or_equivalent_date: 2024-05-01\n"
+             "mpa_phase_instrument: IPF\n%%%REGIME_CONTEXT_END%%%")
+    assert app.extract_regime_context(block, "MPA")["es_regime"] == "ESF_ESS1_TO_ESS10"

@@ -2670,3 +2670,30 @@ The Stage 3 readout is reworked on both routes to the agreed editorial rules (`d
   - **Untested live:** PforR, Go Deeper and the management brief.
   - **Not done:** the PR (needs `gh auth login`) and the Q17 clutter move.
 - **Parity:** logged in `FCV_BUILD_PARITY.md` (ITS action: mirror the lifecycle allow-list labels and the 12-07 doc-type and status parse).
+
+### 2026-12-07 OPCS currency cross-check implemented (branch fix/opcs-currency-crosscheck)
+
+- **Source:** the internal session reviewed the screener against the live PPF library and the ESF (26 findings; the report sits outside the repo in `Claude_Outputs\20261207_screener-opcs-crosscheck\`). That session also committed the vocabulary fix `47a3236`, a test spec and an implementation handover (`docs/20261207_opcs-currency-implementation-handover.md`). It went beyond its read-only brief, but its findings check out.
+- **Implemented here (Groups A to G of the handover):**
+  - **Protection rule (Stage 3):**
+    - Survivor contact is barred for monitors, with a qualified GBV/SEA specialist carve-out for investigations.
+    - Security assessments: a summary is disclosed subject to overriding security concerns; threat details are withheld.
+    - Security personnel: the borrower reviews allegations, acts and reports (ESS4 paras 26-27), and any investigation is by an experienced and neutral party (Security Personnel GPN, First Edition, October 2018).
+    - Grievance channels accept anonymous complaints.
+  - **Stage 2:** one matching do-no-harm sentence in each Do No Harm block.
+  - **Post-check:** three new checks (affiliation data, full security-assessment disclosure, investigation of security personnel), an applicability backstop for determinative verbs next to a named policy, and recommendation and guidance text now read as well.
+  - **Knowledge base:**
+    - Paragraph 12 now cites PROC.284 (legacy) and the new-model PROC.281/One Review branch.
+    - Retired policy numbers replaced (POL.121, POL.126; para 3(r)); OP 8.00 operative uses replaced with OPS5.08-POL.125.
+    - Superseded names: Track 1/2, PSA and the PforR PAD wording.
+    - Security entry, ISR question and Concept Decision date corrected.
+    - Smaller currency items: ISR frequency, Category A caveat, PDO approver, MPA GUID.160, procurement anchor, Streamlined Country Diagnostic, DPF within an MPA Program.
+  - **Lifecycle labels:** new-model runs never say "Decision Review". The allow-list accepts "Resolve before the One Review / Technical Design Review / Implementation Readiness Review", so the all-or-nothing concise validation does not drop the executive summary.
+  - **MPA E&S route:** optional `mpa_phase_instrument` line in the regime block; an MPA phase routes on its own instrument.
+  - **Scrub grammar:** `_scrub_with_determiner` stops "a a ..." and "no a ..." after the new bans.
+- **Spec fixes:** `tests/test_opcs_currency.py` named a dict that does not exist (`KNOWLEDGE_SNIPPETS` is `SECONDARY_KNOWLEDGE`) and a key that does not exist (`ipf_urgent_need` is `ipf_policy_fcv`). Both corrected; no assertion was weakened.
+- **Not done:**
+  - **Re-verification:** the "Last verified: 2026-04" stamps on 15 blocks need block-by-block re-verification against the library, which needs the internal session.
+  - **Missing guidance:** the SEA/SH, labour-influx, third-party-monitoring and disability Good Practice Notes and the Borrower Guidance Notes are still not reviewed.
+  - **To check:** the MPA phase-approval claim against GUID.160, and the Personal Data Privacy version with LEG.
+- **Parity:** logged in `FCV_BUILD_PARITY.md`, together with the `a369deb` entry that was missing.

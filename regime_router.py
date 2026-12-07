@@ -130,6 +130,7 @@ def classify_es_regime(
     af_exclusively_cost_overrun_or_gap: bool = False,
     preparation_regime: Optional[str] = None,
     ois_creation_date: Optional[dt.date] = None,
+    phase_instrument: str | None = None,
 ) -> str:
     """E&S regime router [OPS5.03-DIR.123 §III.A ¶1; ESF Policy ¶7/fn12/¶63/fn1].
 
@@ -145,7 +146,19 @@ def classify_es_regime(
     """
     inst = _norm(instrument)
     if inst == "mpa":
-        return "UNRESOLVED"
+        # Each MPA phase is itself an IPF, PforR or DPF, and the ESF risk classification applies
+        # to a Project under an MPA Program (OPS5.03-POL.130 para 24): route on the phase's own
+        # instrument when it is known, otherwise stay UNRESOLVED (2026-12-07 OPCS cross-check).
+        phase = _norm(phase_instrument)
+        if not phase or phase in {"mpa", "unknown"}:
+            return "UNRESOLVED"
+        return classify_es_regime(
+            phase, concept_decision_date,
+            op_bp_4_03_applies=op_bp_4_03_applies, is_af=is_af,
+            parent_under_safeguard_policies=parent_under_safeguard_policies,
+            af_exclusively_cost_overrun_or_gap=af_exclusively_cost_overrun_or_gap,
+            preparation_regime=preparation_regime, ois_creation_date=ois_creation_date,
+        )
     # (A) non-IPF -> route to the instrument's own E&S provisions.
     if inst not in {"ipf", "ipf-ddo", "ta", ""}:
         return "INSTRUMENT_SPECIFIC"
