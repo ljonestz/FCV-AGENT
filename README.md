@@ -15,22 +15,14 @@ Both modes produce identical output across three stages:
 2. **Stage 2 — FCV Assessment** — Thematic analysis across FCV dimensions, Do No Harm traffic-light, and detailed Under the Hood panels
 3. **Stage 3 — Recommendations Note** — Structured memo with strategic priorities, actionable guidance, stage-tailored due-diligence checklist, and ready-to-paste project-document language
 
-For standard FCV reviews, a complete concise bundle defaults to **Summary** with an overview, strengths, potential gaps, and ranked priorities linking to **Detailed analysis** and downloadable management briefs (**Brief HTML** / **Brief Word**) as well as full **HTML** and **Word** exports. Word exports use Arial, bold opening sentences, editable headings, and avoid em dashes.
+The Stage 3 readout has two tabs on both routes. **Executive summary** gives the overall assessment in two paragraphs, the ranked priority actions in brief and what to settle before the next review. **Detailed note** carries the full note: overall assessment, operational context, strengths and potential gaps, FCV risk exposure, sensitivity and responsiveness, up to five priority actions with suggested text, and annexes (due-diligence checklist, supervision watch list, guidance and sources). A single **Download report** menu offers Word (the detailed note) and HTML; **Copy** copies the readout. Word exports use Arial, bold opening sentences, editable headings, and avoid em dashes.
 
 ## Deployment & Environment Notes
 
 - **Active testing/reference deployment:** Internal Posit Connect (`fcv-screener`) running on mAI endpoints, with optional Posit Connect user feedback and classification gate (blocking `Strictly Confidential` pre-screening before any model call).
 - **Production ITS target:** `FCV-RISK-PYTHON-API` (FastAPI / Azure Container Apps), kept contract-compatible via the build parity log.
 
-Production at https://fcv-agent.onrender.com tracks `main`. The September 21
-release promotes the current tested screener and supersedes the July rollback.
-Detailed Analysis retains its original technical sections, both FCV risk directions,
-sensitivity/responsiveness discussion and full action guidance/suggested text.
-Summary actions, strengths and gaps derive from those same detailed findings.
-Saved sessions retain the technical sections, and priority links identify the full
-details and suggested project-package text. Current browser/HTML/Word styling is
-preserved. See [restoration verification](20260921_detailed-analysis-restoration.md)
-for the single fresh run, export checks and remaining analytical limitations.
+**Render (`fcv-agent.onrender.com`) is a legacy test deployment** since 2026-12-06; Posit Connect is the production target for WBG staff. The dated sections below are kept as history.
 
 ## October 18 Climate lens routing fixes
 
