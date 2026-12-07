@@ -276,7 +276,7 @@ def logo_path(white=True):
 
 VERIFY_RE = re.compile(r"(\[Verify before sharing:.*?\])")
 _ID_TOKEN_RE = re.compile(
-    r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]+"
+    r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]*(?:\.\.\.|\u2026)?"
     r"|\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*"
     r"|\bB-[0-9a-f]{8,}|\b[0-9a-f]{12,}\b"
 )
@@ -401,6 +401,14 @@ RESPONSIVENESS_INTRO = (
 
 
 _VERIFY_OPEN = "[Verify before sharing:"
+_WITHHELD_OPEN = "[Sentence withheld. Verify before sharing:"
+
+
+def normalize_verify_markers(text):
+    """Rewrite the climate reviewer's "[Sentence withheld. Verify before sharing: X]" marker as
+    "[Verify before sharing: Sentence withheld. X]" so every extractor handles one form.
+    Display-only: the verified reader keeps its original marker."""
+    return str(text or "").replace(_WITHHELD_OPEN, _VERIFY_OPEN + " Sentence withheld.")
 
 
 def split_verify_notes(text):
@@ -408,7 +416,7 @@ def split_verify_notes(text):
 
     A note is "[Verify before sharing: ...]"; an unterminated marker is left in the text.
     Linear on purpose (no backtracking regex on user text; CodeQL polynomial-redos)."""
-    text = str(text or "")
+    text = normalize_verify_markers(text)
     kept, notes, pos = [], [], 0
     while True:
         start = text.find(_VERIFY_OPEN, pos)
@@ -612,7 +620,7 @@ class Report:
     # ================================================================ text primitives
     def _runs_with_verify(self, p, text, size=None, color=None, italic=None, bold=None):
         """Body text; '[Verify before sharing: ...]' notes are highlighted so reviewers can't miss them."""
-        for part in VERIFY_RE.split(text):
+        for part in VERIFY_RE.split(normalize_verify_markers(text)):
             if not part:
                 continue
             if VERIFY_RE.fullmatch(part):

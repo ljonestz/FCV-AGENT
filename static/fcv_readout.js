@@ -131,7 +131,7 @@
 
   // Reviewer notes ("[Verify before sharing: ...]") are pulled out of displayed prose and listed once
   // in Limitations, without internal block hashes or PF-nnn fact ids.
-  const VERIFY_NOTE_RE = /[ \t]*\[Verify before sharing:\s*([^\]]*)\]/gi;
+  const VERIFY_NOTE_RE = /[ \t]*\[(Sentence withheld\.\s*)?Verify before sharing:\s*([^\]]*)\]/gi;
 
   function cleanVerifyNote(note) {
     let t = String(note || '');
@@ -142,7 +142,7 @@
     t = t.replace(/(?:\band\s+|,\s*|\/\s*)?\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*/g, '');
     // Internal document block ids ("(DOC-ab8b...-B-efa7...)" or bare "DOC-...") mean nothing to a task team.
     t = t.replace(/\s*\(DOC-[A-Za-z0-9-]+(?:\s*(?:,|;|and)\s*DOC-[A-Za-z0-9-]+)*\)/g, '');
-    t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\b(?:block\s+)?DOC-[A-Za-z0-9-]+/gi, '');
+    t = t.replace(/(?:\band\s+|,\s*)?(?:\bsource\s+)?\b(?:block\s+)?DOC-[A-Za-z0-9-]*(?:\.\.\.|\u2026)?/gi, '');
     // Collapse orphan slashes left between removed IDs ("/ /", "and /", "against /").
     t = t.replace(/(?:\s*\/\s*){2,}/g, ' ');
     t = t.replace(/(?:^|\s)\/(?=\s*(?:[,.;:)]|$))/g, '');
@@ -165,9 +165,9 @@
     if (/\((?:PF|RG|CE|ER|EV)-\d/.test(value)) value = value.replace(INTERNAL_IDS_RE, '');
     if (value.indexOf('[') < 0) return value;
     let found = false;
-    const out = value.replace(VERIFY_NOTE_RE, (m, note) => {
+    const out = value.replace(VERIFY_NOTE_RE, (m, withheld, note) => {
       found = true;
-      const clean = cleanVerifyNote(note);
+      const clean = cleanVerifyNote((withheld ? 'Sentence withheld. ' : '') + note);
       const key = clean.toLowerCase();
       if (clean && sink && !sink.some(x => x.toLowerCase() === key)) sink.push(clean);
       return '';

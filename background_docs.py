@@ -2552,8 +2552,8 @@ FCV_GLOSSARY = {
         "term": "Adaptive Management",
         "definition": (
             "A structured approach to project implementation in which evidence gathered during "
-            "implementation is used to make deliberate course corrections — adjusting activities, "
-            "targeting, or implementation arrangements — without necessarily triggering formal "
+            "implementation is used to make deliberate course corrections (adjusting activities, "
+            "targeting, or implementation arrangements) without necessarily triggering formal "
             "restructuring. A key principle for FCV operations where context volatility makes "
             "original designs rapidly outdated."
         ),

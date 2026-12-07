@@ -14812,7 +14812,30 @@ def normal_word_narrative(summary):
     "Potential gaps", and the Opening Assessment sub-heading is dropped so its paragraphs open 01."""
     text = re.sub(r'(?im)^##\s+\**executive summary\**\s*$', '## Overall Assessment', str(summary or ''))
     text = re.sub(r'(?im)^###\s+\**gaps\**\s*(?:\([^)\n]*\))?\s*$', '### Potential gaps', text)
-    return re.sub(r'(?im)^###\s+\**opening assessment\**[^\n]*\n?', '', text)
+    text = re.sub(r'(?im)^###\s+\**opening assessment\**[^\n]*\n?', '', text)
+    return _drop_repeated_overall_subsections(text)
+
+
+# Sub-blocks the model sometimes repeats inside the Executive Summary; sections 02 and 03 carry them,
+# and the browser's 01 never shows them (Zambia and Cameroon live runs, 2026-12-07).
+_REPEATED_OVERALL_SUB_RE = re.compile(
+    r'^###\s+\**\s*(?:fcv\s+)?(?:risk\s+exposure|sensitivity(?:\s+summary)?|responsiveness(?:\s+summary)?'
+    r'|sensitivity\s+(?:and|&)\s+responsiveness)\b', re.IGNORECASE)
+
+
+def _drop_repeated_overall_subsections(text):
+    """Remove risk-exposure and sensitivity/responsiveness sub-blocks from the Overall Assessment only."""
+    out, in_overall, skipping = [], False, False
+    for line in text.split('\n'):
+        stripped = line.lstrip()
+        if stripped.startswith(('## ', '# ')):
+            in_overall = stripped.lstrip('#').strip().strip('*').strip().casefold() == 'overall assessment'
+            skipping = False
+        elif stripped.startswith('### '):
+            skipping = in_overall and bool(_REPEATED_OVERALL_SUB_RE.match(stripped))
+        if not skipping:
+            out.append(line)
+    return '\n'.join(out)
 
 
 def priority_where(priority):
@@ -15213,7 +15236,7 @@ def download_report():
             combined = ''.join(run_texts)
             note_ranges = [
                 (match.start(), match.end())
-                for match in re.finditer(r'\[Verify before sharing:.*?\]', combined)
+                for match in re.finditer(r'\[(?:Sentence withheld\. )?Verify before sharing:.*?\]', combined)
             ]
             if not note_ranges:
                 continue
@@ -16287,6 +16310,11 @@ _DESIGN_PRIMARY_ALLOW_MARKERS = re.compile(
     r"(?:in|for)\s+the\s+(?:pcn|pid|pad)|"
     r"(?:pcn|pid|pad)\s+(?:stage|document)|"
     r"when\s+to\s+address|"
+    # The prompt's own design-stage labels (build_concise_lifecycle_context) are valid
+    # primaries too; the model sometimes swaps primary and secondary (Georgia DPF, 2026-12-07).
+    r"do\s+not\s+defer|"
+    r"complete\s+in\s+parallel|"
+    r"develop\s+during\s+preparation|"
     r"between\s+(?:td|technical\s+decision)\s+and\s+(?:ir|implementation\s+readiness)(?:\s+review)?|"
     r"(?:before|at)\s+(?:the\s+)?(?:td|technical\s+decision)(?:\s+(?:review|gate))?|"
     r"(?:before|at)\s+(?:the\s+)?(?:ir|implementation\s+readiness)(?:\s+(?:review|gate))?|"
