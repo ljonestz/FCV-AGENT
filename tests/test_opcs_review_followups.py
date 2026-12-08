@@ -102,3 +102,13 @@ def test_regex_replacements_keep_behaviour():
     key = app._lifecycle_label_key("  Resolve   before the One Review ")
     assert app._DESIGN_PRIMARY_ALLOW_MARKERS.fullmatch(key)
     assert app._DESIGN_PRIMARY_REJECT_MARKERS.fullmatch(app._lifecycle_label_key("During  supervision"))
+
+
+def test_find_from_citations_matches_old_pattern_and_is_linear():
+    import time
+    from app import _find_from_citations
+    assert _find_from_citations("a [From: PAD p.3] b [From:] c [From: RRA]") == [" PAD p.3", " RRA"]
+    assert _find_from_citations("[From: open") == []
+    start = time.time()
+    _find_from_citations("[From:" * 100000)
+    assert time.time() - start < 1.0

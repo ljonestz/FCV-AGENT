@@ -2473,10 +2473,34 @@ def _check_specificity(text: str) -> bool:
     return True  # no mid-sentence capitals found — warn
 
 
+def _find_from_citations(text: str) -> list:
+    """Return the bodies of '[From: ...]' markers, like re.findall(r'\\[From:([^\\]]+)\\]').
+
+    A linear scan: once no closing bracket follows a marker, no later marker can close
+    either, so the scan stops instead of retrying from every later '[From:' (CodeQL).
+    """
+    found = []
+    pos = 0
+    while True:
+        start = text.find('[From:', pos)
+        if start < 0:
+            break
+        body_start = start + 6
+        end = text.find(']', body_start)
+        if end < 0:
+            break
+        if end > body_start:
+            found.append(text[body_start:end])
+            pos = end + 1
+        else:
+            pos = body_start
+    return found
+
+
 def _check_citations(priority: dict, uploaded_doc_names: list) -> list:
     """Return list of unverified citation strings found in priority text fields."""
     all_text = ' '.join(str(priority.get(f, '')) for f in _REQUIRED_PRIORITY_FIELDS)
-    raw_citations = re.findall(r'\[From:([^\]]+)\]', all_text)
+    raw_citations = _find_from_citations(all_text)
     doc_names_lower = [n.lower() for n in (uploaded_doc_names or [])]
     unverified = []
     for cite in raw_citations:
