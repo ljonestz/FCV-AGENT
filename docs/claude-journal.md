@@ -2697,3 +2697,17 @@ The Stage 3 readout is reworked on both routes to the agreed editorial rules (`d
   - **Missing guidance:** the SEA/SH, labour-influx, third-party-monitoring and disability Good Practice Notes and the Borrower Guidance Notes are still not reviewed.
   - **To check:** the MPA phase-approval claim against GUID.160, and the Personal Data Privacy version with LEG.
 - **Parity:** logged in `FCV_BUILD_PARITY.md`, together with the `a369deb` entry that was missing.
+
+### 2026-12-08 Production-readiness pass on Posit (branch fix/opcs-currency-crosscheck)
+
+- **Climate do-no-harm post-check (`a1d531d`):** the Syria STAR rerun showed the climate route never ran the protection checks. `climate_protection_notes` now runs them over the verified priorities and the readout; the notes travel as the `protection_notes` done field, never inside the verified reader.
+- **CodeQL (`3a7fce8`, `e94aa90`, `7cbb3c2`):** the 18 slow-regex alerts that blocked PRs #120 and #121 are fixed with linear scans, each fuzz-checked against the old pattern. CodeQL on #121 is green.
+- **Independent OPCS review follow-ups (`e94aa90`):** one-step timing maps to the One Review; new-model Stage 3 prompts no longer define deadlines as "in the PAD by the Decision Review"; the regime header cites the PforR and DPF procedures; the before-review horizons and deferral rule are instrument-aware; the climate "Where in" column names the document; the post-check reads the gap and why-it-matters text; protective wording is excluded.
+- **Confirmation runs (`e94aa90`, then `5d15a96`):**
+  - **Held TD review:** the Chad new-model Project Paper had every action timed before a TD review the document says was held. `resolve_action_timing` now moves TD deadlines to `before-IR` when `td_review_held` is true, and the prompt helpers name only the IR review.
+  - **False positive:** the Seychelles PforR note flagged text that already said no monitor or verifier reviews case files. Exclusions widened.
+- **Evidence:** full suite 3,021 passed, 2 skipped, 1 flaky threading test (passes alone); 13 live runs on Posit across IPF, PforR, DPF, AF, PID and climate; OPCS scan clean apart from the two defects above. Scans: `output/20261208_production-check/`, `output/20261208_confirm-e94aa90/`, `output/20261208_confirm-5d15a96/`.
+- **Last confirmation:** on `5d15a96` Chad's five actions are all `before-IR` and Seychelles has no false verify note. The Chad tab hung during the Word download; a local replay of the saved session through the same export produced the Word note without error. A further Posit run was blocked when the machine lost the internal network (DNS no longer resolves the Posit host).
+- **Not merged:** #120 waits on the owner's eight display decisions; #121 is stacked on it.
+- **ITS handover:** `output/20261208_its-handover/` (covers 18 November to 8 December).
+- **Parity:** four entries in `FCV_BUILD_PARITY.md` dated 2026-12-08.
