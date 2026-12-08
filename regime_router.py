@@ -232,8 +232,23 @@ _ONE_STEP_MODELS = {"one_step", "one_review"}
 _TWO_STEP_ONLY = {"before-TD-review", "at-TD-review", "between-TD-and-IR", "before-IR", "at-IR"}
 
 
+_TD_PASSED_REMAP = {"before-TD-review": "before-IR", "at-TD-review": "before-IR"}
+
+
 def resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str,
-                          processing_model: str = "unknown") -> str:
+                          processing_model: str = "unknown", td_review_held: str = "unknown") -> str:
+    """See _resolve_action_timing; once the Technical Design Review has been held (two-step), a
+    TD-review deadline has passed, so it moves to the Implementation Readiness Review (Chad live
+    run, 2026-12-08)."""
+    value = _resolve_action_timing(raw_timing, preparation_regime, instrument, processing_model)
+    if (_norm(preparation_regime) == "new_model" and _norm(td_review_held) == "true"
+            and _norm(processing_model) not in _ONE_STEP_MODELS):
+        return _TD_PASSED_REMAP.get(value, value)
+    return value
+
+
+def _resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str,
+                           processing_model: str = "unknown") -> str:
     """Validate/normalise a timing string against the regime vocabulary.
 
     - new-model: if raw is already valid, keep it; else remap a known legacy value;

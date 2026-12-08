@@ -4590,10 +4590,12 @@ _LEGACY_TIMING_DEFINITIONS = (
 )
 
 
-def _new_model_gate_phrase(processing_model) -> str:
+def _new_model_gate_phrase(processing_model, td_review_held='unknown') -> str:
     pm = str(processing_model or '').strip().lower()
     if pm in {'one_step', 'one_review'}:
         return 'the One Review'
+    if pm == 'two_step' and str(td_review_held or '').strip().lower() == 'true':
+        return 'the Implementation Readiness Review (the Technical Design Review has been held)'
     if pm == 'two_step':
         return ('the Technical Design Review for design choices, or the Implementation Readiness Review '
                 'for readiness')
@@ -4610,7 +4612,7 @@ def new_model_timing_prompt(stage_prompt, regime_context, instrument):
     if str(rc.get('preparation_regime', '') or '').strip().lower() != 'new_model':
         return stage_prompt
     label = appraisal_document_label('new_model', instrument)
-    gate = _new_model_gate_phrase(rc.get('processing_model'))
+    gate = _new_model_gate_phrase(rc.get('processing_model'), rc.get('td_review_held'))
     replacement = (f'must be substantively addressed in the {label} and settled by {gate}. This operation '
                    'has no Decision Review; the value name is retained for compatibility and is mapped to '
                    'the new-model gate')
@@ -4627,6 +4629,8 @@ def new_model_timing_options(regime_context, fallback: str) -> str:
     pm = str(rc.get('processing_model', '') or '').strip().lower()
     if pm in {'one_step', 'one_review'}:
         gates = 'Before the One Review'
+    elif pm == 'two_step' and str(rc.get('td_review_held', '') or '').strip().lower() == 'true':
+        gates = 'Before the Implementation Readiness Review (the Technical Design Review has been held)'
     elif pm == 'two_step':
         gates = 'Before the Technical Design Review / Before the Implementation Readiness Review'
     else:
@@ -7655,8 +7659,10 @@ _PROTECTION_CHECKS = (
      ("Publishing beneficiary names can expose people in conflict-affected areas to coercion or retaliation; "
       "consider published criteria, aggregate results and a confidential way to challenge decisions.")),
     (("complainant", "survivor"), ("follow-up with", "follow up with", "phone", "contact", "call back", "case file"),
-     # Text that already carries the safeguard (AFG HCJ and Kenya BREHS live runs, 2026-12-08).
-     ("without reviewing", "without contacting", "not contact", "not review", "never contact", "no contact with"),
+     # Text that already carries the safeguard (AFG HCJ, Kenya BREHS and Seychelles live runs, 2026-12-08).
+     ("without reviewing", "without contacting", "not contact", "not review", "never contact", "no contact with",
+      "never review", "nor review", "nor contact", "no monitor", "no verifier", "qualified specialist",
+      "qualified gbv"),
      ("SEA/SH monitoring should confirm that the response system works without reviewing cases or contacting "
       "complainants or survivors (survivor-centred confidentiality); only a qualified GBV/SEA specialist "
       "speaks with survivors in an investigation.")),
@@ -7759,6 +7765,7 @@ def extract_priorities(
     instrument: str = "",
     document_type: str = "Unknown",
     processing_model: str = "unknown",
+    td_review_held: str = "unknown",
 ) -> dict:
     """Parse %%%JSON_START%%% / %%%JSON_END%%% block from Stage 3/4 output.
 
@@ -7883,7 +7890,7 @@ def extract_priorities(
             raw_timing = _timing_remap[raw_timing]
         if str(preparation_regime).strip().lower() == 'new_model':
             pr['action_timing'] = regime_router.resolve_action_timing(
-                raw_timing, preparation_regime, instrument, processing_model)
+                raw_timing, preparation_regime, instrument, processing_model, td_review_held)
         elif raw_timing in _valid_timings:
             pr['action_timing'] = raw_timing
         else:
@@ -12083,6 +12090,7 @@ def run_stage():
                             instrument=data.get('instrument_type', '') or '',
                             document_type=stage3_document_type,
                             processing_model=_s3_regime.get('processing_model', 'unknown'),
+                            td_review_held=_s3_regime.get('td_review_held', 'unknown'),
                         )
                     parsed = _reparse_s3(full_text)
                     if (parsed.get('error') and not _native_climate_stage3
@@ -14105,6 +14113,7 @@ def run_express():
                         instrument=instrument_type or '',
                         document_type=doc_type,
                         processing_model=(regime_context or {}).get('processing_model', 'unknown'),
+                        td_review_held=(regime_context or {}).get('td_review_held', 'unknown'),
                     )
                 parsed = _reparse_s3e(stage3_output)
                 if (parsed.get('error') and not _native_climate_s3
@@ -14970,6 +14979,11 @@ def download_management_brief():
         document_type=resolved_doc_type,
         processing_model=(
             regime_context.get('processing_model', 'unknown')
+            if isinstance(regime_context, dict)
+            else 'unknown'
+        ),
+        td_review_held=(
+            regime_context.get('td_review_held', 'unknown')
             if isinstance(regime_context, dict)
             else 'unknown'
         ),

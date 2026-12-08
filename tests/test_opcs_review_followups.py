@@ -94,6 +94,17 @@ def test_protective_wording_is_not_flagged():
     assert "SEA/SH monitoring should" in texts[2]
 
 
+def test_specialist_handling_wording_is_not_flagged():
+    # Seychelles PforR live run, 2026-12-08: the recommendation already carried the safeguard.
+    pr = {"actions": [{
+        "recommendation": ("Complaints from survivors should be handled by a qualified specialist, and no "
+                           "monitor or verifier should review individual case files."),
+        "suggested_language": "ASP will establish a confidential grievance channel accepting anonymous complaints.",
+    }]}
+    app._add_protection_notes(pr)
+    assert "Verify before sharing" not in pr["actions"][0]["suggested_language"]
+
+
 def test_regex_replacements_keep_behaviour():
     assert app._strip_leading_rule_block("---\nheader\n---\n\nBody") == "Body"
     assert app._strip_leading_rule_block("No header") == "No header"
@@ -106,9 +117,26 @@ def test_regex_replacements_keep_behaviour():
 
 def test_find_from_citations_matches_old_pattern_and_is_linear():
     import time
+
     from app import _find_from_citations
     assert _find_from_citations("a [From: PAD p.3] b [From:] c [From: RRA]") == [" PAD p.3", " RRA"]
     assert _find_from_citations("[From: open") == []
     start = time.time()
     _find_from_citations("[From:" * 100000)
     assert time.time() - start < 1.0
+
+
+def test_held_td_review_moves_td_deadlines_to_the_ir_review():
+    # Chad new-model Project Paper live run, 2026-12-08: TD Review held, actions still timed before it.
+    from regime_router import resolve_action_timing as rt
+    assert rt("before-TD-review", "new_model", "IPF", "two_step", "true") == "before-IR"
+    assert rt("required-before-appraisal", "new_model", "IPF", "two_step", "true") == "before-IR"
+    assert rt("before-TD-review", "new_model", "IPF", "two_step", "unknown") == "before-TD-review"
+    assert rt("before-TD-review", "new_model", "IPF", "one_step", "true") == "before-One-Review"
+    assert rt("required-before-appraisal", "legacy_transitional", "IPF", "two_step", "true") == \
+        "required-before-appraisal"
+    rc = {"preparation_regime": "new_model", "processing_model": "two_step", "td_review_held": "true"}
+    opts = app.new_model_timing_options(rc, "legacy")
+    assert "Before the Technical Design Review" not in opts and "Implementation Readiness" in opts
+    prompt = app.new_model_timing_prompt(app._LEGACY_TIMING_DEFINITIONS[0], rc, "IPF")
+    assert "settled by the Implementation Readiness Review" in prompt
