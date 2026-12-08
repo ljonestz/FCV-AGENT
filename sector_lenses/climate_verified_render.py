@@ -151,15 +151,68 @@ ADVISORY_NOTICE = (
     "This automated screening supports task-team judgment and does not "
     "constitute an institutional adequacy or compliance decision."
 )
-_PLACEHOLDER = re.compile(
-    r"(?:\[\s*(?:tbd|todo|insert|placeholder)[^\]]*\]|"
-    r"\b(?:tbd|todo|lorem ipsum)\b)",
+# Placeholder cues: "[" + optional space + tbd/todo/insert/placeholder, up to the first "]" after it, or
+# a bare tbd/todo/lorem ipsum word. Matched by _placeholder_spans (same matches as the old single regex
+# with [^\]]*, but linear: CodeQL py/polynomial-redos flagged "[tbd" repeated with no closing bracket).
+_PLACEHOLDER_HEAD = re.compile(
+    r"\[\s*(?:tbd|todo|insert|placeholder)|\b(?:tbd|todo|lorem ipsum)\b",
     re.IGNORECASE,
 )
+
+
+def _placeholder_spans(text: str, *, first_only: bool = False) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    pos, closes_left = 0, True
+    while True:
+        match = _PLACEHOLDER_HEAD.search(text, pos)
+        if not match:
+            return spans
+        if match.group(0).startswith("["):
+            close = text.find("]", match.end()) if closes_left else -1
+            if close < 0:
+                # No "]" after this point, so no later bracket cue can close either.
+                closes_left = False
+                pos = match.start() + 1
+                continue
+            spans.append((match.start(), close + 1))
+            pos = close + 1
+        else:
+            spans.append(match.span())
+            pos = match.end()
+        if first_only:
+            return spans
+
+
+def _remove_placeholders(text: str) -> str:
+    out, last = [], 0
+    for start, end in _placeholder_spans(text):
+        out.append(text[last:start])
+        last = end
+    out.append(text[last:])
+    return "".join(out)
+
+
 _BARE_PLACEHOLDER = re.compile(
     r"^\s*placeholder(?:\s+text)?[.!]?\s*$",
     re.IGNORECASE,
 )
+
+
+def _drop_space_before_punctuation(text: str) -> str:
+    """Remove runs of spaces or tabs directly before . , ; : ! ? (linear; CodeQL py/polynomial-redos)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] in " \t":
+            j = i
+            while j < n and text[j] in " \t":
+                j += 1
+            if j == n or text[j] not in ".,;:!?":
+                out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def _scrub_placeholder_text(text: str) -> str:
@@ -178,11 +231,11 @@ def _scrub_placeholder_text(text: str) -> str:
     # replacement character in the exported HTML/DOCX and (b) violate house style;
     # doing this in the shared scrub fixes every reader surface at once.
     text = text.replace("—", " - ").replace("–", "-").replace("�", "-")
-    cleaned = _PLACEHOLDER.sub("", text)
+    cleaned = _remove_placeholders(text)
     if _BARE_PLACEHOLDER.fullmatch(cleaned.strip()):
         cleaned = ""
     cleaned = re.sub(r"\(\s*\)", "", cleaned)            # empty parens left behind
-    cleaned = re.sub(r"[ \t]+([.,;:!?])", r"\1", cleaned)  # space before punctuation
+    cleaned = _drop_space_before_punctuation(cleaned)
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)          # collapse space runs (keep newlines)
     return cleaned.strip()
 
@@ -1489,7 +1542,7 @@ def validate_reader_model(model: dict[str, object]) -> tuple[str, ...]:
 
 
     if any(
-        _PLACEHOLDER.search(value) or _BARE_PLACEHOLDER.fullmatch(value)
+        _placeholder_spans(value, first_only=True) or _BARE_PLACEHOLDER.fullmatch(value)
         for value in _all_strings(model)
     ):
         issues.append("UNRESOLVED_PLACEHOLDER")
@@ -1977,6 +2030,24 @@ def climate_basis_text(model: dict, meta: dict, dd: dict, fallback_note: str = "
     return " ".join(part for part in parts if part)
 
 
+def where_label(operation_context: object) -> str:
+    """Column label for a priority's location, named for the document under review (OPCS review,
+    2026-12-08): a new-model Project Paper, a PforR Program Paper, a DPF Program Document or a
+    Restructuring Paper is not a PAD. Concept notes and PADs keep "Where in the PAD"."""
+    ctx = _mapping(operation_context)
+    doc = _text(ctx.get("document_type")).casefold()
+    inst = _text(ctx.get("instrument_type")).casefold()
+    if "program paper" in doc:
+        return "Where in the Program Paper"
+    if "program document" in doc or inst in {"dpf", "dpo"}:
+        return "Where in the Program Document"
+    if "restructuring" in doc:
+        return "Where in the Restructuring Paper"
+    if "project paper" in doc or "additional financing" in doc or doc in {"af", "af paper"}:
+        return "Where in the Project Paper"
+    return "Where in the PAD"
+
+
 def write_reader_docx(
     model: dict[str, object],
     path: str | Path,
@@ -2136,7 +2207,7 @@ def write_reader_docx(
                 _text(priority.get("confidence")),
             ])
         report.data_table(
-            ["#", "Operational priority", "Where in the PAD", "Confidence"],
+            ["#", "Operational priority", where_label(operation_context), "Confidence"],
             [0.35, 3.6, 1.9, CONTENT_W - 5.85],
             rows,
             center=(0, 3),
@@ -2147,7 +2218,7 @@ def write_reader_docx(
             rank = _rank(priority.get("rank"))
             entry = by_rank.get(rank, {})
             can_render = _drafting_route_gate(operation_context, priority)["can_render"]
-            header_meta = [("Where in the PAD", climate_where(entry, priority, can_render)),
+            header_meta = [(where_label(operation_context), climate_where(entry, priority, can_render)),
                            ("Confidence", _text(priority.get("confidence")))]
             report.priority_header(
                 rank,

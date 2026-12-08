@@ -424,7 +424,7 @@ def next_review_label(review_stage, regime_context=None, doc_type: str = "",
     if _is_new_model(regime_context):
         rc = regime_context or {}
         model = str(rc.get("processing_model", "") or "").strip().lower()
-        if model == "one_step":
+        if model in {"one_step", "one_review"}:
             return "One Review"
         if model == "two_step":
             td_held = str(rc.get("td_review_held", "") or "").strip().lower()
@@ -492,14 +492,57 @@ def after_review_label(label: str) -> str:
             "Concept Review": "At appraisal", "next review": "Later"}.get(label, "After approval")
 
 
+def _instrument_family(instrument: str, doc_type: str) -> str:
+    text = f"{instrument or ''} {doc_type or ''}".casefold()
+    if any(k in text for k in ("dpf", "dpo", "development policy", "program document")):
+        return "dpf"
+    if any(k in text for k in ("pforr", "p4r", "program-for-results", "program for results", "program paper")):
+        return "pforr"
+    return "ipf"
+
+
+# Instrument variants of the horizons (OPCS review, 2026-12-08): the IPF wording names the PAD, ESCP
+# and PPSD and a Mid-Term Review, which a DPF does not have (OPS5.02-PROC.113 follows up through the ISR
+# and the next operation in a series) and which a PforR expresses through its own instruments.
+_HORIZON_VARIANTS = {
+    ("dpf", "Decision Review"): _h(
+        "the prior actions, the policy and results matrix, and the Program Document's analysis of "
+        "poverty, social, environmental and fiduciary effects",
+        "after approval, follow-up runs through the ISR and, in a series, the indicative triggers for "
+        "the next operation"),
+    ("dpf", "Implementation Readiness Review"): _h(
+        "the prior actions, the results matrix and the monitoring arrangements, ready for approval",
+        "only items the next operation's triggers or the ISR will track can follow"),
+    ("pforr", "Decision Review"): _h(
+        "the Program Action Plan, the DLIs and their verification, the ESSA and Fiduciary Systems "
+        "Assessment actions, and the Results Framework",
+        "after approval, Program Operations Manual detail can follow only where a dated Program Action "
+        "Plan item or a DLI holds it"),
+    ("pforr", "Implementation Readiness Review"): _h(
+        "the Program Action Plan, DLI verification protocols, grievance arrangements and monitoring, "
+        "ready to operate",
+        "only items held by a dated Program Action Plan action or a DLI can follow, then the first "
+        "verification and the next ISR"),
+}
+
+
+_DEFERRAL_HOLDERS = {
+    "ipf": "a dated ESCP commitment, an effectiveness or disbursement condition",
+    "dpf": "an indicative trigger for the next operation in the series or an ISR follow-up",
+    "pforr": "a dated Program Action Plan action, a DLI or a disbursement condition",
+}
+
+
 def before_review_prompt_block(review_stage, regime_context=None, doc_type: str = "",
-                               field_prefix: str = "concise_readout.", review_mode: str = "design") -> str:
+                               field_prefix: str = "concise_readout.", review_mode: str = "design",
+                               instrument: str = "") -> str:
     """Stage 3 instruction for the concise before_review and review_close fields.
 
     ``field_prefix`` names the JSON object that holds them ("readout." on the Climate-FCV call)."""
     label = next_review_label(review_stage, regime_context, doc_type, review_mode)
-    horizon = _REVIEW_HORIZONS.get(label) or _h(
-        "the commitments in the documents under review", "implementation and supervision")
+    family = _instrument_family(instrument, doc_type)
+    horizon = (_HORIZON_VARIANTS.get((family, label)) or _REVIEW_HORIZONS.get(label) or _h(
+        "the commitments in the documents under review", "implementation and supervision"))
     settle, follow = horizon["settle"], horizon["follow"]
     after = after_review_label(label)
     nl = "\n"
@@ -507,8 +550,8 @@ def before_review_prompt_block(review_stage, regime_context=None, doc_type: str 
         nl + nl + f"BEFORE THE {label.upper()} ({field_prefix}before_review and {field_prefix}review_close)" + nl
         + f"- The upcoming review is the {label}. Before it, the documents under review should settle "
         + f"{settle}. What can follow: {follow}." + nl
-        + "- An item can wait only if a dated ESCP commitment, an effectiveness or disbursement "
-        + "condition, or a later review already holds it; otherwise the documents under review should "
+        + f"- An item can wait only if {_DEFERRAL_HOLDERS[family]}, or a later review already holds it; "
+        + "otherwise the documents under review should "
         + "commit to it now. Say which of these holds each deferred item." + nl
         + "- before_review.for_review: one or two plain sentences, 35 to 70 words, saying what the "
         + "documents under review need to commit to, naming the document for each item. Tie it to the "
@@ -703,14 +746,14 @@ def _reader_digest(reader, limit=14000, *, readout: bool = False) -> str:
 
 
 def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: str = "",
-                                 review_mode: str = "design") -> str:
+                                 review_mode: str = "design", instrument: str = "") -> str:
     """Instruction for the Climate-FCV ``readout`` object: executive summary, short priority
     titles, summaries and locations, and the before-review close (readout restructure, 2026-12-04)."""
     from fcv_snapshot_rules import CLIMATE_SUMMARY_RULES
 
     return (CLIMATE_SUMMARY_RULES
             + before_review_prompt_block(review_stage, regime_context, doc_type, field_prefix="readout.",
-                                         review_mode=review_mode))
+                                         review_mode=review_mode, instrument=instrument))
 
 
 def climate_checklist_prompt(column, reader, readout_block: str = "") -> str:

@@ -2476,7 +2476,7 @@ def _check_specificity(text: str) -> bool:
 def _check_citations(priority: dict, uploaded_doc_names: list) -> list:
     """Return list of unverified citation strings found in priority text fields."""
     all_text = ' '.join(str(priority.get(f, '')) for f in _REQUIRED_PRIORITY_FIELDS)
-    raw_citations = re.findall(r'\[From:\s*([^\]]+)\]', all_text)
+    raw_citations = re.findall(r'\[From:([^\]]+)\]', all_text)
     doc_names_lower = [n.lower() for n in (uploaded_doc_names or [])]
     unverified = []
     for cite in raw_citations:
@@ -4537,8 +4537,15 @@ def build_regime_header(preparation_regime, processing_model, es_regime, instrum
                  "Board); confirm the exact route with OPCS.")
         timing = "Use new-model timing language keyed to the OIS decision, the TD/IR reviews, or the One Review."
     nl = chr(10)
+    inst = str(instrument or "").strip().lower()
+    if inst in {"pforr", "p4r", "program-for-results"}:
+        source = "OPS5.04-PROC.126 one-step / PROC.125 two-step, effective 18 April 2026"
+    elif inst in {"dpf", "dpo"}:
+        source = "DPF procedure OPS5.02-PROC.113, effective 22 May 2026"
+    else:
+        source = "OPS5.03-PROC.281/.282, effective 18 April 2026"
     return (
-        "REGIME CONTEXT - NEW-MODEL PREPARATION (OPS5.03-PROC.281/.282, effective 18 April 2026)" + nl
+        f"REGIME CONTEXT - NEW-MODEL PREPARATION ({source})" + nl
         + f"- The design-stage document is the {label}, not a legacy PAD; frame document sections and "
         + "'ready-to-paste' text against it." + nl
         + f"- {gates}" + nl
@@ -4549,7 +4556,62 @@ def build_regime_header(preparation_regime, processing_model, es_regime, instrum
     )
 
 
-def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context, review_mode, doc_type=""):
+_LEGACY_TIMING_DEFINITIONS = (
+    'must be substantively addressed and reflected in the PAD and ready by the Decision Review (DM/ROC). '
+    'Under consolidated/condensed processing the Decision Review is the operative gate and precedes '
+    'appraisal, so treat "by the Decision Review" as the deadline (the value name is retained for '
+    'compatibility).',
+    'must be in the PAD and ready by the Decision Review (DM/ROC), which under consolidated/condensed '
+    'processing precedes appraisal',
+)
+
+
+def _new_model_gate_phrase(processing_model) -> str:
+    pm = str(processing_model or '').strip().lower()
+    if pm in {'one_step', 'one_review'}:
+        return 'the One Review'
+    if pm == 'two_step':
+        return ('the Technical Design Review for design choices, or the Implementation Readiness Review '
+                'for readiness')
+    return 'the next new-model review gate (Technical Design, Implementation Readiness or One Review)'
+
+
+def new_model_timing_prompt(stage_prompt, regime_context, instrument):
+    """New-model Stage 3 runs: restate the legacy action_timing definitions against the real gate.
+
+    The JSON enum keeps its legacy names (parity surface); resolve_action_timing maps them onto the
+    new-model vocabulary. Without this the prompt told a new-model run to settle items "in the PAD by
+    the Decision Review", a gate it does not have (OPCS review, 2026-12-08). Legacy runs are unchanged."""
+    rc = regime_context if isinstance(regime_context, dict) else {}
+    if str(rc.get('preparation_regime', '') or '').strip().lower() != 'new_model':
+        return stage_prompt
+    label = appraisal_document_label('new_model', instrument)
+    gate = _new_model_gate_phrase(rc.get('processing_model'))
+    replacement = (f'must be substantively addressed in the {label} and settled by {gate}. This operation '
+                   'has no Decision Review; the value name is retained for compatibility and is mapped to '
+                   'the new-model gate')
+    for legacy in _LEGACY_TIMING_DEFINITIONS:
+        stage_prompt = stage_prompt.replace(legacy, replacement + ('.' if legacy.endswith('.') else ''))
+    return stage_prompt
+
+
+def new_model_timing_options(regime_context, fallback: str) -> str:
+    """Stage-awareness timing options for a new-model run; the legacy stage map otherwise."""
+    rc = regime_context if isinstance(regime_context, dict) else {}
+    if str(rc.get('preparation_regime', '') or '').strip().lower() != 'new_model':
+        return fallback
+    pm = str(rc.get('processing_model', '') or '').strip().lower()
+    if pm in {'one_step', 'one_review'}:
+        gates = 'Before the One Review'
+    elif pm == 'two_step':
+        gates = 'Before the Technical Design Review / Before the Implementation Readiness Review'
+    else:
+        gates = 'Before the next review gate (Technical Design, Implementation Readiness or One Review)'
+    return f'Shortly after the OIS decision / {gates} / Before negotiations / During implementation support'
+
+
+def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context, review_mode, doc_type="",
+                               instrument=""):
     """Append the user-selected review-stage framing (Stage 2/3) and, at Stage 3,
     the due-diligence checklist instruction calibrated to appraisal stage."""
     block = review_stage_mod.review_stage_prompt_block(review_stage)
@@ -4562,7 +4624,7 @@ def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context
         stage_prompt = stage_prompt + review_stage_mod.checklist_prompt_block(column)
         if '"before_review"' in stage_prompt:
             stage_prompt = stage_prompt + review_stage_mod.before_review_prompt_block(
-                review_stage, regime_context, doc_type, review_mode=review_mode)
+                review_stage, regime_context, doc_type, review_mode=review_mode, instrument=instrument)
     return stage_prompt
 
 
@@ -4749,8 +4811,10 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
     ranks = [p.get('rank') for p in reader.get('priorities') or [] if isinstance(p, dict)]
     # A reader with no priorities gets no readout (the detailed note covers it); with no checklist
     # column either, there is nothing to ask for, so no call is made.
-    readout_block = (review_stage_mod.climate_readout_prompt_block(review_stage, regime, review_mode=review_mode)
-                     if ranks else '')
+    op_ctx = operation_context if isinstance(operation_context, dict) else {}
+    readout_block = (review_stage_mod.climate_readout_prompt_block(
+        review_stage, regime, str(op_ctx.get('document_type') or ''), review_mode=review_mode,
+        instrument=str(op_ctx.get('instrument_type') or '')) if ranks else '')
     parsed = {}
     try:
         if not column and not readout_block:
@@ -7567,7 +7631,8 @@ _PROTECTION_CHECKS = (
      ("Publishing beneficiary names can expose people in conflict-affected areas to coercion or retaliation; "
       "consider published criteria, aggregate results and a confidential way to challenge decisions.")),
     (("complainant", "survivor"), ("follow-up with", "follow up with", "phone", "contact", "call back", "case file"),
-     (),
+     # Text that already carries the safeguard (AFG HCJ and Kenya BREHS live runs, 2026-12-08).
+     ("without reviewing", "without contacting", "not contact", "not review", "never contact", "no contact with"),
      ("SEA/SH monitoring should confirm that the response system works without reviewing cases or contacting "
       "complainants or survivors (survivor-centred confidentiality); only a qualified GBV/SEA specialist "
       "speaks with survivors in an investigation.")),
@@ -7576,7 +7641,8 @@ _PROTECTION_CHECKS = (
      ("Recording displacement or return status against individual records needs a necessity test and "
       "data-protection safeguards (purpose, minimal fields, restricted access, retention, consent).")),
     (("ethnicity", "ethnic origin", "ethnic affiliation", "religious affiliation", "political affiliation",
-      "clan affiliation", "tribal affiliation"), (), (),
+      "clan affiliation", "tribal affiliation"), (),
+     ("without recording", "without collecting", "not record", "not collect", "not be recorded", "not be collected"),
      ("Collecting ethnic, religious, clan or political affiliation can put people at risk in conflict settings; "
       "check it is necessary, kept off individual records where possible, and protected (purpose, minimal "
       "fields, restricted access, retention, consent, threat assessment).")),
@@ -7643,14 +7709,17 @@ def _protection_notes(text: str) -> list[str]:
 
 def _add_protection_notes(priority: dict) -> None:
     """Append a "[Verify before sharing: ...]" note to action text that trips a do-no-harm check."""
-    for action in priority.get("actions") or []:
-        if not isinstance(action, dict):
-            continue
+    # The priority's own prose (gap, why it matters) is checked too and its notes go on the first action,
+    # as the Climate-FCV route checks its narrative (OPCS review, 2026-12-08).
+    narrative = " ".join(str(priority.get(k) or "") for k in ("the_gap", "why_it_matters"))
+    actions = [a for a in priority.get("actions") or [] if isinstance(a, dict)]
+    for index, action in enumerate(actions):
         texts = [str(action.get(f) or "") for f in _PROTECTION_ACTION_FIELDS]
         target = "suggested_language" if texts[0].strip() else "recommendation"
         current = str(action.get(target) or "")
+        scanned = texts + ([narrative] if index == 0 else [])
         notes = list(dict.fromkeys(
-            n for t in texts for n in _protection_notes(t) if n not in " ".join(texts)
+            n for t in scanned for n in _protection_notes(t) if n not in " ".join(texts)
         ))
         if notes:
             action[target] = (current.rstrip() + " " + " ".join(
@@ -7665,6 +7734,7 @@ def extract_priorities(
     preparation_regime: str = "unresolved_policy_source",
     instrument: str = "",
     document_type: str = "Unknown",
+    processing_model: str = "unknown",
 ) -> dict:
     """Parse %%%JSON_START%%% / %%%JSON_END%%% block from Stage 3/4 output.
 
@@ -7789,7 +7859,7 @@ def extract_priorities(
             raw_timing = _timing_remap[raw_timing]
         if str(preparation_regime).strip().lower() == 'new_model':
             pr['action_timing'] = regime_router.resolve_action_timing(
-                raw_timing, preparation_regime, instrument)
+                raw_timing, preparation_regime, instrument, processing_model)
         elif raw_timing in _valid_timings:
             pr['action_timing'] = raw_timing
         else:
@@ -11361,6 +11431,7 @@ def run_stage():
                 _s3_prep = _s3_regime.get('preparation_regime', 'unresolved_policy_source')
                 _s3_pm = _s3_regime.get('processing_model', 'unknown')
                 _s3_es = _s3_regime.get('es_regime', 'UNRESOLVED')
+                timing_str = new_model_timing_options(_s3_regime, timing_str)
 
                 try:
                     stage_prompt = stage_prompt.format(
@@ -11375,6 +11446,7 @@ def run_stage():
                     )
                 except KeyError:
                     pass  # If format fails, use prompt as-is
+                stage_prompt = new_model_timing_prompt(stage_prompt, _s3_regime, instrument_type)
 
                 stage_prompt = (
                     stage_prompt +
@@ -11583,7 +11655,7 @@ def run_stage():
                 )
                 stage_prompt = append_review_stage_blocks(
                     stage_prompt, 3, review_stage, data.get('regime_context') or {}, review_mode,
-                    doc_type=stage3_document_type,
+                    doc_type=stage3_document_type, instrument=data.get('instrument_type', '') or '',
                 )
             if _native_climate_stage3:
                 messages = [{"role": "user", "content": stage_prompt}]
@@ -11986,6 +12058,7 @@ def run_stage():
                             preparation_regime=_s3_regime.get('preparation_regime', 'unresolved_policy_source'),
                             instrument=data.get('instrument_type', '') or '',
                             document_type=stage3_document_type,
+                            processing_model=_s3_regime.get('processing_model', 'unknown'),
                         )
                     parsed = _reparse_s3(full_text)
                     if (parsed.get('error') and not _native_climate_stage3
@@ -13839,6 +13912,7 @@ def run_express():
                     _e3_prep = _e3_regime.get('preparation_regime', 'unresolved_policy_source')
                     _e3_pm = _e3_regime.get('processing_model', 'unknown')
                     _e3_es = _e3_regime.get('es_regime', 'UNRESOLVED')
+                    timing_str = new_model_timing_options(_e3_regime, timing_str)
                     try:
                         stage3_prompt = stage3_prompt.format(
                             doc_type=doc_type,
@@ -13852,6 +13926,7 @@ def run_express():
                         )
                     except KeyError:
                         pass
+                    stage3_prompt = new_model_timing_prompt(stage3_prompt, _e3_regime, instrument_type)
 
                     stage3_prompt = (
                         stage3_prompt +
@@ -13959,7 +14034,7 @@ def run_express():
                     )
                     stage3_prompt = append_review_stage_blocks(
                         stage3_prompt, 3, review_stage, regime_context or {}, review_mode,
-                        doc_type=doc_type,
+                        doc_type=doc_type, instrument=instrument_type or '',
                     )
                 stage3_messages = (
                     [{"role": "user", "content": stage3_prompt}]
@@ -14005,6 +14080,7 @@ def run_express():
                         preparation_regime=(regime_context or {}).get('preparation_regime', 'unresolved_policy_source'),
                         instrument=instrument_type or '',
                         document_type=doc_type,
+                        processing_model=(regime_context or {}).get('processing_model', 'unknown'),
                     )
                 parsed = _reparse_s3e(stage3_output)
                 if (parsed.get('error') and not _native_climate_s3
@@ -14868,6 +14944,11 @@ def download_management_brief():
             else ''
         ),
         document_type=resolved_doc_type,
+        processing_model=(
+            regime_context.get('processing_model', 'unknown')
+            if isinstance(regime_context, dict)
+            else 'unknown'
+        ),
     )
     readout = parsed.get('concise_readout')
     priorities = parsed.get('priorities') or []
@@ -15086,11 +15167,47 @@ NORMAL_GUIDANCE = [
 ]
 
 
+def _strip_leading_rule_block(text):
+    """Drop a leading "---" ... "---" block (the old DO_NO_HARM_HEADER) by linear scan.
+
+    Same rules as the regex it replaces (CodeQL py/polynomial-redos): the whitespace after the opening
+    rule must hold a newline, and the block closes at the first later "---" whose following whitespace
+    holds one; the cut is after the last newline of that run."""
+    if not text.startswith('---'):
+        return text
+
+    def run_end(i):
+        while i < len(text) and text[i].isspace():
+            i += 1
+        return i
+
+    j = run_end(3)
+    if '\n' not in text[3:j]:
+        return text
+    k = 3 + text[3:j].rindex('\n') + 1
+    while True:
+        k = text.find('---', k)
+        if k < 0:
+            return text
+        e = run_end(k + 3)
+        if '\n' in text[k + 3:e]:
+            return text[k + 3 + text[k + 3:e].rindex('\n') + 1:]
+        k += 1
+
+
+def _leading_h1_text(text):
+    """Text of a leading "# Title" line ('#', whitespace, then the title), or ''."""
+    first = str(text or '').split('\n', 1)[0]
+    if len(first) > 1 and first[0] == '#' and first[1].isspace():
+        return first[1:].strip()
+    return ''
+
+
 def normal_word_narrative(summary):
     """Normal-route Word narrative: "Executive Summary" becomes 01 Overall Assessment, "Gaps" becomes
     "Potential gaps", and the Opening Assessment sub-heading is dropped so its paragraphs open 01."""
     text = re.sub(r'(?im)^##\s+\**executive summary\**\s*$', '## Overall Assessment', str(summary or ''))
-    text = re.sub(r'(?im)^###\s+\**gaps\**\s*(?:\([^)\n]*\))?\s*$', '### Potential gaps', text)
+    text = re.sub(r'(?im)^###[ \t]+\**gaps\**[ \t]*(?:\([^)\n]*\)[ \t]*)?\r?$', '### Potential gaps', text)
     text = re.sub(r'(?im)^###\s+\**opening assessment\**[^\n]*\n?', '', text)
     return _drop_repeated_overall_subsections(text)
 
@@ -15098,7 +15215,7 @@ def normal_word_narrative(summary):
 # Sub-blocks the model sometimes repeats inside the Executive Summary; sections 02 and 03 carry them,
 # and the browser's 01 never shows them (Zambia and Cameroon live runs, 2026-12-07).
 _REPEATED_OVERALL_SUB_RE = re.compile(
-    r'^###\s+\**\s*(?:fcv\s+)?(?:risk\s+exposure|sensitivity(?:\s+summary)?|responsiveness(?:\s+summary)?'
+    r'^###\s[\s*]*(?:fcv\s+)?(?:risk\s+exposure|sensitivity(?:\s+summary)?|responsiveness(?:\s+summary)?'
     r'|sensitivity\s+(?:and|&)\s+responsiveness)\b', re.IGNORECASE)
 
 
@@ -15442,14 +15559,14 @@ def download_report():
     }
 
     # ── Strip DO_NO_HARM_HEADER if still present (belt-and-suspenders) ──
-    summary = re.sub(r'^---\s*\n[\s\S]*?---\s*\n+', '', summary).strip()
+    summary = _strip_leading_rule_block(summary).strip()
 
     # The masthead uses supplied project metadata. When older callers omit a
     # project name and filename, use a specific supplied H1 as a subtitle.
-    title_match = re.match(r'^#\s+(.+)$', summary, re.MULTILINE)
+    title_text = _leading_h1_text(summary)
     report_meta = _word_report_meta(data)
-    if title_match:
-        summary_title = re.sub(r'[*_`]', '', title_match.group(1)).strip()
+    if title_text:
+        summary_title = re.sub(r'[*_`]', '', title_text).strip()
         metadata = data.get('metadata') if isinstance(data, dict) else {}
         metadata = metadata if isinstance(metadata, dict) else {}
         project_name = str(metadata.get('project_name') or '').strip()
@@ -15467,7 +15584,7 @@ def download_report():
             report_meta['project_line'] = '  ·  '.join(
                 part for part in (summary_title, existing_line) if part
             )
-        summary = summary[title_match.end():].lstrip('\n').strip()
+        summary = summary.partition('\n')[2].strip()
 
     def _add_section_heading(text, level=1):
         if level <= 1:
@@ -16574,58 +16691,67 @@ _ALLOWED_MID_CYCLE_DOCUMENT_TYPES = frozenset({
     "RESTRUCTURING",
     "RESTRUCTURING PAPER",
 })
+# Lifecycle labels are matched on _lifecycle_label_key (casefolded, single-spaced, trimmed), so the
+# patterns use literal single spaces and each optional prefix carries its own space: no two adjacent
+# optional whitespace runs, so matching stays linear (CodeQL py/polynomial-redos).
 _DESIGN_PRIMARY_REJECT_MARKERS = re.compile(
-    r"^\s*(?:"
-    r"(?:during|after)\s+implementation(?:\s+(?:stage|phase))?|"
-    r"implementation\s+(?:stage|phase)|"
-    r"next\s+review(?:\s+gate)?|"
-    r"(?:during|next|at)?\s*supervision(?:\s+review)?|"
-    r"(?:during|at)?\s*mid[\s-]*cycle(?:\s+review)?|"
-    r"restructur(?:e|ing|ed)(?:\s+paper)?|"
-    r"additional\s+financing|"
-    r"change\s+package|"
-    r"(?:at|after)?\s*completion|"
-    r"after\s+launch|"
-    r"post[\s-]*approval|"
-    r"after(?:\s+board)?\s+approval|"
-    r"approved\s+(?:financing|operation)"
-    r")\s*$",
+    r"(?:"
+    r"(?:during|after) implementation(?: (?:stage|phase))?|"
+    r"implementation (?:stage|phase)|"
+    r"next review(?: gate)?|"
+    r"(?:(?:during|next|at) )?supervision(?: review)?|"
+    r"(?:(?:during|at) )?mid[ -]*cycle(?: review)?|"
+    r"restructur(?:e|ing|ed)(?: paper)?|"
+    r"additional financing|"
+    r"change package|"
+    r"(?:(?:at|after) )?completion|"
+    r"after launch|"
+    r"post[ -]*approval|"
+    r"after(?: board)? approval|"
+    r"approved (?:financing|operation)"
+    r")",
     re.IGNORECASE,
 )
 _DESIGN_PRIMARY_ALLOW_MARKERS = re.compile(
-    r"^\s*(?:"
-    r"(?:at|during|before)?\s*(?:the\s+)?concept\s+(?:stage|phase|gate)|"
-    r"commit\s+in\s+the\s+(?:pcn|pid|pad)|"
-    r"resolve\s+by\s+decision\s+review|"
-    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?review\s+gate|"
-    r"(?:at|during)?\s*design\s+(?:stage|phase)|"
-    r"(?:at|during|before)?\s*(?:project\s+)?preparation(?:\s+(?:stage|phase))?|"
-    r"(?:before|at)\s+appraisal(?:\s+(?:stage|phase|gate))?|"
-    r"appraisal\s+(?:stage|phase|gate)|"
-    r"(?:before|at)?\s*review\s+gate|"
-    r"(?:at|before)?\s*(?:decision|board)(?:\s+(?:stage|phase|gate))?|"
-    r"(?:at|before)?\s*(?:project\s+)?approval(?:\s+(?:stage|phase|gate))?|"
-    r"(?:at|before)\s+finali[sz]ation|"
-    r"finali[sz]ation(?:\s+(?:stage|phase|gate))?|"
-    r"current\s+(?:design|document)|"
-    r"(?:in|for)\s+the\s+(?:pcn|pid|pad)|"
-    r"(?:pcn|pid|pad)\s+(?:stage|document)|"
-    r"when\s+to\s+address|"
+    r"(?:"
+    r"(?:(?:at|during|before) )?(?:the )?concept (?:stage|phase|gate)|"
+    r"commit in the (?:pcn|pid|pad)|"
+    r"resolve by decision review|"
+    r"(?:resolve )?(?:before|at) (?:the )?review gate|"
+    r"(?:(?:at|during) )?design (?:stage|phase)|"
+    r"(?:(?:at|during|before) )?(?:project )?preparation(?: (?:stage|phase))?|"
+    r"(?:before|at) appraisal(?: (?:stage|phase|gate))?|"
+    r"appraisal (?:stage|phase|gate)|"
+    r"(?:(?:before|at) )?review gate|"
+    r"(?:(?:at|before) )?(?:decision|board)(?: (?:stage|phase|gate))?|"
+    r"(?:(?:at|before) )?(?:project )?approval(?: (?:stage|phase|gate))?|"
+    r"(?:at|before) finali[sz]ation|"
+    r"finali[sz]ation(?: (?:stage|phase|gate))?|"
+    r"current (?:design|document)|"
+    r"(?:in|for) the (?:pcn|pid|pad)|"
+    r"(?:pcn|pid|pad) (?:stage|document)|"
+    r"when to address|"
     # The prompt's own design-stage labels (build_concise_lifecycle_context) are valid
     # primaries too; the model sometimes swaps primary and secondary (Georgia DPF, 2026-12-07).
-    r"do\s+not\s+defer|"
-    r"complete\s+in\s+parallel|"
-    r"develop\s+during\s+preparation|"
-    r"between\s+(?:td|technical\s+(?:decision|design))\s+and\s+(?:ir|implementation\s+readiness)(?:\s+review)?|"
+    r"do not defer|"
+    r"complete in parallel|"
+    r"develop during preparation|"
+    r"between (?:td|technical (?:decision|design)) and (?:ir|implementation readiness)(?: review)?|"
     # New-model gate labels from build_concise_lifecycle_context ("Resolve before the One Review").
-    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?(?:td|technical\s+(?:decision|design))(?:\s+(?:review|gate))?|"
-    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?(?:ir|implementation\s+readiness)(?:\s+(?:review|gate))?|"
-    r"(?:resolve\s+)?(?:before|at)\s+(?:the\s+)?one\s+review(?:\s+gate)?|"
-    r"(?:in|for)\s+the\s+(?:project|program)\s+(?:paper|document)|"
-    r"(?:project|program)\s+(?:paper|document)\s+(?:stage|phase|review)"
-    r")\s*$",
+    r"(?:resolve )?(?:before|at) (?:the )?(?:td|technical (?:decision|design))(?: (?:review|gate))?|"
+    r"(?:resolve )?(?:before|at) (?:the )?(?:ir|implementation readiness)(?: (?:review|gate))?|"
+    r"(?:resolve )?(?:before|at) (?:the )?one review(?: gate)?|"
+    r"(?:in|for) the (?:project|program) (?:paper|document)|"
+    r"(?:project|program) (?:paper|document) (?:stage|phase|review)"
+    r")",
     re.IGNORECASE,
 )
+
+
+def _lifecycle_label_key(label: str) -> str:
+    return " ".join(str(label or "").split()).casefold()
+
+
 _PRIMARY_REVIEW_LABEL = re.compile(
     r"^\s*(?:next\s+)?review(?:\s+gate)?\s*$|"
     r"^\s*supervision(?:\s+review)?\s*$",
@@ -16690,9 +16816,10 @@ def _project_cycle_has_mid_cycle_semantics(value: Any) -> bool:
     primary_label = _clean_concise_string(value.get("primary_label"))
     if _PRIMARY_REVIEW_LABEL.fullmatch(primary_label):
         return True
-    if _DESIGN_PRIMARY_REJECT_MARKERS.fullmatch(primary_label):
+    label_key = _lifecycle_label_key(primary_label)
+    if _DESIGN_PRIMARY_REJECT_MARKERS.fullmatch(label_key):
         return True
-    return not _DESIGN_PRIMARY_ALLOW_MARKERS.fullmatch(primary_label)
+    return not _DESIGN_PRIMARY_ALLOW_MARKERS.fullmatch(label_key)
 
 
 def _normalize_project_cycle_for_document(

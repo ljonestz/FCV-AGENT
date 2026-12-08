@@ -255,7 +255,7 @@ Note: the 12 recommendations above are the authoritative framework from the FCV 
 19. Are institutional strengthening measures included to sustain reform benefits?
 
 #### QER Stage (Questions 20–22)
-20. Has the design addressed issues raised at Concept Review regarding FCV elements?
+20. Has the design addressed issues raised at Concept Review (new model: the OIS decision or the Technical Design Review) regarding FCV elements?
 21. Are partnerships and implementation modalities confirmed and appropriate?
 22. Are fiduciary arrangements (FM, procurement) adapted to the FCV context?
 
@@ -308,7 +308,7 @@ Where an RRA (or equivalent diagnostic) identifies subnational fault lines — r
 Beyond the Box 2 items above, assess explicitly: Does the project create opportunities for inter-group interaction that could improve relations? Does it risk entrenching parallel community structures (e.g. a new dispute mechanism displacing trusted traditional institutions)? Could implementation inadvertently reinforce group hierarchies? Projects that work through or alongside existing sources of resilience — traditional institutions, community dispute resolution, local leaders — are more likely to bolster rather than undermine cohesion.
 
 **3. Project-cycle-specific application**
-Peace and inclusion considerations have the greatest impact when applied at the earliest stages of project design (concept and appraisal), not retrofitted at MTR or restructuring. For each priority recommendation, flag whether it should be embedded at: Concept Note stage (design parameters), PAD appraisal (instrument commitments, ESCP, SEP), MTR (course corrections, indicator revisions), or Restructuring (scope changes, component redesign).
+Peace and inclusion considerations have the greatest impact when applied at the earliest stages of project design (concept and appraisal), not retrofitted at MTR or restructuring. For each priority recommendation, flag whether it should be embedded at: Concept Note stage (design parameters), PAD appraisal (instrument commitments, ESCP, SEP), MTR (course corrections, indicator revisions), or Restructuring (scope changes, component redesign). For a new-model operation (OIS created on or after 18 April 2026) the design stages are the OIS decision, then the Technical Design and Implementation Readiness reviews (two-step) or the One Review (one-step), with the Project Paper (IPF) or Program Paper (PforR) as the appraisal document; a DPF has no MTR and is followed up through the ISR.
 
 **4. Stakeholder engagement with conflict actors and non-beneficiaries**
 Standard ESF stakeholder engagement focuses on affected communities and beneficiaries. In conflict-affected settings, additionally assess: Are non-beneficiaries identified, and is the risk of grievance from exclusion mitigated? Are conflict actors (including non-state armed groups, ethnic armed organisations) identified and, where feasible and appropriate, engaged during consultation? Are local languages used in consultations? Are feedback mechanisms accessible to groups facing active insecurity or mobility constraints?
@@ -561,7 +561,7 @@ Teams should consider: (1) whether to use operational flexibilities and which on
 ### Para 12 Efficiencies (urgent need/capacity constraints)
 - **Higher retroactive financing**: Up to 40% (vs. 20%) for payments up to 12 months before signing
 - **Increased PPA**: Up to US$10M (vs. US$6M) for preparation and start-up
-- **Condensed procedures**: Consolidated preparation stages; Decision Review before appraisal; shortened comment periods (3 vs. 5 business days); reduced Board lead time (10 vs. 18 days)
+- **Condensed procedures** (legacy operations, OPS5.03-PROC.284; a new-model operation instead uses one-step processing with a single One Review, OPS5.03-PROC.281): Consolidated preparation stages; Decision Review before appraisal; shortened comment periods (3 vs. 5 business days); reduced Board lead time (10 vs. 18 days)
 
 ### Adaptive Implementation Tools
 - **Repurposing**: Reallocate within project description without restructuring
@@ -996,7 +996,9 @@ WB_INSTRUMENT_GUIDE = {
             "constraints (fragility or limited borrower capacity). Both unlock: higher retroactive "
             "financing up to 40% (vs. standard 20%), increased Project Preparation Advance up to "
             "US$10M (vs. standard US$6M), and condensed procedures (consolidated preparation stages, "
-            "Decision Review before appraisal, shortened comment periods). Note: Para 12 is NOT required "
+            "Decision Review before appraisal, shortened comment periods; legacy operations, OPS5.03-PROC.284; "
+            "a new-model operation uses one-step processing with a single One Review, OPS5.03-PROC.281). "
+            "Note: Para 12 is NOT required "
             "to access Framework Approach, Phased Implementation, or Unallocated Funds — those are "
             "standard design flexibilities available to all FCV operations without invoking Para 12; "
             "CLD (community and local development) for participatory approaches; "

@@ -985,6 +985,18 @@
     return section || titleKey(cur.target_document);
   }
 
+  // Mirror of climate_verified_render.where_label: the column names the document under review.
+  function whereLabel(ctx) {
+    const c = ctx && typeof ctx === 'object' ? ctx : {};
+    const doc = String(c.document_type || '').toLowerCase();
+    const inst = String(c.instrument_type || '').trim().toLowerCase();
+    if (doc.includes('program paper')) return 'Where in the Program Paper';
+    if (doc.includes('program document') || inst === 'dpf' || inst === 'dpo') return 'Where in the Program Document';
+    if (doc.includes('restructuring')) return 'Where in the Restructuring Paper';
+    if (doc.includes('project paper') || doc.includes('additional financing') || doc === 'af' || doc === 'af paper') return 'Where in the Project Paper';
+    return 'Where in the PAD';
+  }
+
   function renderClimate(k, reader, opts) {
     const verifyNotes = [];
     // Scrubbed copy for display only; the stored reader is never changed.
@@ -1088,7 +1100,7 @@
     if (priorities.length) {
       const n = priorities.length;
       const rows = priorities.map((p, i) => `<tr><td>${i + 1}</td><td dir="auto">${k.esc(shortTitle(p))}</td><td dir="auto">${k.esc(climateWhere(entryOf(p), p, o.draftingAllowed))}</td><td>${confidencePill(k, p.confidence)}</td></tr>`).join('');
-      const table = `<table class="fr-pri-table"><thead><tr><th>#</th><th>Operational priority</th><th>Where in the PAD</th><th>Confidence</th></tr></thead><tbody>${rows}</tbody></table>`;
+      const table = `<table class="fr-pri-table"><thead><tr><th>#</th><th>Operational priority</th><th>${k.esc(whereLabel(r.operation_context))}</th><th>Confidence</th></tr></thead><tbody>${rows}</tbody></table>`;
       const cards = priorities.map((p, i) => {
         const rank = i + 1;
         const paras = splitParagraphs(stripTagNotes(p.narrative));

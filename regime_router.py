@@ -228,17 +228,33 @@ _TIMING_REMAP_TO_NEW = {
 }
 
 
-def resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str) -> str:
+_ONE_STEP_MODELS = {"one_step", "one_review"}
+_TWO_STEP_ONLY = {"before-TD-review", "at-TD-review", "between-TD-and-IR", "before-IR", "at-IR"}
+
+
+def resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str,
+                          processing_model: str = "unknown") -> str:
     """Validate/normalise a timing string against the regime vocabulary.
 
     - new-model: if raw is already valid, keep it; else remap a known legacy value;
-      else fall back to 'shortly-after-OIS' (never 'before appraisal').
+      else fall back to 'shortly-after-OIS' (never 'before appraisal'). A one-step operation has
+      no TD or IR review, so the design deadline is the One Review and two-step values are mapped
+      to it; a DPF keeps 'next-series' (its follow-up is the next operation in the series).
     - legacy: keep valid legacy values; unknown -> 'flag-for-preparation'.
     """
     raw = str(raw_timing or "").strip()
+    if _norm(preparation_regime) == "new_model":
+        one_step = _norm(processing_model) in _ONE_STEP_MODELS
+        if raw == "next-series" and _norm(instrument) in {"dpf", "dpo"}:
+            return raw
+        if raw in _NEW_IPF_TIMING:
+            if one_step and raw in _TWO_STEP_ONLY:
+                return "before-One-Review"
+            return raw
+        if raw == "required-before-appraisal" and one_step:
+            return "before-One-Review"
+        return _TIMING_REMAP_TO_NEW.get(raw, "shortly-after-OIS")
     vocab = action_timing_vocab(preparation_regime, instrument)
     if raw in vocab:
         return raw
-    if _norm(preparation_regime) == "new_model":
-        return _TIMING_REMAP_TO_NEW.get(raw, "shortly-after-OIS")
     return raw if raw in _LEGACY_TIMING else "flag-for-preparation"
