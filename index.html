@@ -277,7 +277,15 @@
     .zone-status-badge.optional{background:#F1F5F9;color:#475569}
     .zone-status-badge.encouraged{background:#E0F2FE;color:#0369A1;border:1px solid #BAE6FD}
     .zone-lbl{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--wbg-navy)}
-    .zone-hint{font-size:11.5px;color:var(--muted);line-height:1.45;flex:1}
+    .zone-hint{font-size:11.5px;color:var(--muted);line-height:1.45}
+    .zone-inner > .drop-zone{margin-top:auto}
+    .zone-ex{font-size:11.5px;color:var(--muted);margin:4px 0 2px}
+    .zone-ex summary{cursor:pointer;color:#0f5ea8;font-weight:600;width:max-content}
+    .zone-ex ul{margin:4px 0 0 16px;padding:0;line-height:1.5}
+    .zone-limit{font-size:11.5px;color:#64748b;margin:4px 0 2px}
+    .upload-size-note{font-size:11.5px;color:var(--muted);margin:6px 24px 0}
+    .scope-warn{display:flex;gap:8px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:8px;padding:7px 12px;font-size:12.5px;line-height:1.45;margin:0 24px 12px}
+    .scope-warn a{color:#0f5ea8;font-weight:600}
     .zone-hint strong{color:var(--wbg-navy)}
 
     .drop-zone{
@@ -1989,6 +1997,25 @@
 .fr-readout .fr-resp-intro{font-style:italic;margin:0 0 8px}
 .fr-readout .fr-sc-summary+.fr-sc-def{margin-top:auto}
 .fr-readout .fr-dd-q{font-size:13px;font-style:italic;color:var(--fr-navy);margin:2px 0 6px}
+.fr-readout .fr-dd-read{font-size:12px;font-style:italic;color:#6b7685;margin:0 0 5px}
+.fr-readout .fr-dd-field{margin:0 0 6px}
+.fr-readout .fr-dd-defs{color:#6b7685;font-style:italic}
+.fr-readout .fr-view-tabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--fr-border)}
+.fr-readout .fr-view-tab{font:inherit;font-size:13.5px;padding:7px 14px;border:1px solid var(--fr-border);border-bottom:0;border-radius:6px 6px 0 0;background:var(--fr-tint2);color:var(--fr-navy);cursor:pointer;margin-bottom:-1px}
+.fr-readout .fr-view-tab[aria-selected="true"]{background:#fff;font-weight:700;border-top:3px solid var(--fr-blue)}
+.fr-readout .fr-view[hidden]{display:none}
+@media print{.fr-readout .fr-view[hidden]{display:block}.fr-readout .fr-view-tabs{display:none}.fr-readout .fr-view-summary{border-bottom:1px solid #cbd5e1;margin-bottom:18px;padding-bottom:12px}}
+.fr-readout .fr-sc-ov-text+.fr-sc-ov-text{margin-top:10px}
+.fr-readout ol.fr-sum-pri{padding-left:22px;margin:6px 0 14px}
+.fr-readout ol.fr-sum-pri li{margin-bottom:11px;line-height:1.5}
+.fr-readout ol.fr-sum-pri .fr-pill{margin-left:6px;vertical-align:1px}
+.fr-readout .fr-sum-pri-text{display:block;margin-top:2px}
+.fr-readout .fr-pri-table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13.5px}
+.fr-readout .fr-pri-table th{background:var(--fr-navy);color:#fff;text-align:left;padding:7px 10px;font-weight:600;white-space:nowrap}
+.fr-readout .fr-pri-table td{border-bottom:1px solid var(--fr-border);padding:7px 10px;vertical-align:top}
+.fr-readout .fr-pri-table .fr-pill{white-space:nowrap}
+.fr-readout .fr-review-close{margin-top:18px}
+.fr-readout .fr-basis{font-size:12.5px;line-height:1.55;margin:22px 0 8px;padding-top:10px;border-top:1px solid var(--fr-border)}
 .fr-readout .fr-stage-notice{margin:0 0 10px}
 .fr-readout .fr-meter{display:flex;gap:2px;margin-bottom:5px}
 .fr-readout .fr-ms{flex:1;height:8px;background:#E5E7EB;border-radius:1px}
@@ -2138,7 +2165,9 @@
 .fcv-fb-err{color:#B42318;font-size:12px}
 .fcv-fb-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--color-text-muted,#6B7280)}
 .fcv-fb-link{background:none;border:0;color:#B45309;font:600 11.5px 'Open Sans',system-ui,sans-serif;cursor:pointer;padding:0;text-decoration:underline}
-@media(max-width:900px){.page-footer{padding-bottom:64px}}
+.page-footer{padding-bottom:64px}
+#analysis-panel{padding-bottom:56px}
+@media(max-width:1380px){.fcv-fb-root{right:10px;bottom:10px}.fcv-fb-pill{padding:5px 10px;font-size:11px}}
 @media print{.fcv-fb-root,.fcv-fb-strip,[data-feedback-ui]{display:none!important}}
 @media(prefers-reduced-motion:reduce){.fcv-fb-root *{transition:none!important}}
 </style>
@@ -2389,9 +2418,9 @@
 
     <div class="card-scope-bar">
 <div class="card-scope-text"><h2>Supported documents</h2>
-<p>Concept, design, and readiness documents under legacy and new operating models, across World Bank financing instruments (IPF, DPF, PforR), including Multiphase Programmatic Approach (MPA) and regional operations. Also supports Additional Financing and Restructuring.</p></div>
-<span class="card-soon-pill">Coming soon: Review of Implementation and Completion documents</span>
+<p>Concept, design and readiness documents for World Bank operations under the legacy and new operating models, across investment, development policy and Program-for-Results financing, including multiphase and regional operations, Additional Financing and restructuring. French-language documents are accepted; outputs are in English. Implementation and completion reviews are not yet supported.</p></div>
 </div>
+    <p class="scope-warn" role="note"><span aria-hidden="true">&#9888;</span> <span><b>Project documents only.</b> Reviewing a CPF or other country strategy? Use the <a href="https://posit-connect.worldbank.org/cpf-fcv-reviewer/" target="_blank" rel="noopener">CPF FCV Reviewer (test version) &#8599;</a></span></p>
 
     <p id="upload-notice" class="upload-notice" role="note" hidden></p>
     <form id="upload-form" onsubmit="return false">
@@ -2404,7 +2433,9 @@
             <div class="zone-lbl">Primary project document</div>
             <span class="zone-status-badge required">Required</span>
           </div>
-          <p class="zone-hint" id="zone-hint-primary">Upload one main document (PCN, PID, Project/Program Appraisal Document, Project/Program Paper, Program Document, or Restructuring Paper). New model: Technical Design, Implementation Readiness, or One Review.</p>
+          <p class="zone-hint" id="zone-hint-primary">The main document for the operation you want to screen, from concept note to appraisal, or an Additional Financing or restructuring paper.</p>
+          <p class="zone-limit">Max 1 document &middot; PDF, Word, PowerPoint or text</p>
+          <details class="zone-ex"><summary>Examples</summary><ul><li>Project Concept Note (PCN) or Project Information Document (PID)</li><li>Project Appraisal Document (PAD), or a Project Paper or Program Paper under the new operating model</li><li>Program Document for development policy financing (DPF)</li><li>Restructuring or Additional Financing paper</li><li>New-model packages: Technical Design, Implementation Readiness or One Review</li></ul></details>
           <div class="drop-zone" id="dp">
             <p>Drag &amp; drop, or</p>
             <button type="button" class="browse-btn" aria-label="Browse primary project document" onclick="document.getElementById('ip').click()">Browse file</button>
@@ -2420,7 +2451,9 @@
             <div class="zone-lbl">Supporting project package</div>
             <span class="zone-status-badge optional">Optional</span>
           </div>
-          <p class="zone-hint" id="zone-hint-package">Add related documents to ground the assessment. IPF: ESRS, ESCP, SEP, PPSD. PforR: ESSA, Fiduciary Systems Assessment, Technical Assessment. Also: DLI/policy matrices or technical annexes. Up to 10, read for key signals.</p>
+          <p class="zone-hint" id="zone-hint-package">Annexes and assessments that go with the main document, read for key signals.</p>
+          <p class="zone-limit">Max 10 documents</p>
+          <details class="zone-ex"><summary>Examples</summary><ul><li>Investment financing (IPF): Environmental and Social Review Summary (ESRS), Environmental and Social Commitment Plan (ESCP), Stakeholder Engagement Plan (SEP), Project Procurement Strategy (PPSD)</li><li>Program-for-Results (PforR): Environmental and Social Systems Assessment (ESSA), fiduciary and technical assessments</li><li>Results or policy matrices, including disbursement-linked indicators (DLIs), and technical annexes</li></ul></details>
           <div class="drop-zone" id="dpack">
             <p>Drag &amp; drop, or</p>
             <button type="button" class="browse-btn subtle" aria-label="Browse supporting project package" onclick="document.getElementById('ipack').click()">Browse files</button>
@@ -2437,7 +2470,9 @@
             <div class="zone-lbl">Wider country and FCV context</div>
             <span class="zone-status-badge encouraged">Encouraged</span>
           </div>
-          <p class="zone-hint" id="zone-hint-context">Where available, add the latest CPF/CEN, RRA, country diagnostic (including SCD), CCDR, RPBA, or other relevant background (up to 3). Web research supplements uploaded context in all cases.</p>
+          <p class="zone-hint" id="zone-hint-context">Country strategy and fragility analysis that helps place the project in context. The tool also runs its own web research.</p>
+          <p class="zone-limit">Max 3 documents</p>
+          <details class="zone-ex"><summary>Examples</summary><ul><li>Country Partnership Framework (CPF) or Country Engagement Note (CEN)</li><li>Risk and Resilience Assessment (RRA)</li><li>Systematic Country Diagnostic (SCD) or Country Climate and Development Report (CCDR)</li><li>Recovery and Peacebuilding Assessment (RPBA) or other relevant background</li></ul></details>
           <div class="drop-zone" id="dc">
             <p>Drag &amp; drop, or</p>
             <button type="button" class="browse-btn subtle" aria-label="Browse wider country and fcv context" onclick="document.getElementById('ic').click()">Browse files</button>
@@ -2447,6 +2482,7 @@
       </div>
 
     </div>
+    <p class="upload-size-note" id="upload-size-note">Up to <span id="upload-size-mb">50</span> MB in total across all uploads.</p>
     </form>
 
     <div class="chips" id="chips" aria-live="polite"></div>
@@ -2659,6 +2695,7 @@
       applyUploadPolicy(data);
       lensCatalogue=Array.isArray(data.lenses)?data.lenses:[];
       if(typeof data.max_upload_mb==='number'&&data.max_upload_mb>0)uploadLimitMb=data.max_upload_mb;
+      {const el=document.getElementById('upload-size-mb'); if(el) el.textContent=String(uploadLimitMb);}
       renderLensSelector();
     }catch(e){applyUploadPolicy(null);/* Core screening remains available if the catalogue cannot load. */}
   })();
@@ -3115,12 +3152,12 @@
     if(ph1){
       ph1.textContent=mode==='implementation'
         ? 'Upload the MTR or ISR document to be reviewed. The tool will detect whether this is an MTR or ISR and apply the appropriate review framework. Documents over 150k characters will be automatically condensed.'
-        : 'Upload one main document (PCN, PID, Project/Program Appraisal Document, Project/Program Paper, Program Document, or Restructuring Paper). New model: Technical Design, Implementation Readiness, or One Review.';
+        : 'The main document for the operation you want to screen, from concept note to appraisal, or an Additional Financing or restructuring paper.';
     }
     if(ph2){
       ph2.textContent=mode==='implementation'
         ? 'Upload 1\u20132 documents providing implementation context (e.g., previous ISR, stakeholder feedback, progress reports, or country risk updates). The more context provided, the more grounded the course-correction recommendations.'
-        : 'Where available, add the latest CPF/CEN, RRA, country diagnostic (including SCD), CCDR, RPBA, or other relevant background (up to 3). Web research supplements uploaded context in all cases.';
+        : 'Country strategy and fragility analysis that helps place the project in context. The tool also runs its own web research.';
     }
     if(startBtn){
       startBtn.innerHTML=(mode==='implementation'
@@ -3847,7 +3884,7 @@
       const hint = document.getElementById('zone-hint-package');
       if (hint && pkF.length < MAX_PACK) {
         hint.style.color = '';
-        hint.textContent = 'Add related documents to ground the assessment. IPF: ESRS, ESCP, SEP, PPSD. PforR: ESSA, Fiduciary Systems Assessment, Technical Assessment. Also: DLI/policy matrices or technical annexes. Up to 10, read for key signals.';
+        hint.textContent = 'Annexes and assessments that go with the main document, read for key signals.';
       }
     } else {
       cF = cF.filter(f => f.name !== name);
@@ -3868,22 +3905,39 @@
       const chip = document.createElement('div');
       chip.className = `chip ${t}`;
       const icon = t === 'p' ? '📄' : '📋';
-      const safeName = f.name.replace(/'/g, "\'");
+      const chipMain = document.createElement('div');
+      chipMain.className = 'chip-main';
+      const nameSpan = document.createElement('span');
+      nameSpan.setAttribute('title', f.name);
+      nameSpan.textContent = `${icon} ${f.name}`;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.setAttribute('aria-label', `Remove ${f.name}`);
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', () => removeF(f.name, t));
+      chipMain.appendChild(nameSpan);
+      chipMain.appendChild(removeBtn);
+      chip.appendChild(chipMain);
       const meta = fileMetadata[f.name];
-      let metaHtml = '';
       if (meta) {
+        const metaSpan = document.createElement('span');
         if (meta.extraction_status === 'failed') {
-          metaHtml = `<span class="chip-meta chip-meta-error">Could not extract text — may be scanned or password-protected. Try uploading a text-based version.</span>`;
+          metaSpan.className = 'chip-meta chip-meta-error';
+          metaSpan.textContent = 'Could not extract text — may be scanned or password-protected. Try uploading a text-based version.';
         } else if (meta.extraction_status === 'empty') {
-          metaHtml = `<span class="chip-meta chip-meta-error">Very little text extracted — this may be a scanned document. Try uploading a text-based version.</span>`;
+          metaSpan.className = 'chip-meta chip-meta-error';
+          metaSpan.textContent = 'Very little text extracted — this may be a scanned document. Try uploading a text-based version.';
         } else {
           const wc = meta.word_count > 0 ? `~${meta.word_count.toLocaleString()} words` : '';
           const dt = meta.doc_type && meta.doc_type !== 'Unknown' ? meta.doc_type : '';
           const details = [wc, dt].filter(Boolean).join(' · ');
-          if (details) metaHtml = `<span class="chip-meta">${details}</span>`;
+          if (details) {
+            metaSpan.className = 'chip-meta';
+            metaSpan.textContent = details;
+          }
         }
+        if (metaSpan.textContent) chip.appendChild(metaSpan);
       }
-      chip.innerHTML = `<div class="chip-main"><span title="${f.name}">${icon} ${f.name}</span><button onclick="removeF('${safeName}','${t}')" aria-label="Remove ${f.name}">×</button></div>${metaHtml}`;
       el.appendChild(chip);
     });
     document.getElementById('dp').classList.toggle('has', pF.length > 0);
@@ -3983,12 +4037,12 @@
     const badge = document.getElementById('doc-type-badge');
     if(!badge) return;
     const typeMap = {
-      PCN:'PCN', PID:'PID', PAD:'PAD', AF:'AF',
-      Restructuring:'Restructuring', ISR:'ISR', Unknown:'Unknown'
+      PCN:'PCN', PID:'PID', PAD:'PAD', 'Project Paper':'Project Paper', 'Program Paper':'Program Paper',
+      AF:'AF', Restructuring:'Restructuring', ISR:'ISR', Unknown:'Unknown'
     };
     const clsMap = {
-      PCN:'dt-pcn', PID:'dt-pid', PAD:'dt-pad', AF:'dt-af',
-      Restructuring:'dt-restructuring', ISR:'dt-isr', Unknown:'dt-unknown'
+      PCN:'dt-pcn', PID:'dt-pid', PAD:'dt-pad', 'Project Paper':'dt-pad', 'Program Paper':'dt-pad',
+      AF:'dt-af', Restructuring:'dt-restructuring', ISR:'dt-isr', Unknown:'dt-unknown'
     };
     badge.textContent = typeMap[docType] || docType;
     badge.className = 'doc-type-badge ' + (clsMap[docType] || 'dt-unknown');
@@ -4190,6 +4244,7 @@
     let currentStage=1;
     let _expressDone=false;
     let stage3ParseError='';
+    window._distillNotices=null;
 
     try{
       while(true){
@@ -4236,7 +4291,21 @@
             if(rsMsg){const epSum=document.getElementById('ep-summary-1');if(epSum)epSum.innerHTML='<div class="ep-stage-spinner"><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><span>'+rsMsg+'</span></div>';}
           }
 
-          // ── Preprocess (doc truncation notice) ──
+          // ── Preprocess (doc truncation / chunked distillation notice) ──
+          else if(p.status==='preprocessing'&&p.preprocessing){
+            const pp=p.preprocessing;
+            let ppText='';
+            if(pp.phase==='distilling')ppText='Distilling supporting documents ('+(pp.total||0)+')\u2026';
+            else if(pp.phase==='distilled_one')ppText='Distilled supporting document '+(pp.done||0)+'/'+(pp.total||0)+': '+esc(pp.name||'');
+            else if(pp.phase==='complete'){
+              window._distillNotices={overflow:pp.overflow||[],partial_reads:pp.partial_reads||[]};
+              ppText='Supporting documents prepared — generating analysis\u2026';
+            }
+            if(ppText){
+              const epSum=document.getElementById('ep-summary-1');
+              if(epSum)epSum.innerHTML='<div class="ep-stage-spinner"><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><span>'+ppText+'</span></div>';
+            }
+          }
           else if(p.preprocess){
             const epSum=document.getElementById('ep-summary-1');
             if(epSum)epSum.innerHTML='<div class="ep-stage-spinner"><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><div class="ep-spinner-dot"></div><span>'+esc(p.preprocess)+'</span></div>';
@@ -4512,6 +4581,7 @@
       </div>`;
     if(analysisMode!=='express')startSbsLoadingTimers(stage);
 
+    let _stageTimeoutId=null;
     try{
       const payload={stage,history:hist,user_message:followOn||'',document_type:docType,instrument_type:instrumentType,temporal_context:temporalContext,change_types:changeTypes,country_scope:countryScope,is_mpa:isMpa,review_mode:reviewMode,review_stage:reviewStage,instrument_choice:instrumentChoice,regime_context:regimeContext,process_type:processType,user_context:(document.getElementById('user-context')?.value||'').trim(),uploaded_doc_names:[...pF.map(f=>f.name),...pkF.map(f=>f.name),...cF.map(f=>f.name)],country_classification:countryClassification,context_flags:contextFlags,sector_context:sectorContext,sector_facts:sectorFacts,sector_off:sectorOff,sector_cards_off:sectorCardsOff,priority_questions:(priorityQuestions=getPriorityQuestions()),active_lenses:activeLenses,lens_versions:lensVersions(),lens_diagnostic:lensDiagnostic,lens_context_sources:lensContextSources,climate_research:climateResearch,climate_grounding:climateGrounding};
       // Attach session prompt override if user has edited this stage's prompt
@@ -4544,7 +4614,7 @@
       const _stageAbort=new AbortController();
       const _stageTimeoutMs=stage===1?15*60*1000:10*60*1000;
       const _stageTimeoutLabel=stage===1?'15':'10';
-      const _stageTimeoutId=setTimeout(()=>_stageAbort.abort(new Error('Stage '+stage+' timed out after '+_stageTimeoutLabel+' minutes. The AI service may be slow — please retry.')),_stageTimeoutMs);
+      _stageTimeoutId=setTimeout(()=>_stageAbort.abort(new Error('Stage '+stage+' timed out after '+_stageTimeoutLabel+' minutes. The AI service may be slow — please retry.')),_stageTimeoutMs);
 
       let res;
       try{
@@ -4558,19 +4628,19 @@
         throw new Error(msg);
       }
 
+      if(stage===1)window._distillNotices=null;
       const reader=res.body.getReader(),dec=new TextDecoder();
       let buf='',streamed='';
+      let _stageDone=false;
       // Stream is buffered — the load card stays visible until p.done fires.
       // Status messages (research, preprocess) update the load-sub-msg text instead of streaming to DOM.
 
-      while(true){
-        const{done,value}=await reader.read();if(done)break;
-        buf+=dec.decode(value,{stream:true});
-        const lines=buf.split('\n');buf=lines.pop();
-        for(const line of lines){
-          if(!line.startsWith('data: '))continue;
-          try{
-            const p=JSON.parse(line.slice(6));
+      function processStageLine(line){
+        if(!line.startsWith('data: '))return;
+        const rawData=line.slice(6).trim();
+        if(!rawData||rawData==='[DONE]')return;
+        try{
+          const p=JSON.parse(rawData);
             if(p.error)throw new Error(p.error);
             if(p.truncation_warnings){
               // Store warnings to render after renderOut fires
@@ -4619,6 +4689,20 @@
             }
             // keepalive events are sent by the backend every 20 s to prevent proxy timeouts — no UI update needed
             if(p.keepalive){/* silent — connection is alive */}
+            if(p.status==='preprocessing'&&p.preprocessing){
+              const pp=p.preprocessing;
+              let ppText='';
+              if(pp.phase==='distilling')ppText='Distilling supporting documents ('+(pp.total||0)+')…';
+              else if(pp.phase==='distilled_one')ppText='Distilled supporting document '+(pp.done||0)+'/'+(pp.total||0)+': '+(pp.name||'');
+              else if(pp.phase==='complete'){
+                window._distillNotices={overflow:pp.overflow||[],partial_reads:pp.partial_reads||[]};
+                ppText='Supporting documents prepared — generating analysis…';
+              }
+              if(ppText){
+                const loadSubPp=document.getElementById('load-sub-msg');
+                if(loadSubPp)loadSubPp.textContent=ppText;
+              }
+            }
             if(p.preprocess){
               const ppMsg=p.preprocess;
               if(analysisMode==='express'&&stage===1){
@@ -4629,7 +4713,7 @@
               if(loadSub3)loadSub3.textContent=ppMsg;
             }
             if(p.chunk){streamed+=p.chunk;} // Buffer only — full output rendered on p.done via renderOut()
-            if(p.done){clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();hist=p.history||hist;curS=stage;if(p.classification_level&&typeof FCVClassification!=='undefined')FCVClassification.setSessionLevel(p.classification_level);if(stage===2)window.stage2ModelNotice=p.model_fallback_notice||'';if(stage===3&&!p.model_fallback_notice&&window.stage2ModelNotice)p.model_fallback_notice=window.stage2ModelNotice;stageOutputs[stage]=p.result;stageHists[stage]=hist.slice();updateSessionBar();
+            if(p.done){_stageDone=true;clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();hist=p.history||hist;curS=stage;if(p.classification_level&&typeof FCVClassification!=='undefined')FCVClassification.setSessionLevel(p.classification_level);if(stage===2)window.stage2ModelNotice=p.model_fallback_notice||'';if(stage===3&&!p.model_fallback_notice&&window.stage2ModelNotice)p.model_fallback_notice=window.stage2ModelNotice;stageOutputs[stage]=p.result;stageHists[stage]=hist.slice();updateSessionBar();
               if(p.active_lenses){activeLenses=p.active_lenses.map(l=>l.id);resolvedLensVersions=Object.fromEntries(p.active_lenses.map(l=>[l.id,l.version]));}
               if(Array.isArray(p.lens_context_sources))lensContextSources=p.lens_context_sources;
               if(p.climate_research)climateResearch=p.climate_research;
@@ -4757,15 +4841,24 @@
               }
             }
           }catch(e){if(e.message!=='Unexpected end of JSON input')throw e}
-        }
       }
+      while(true){
+        const{done,value}=await reader.read();
+        if(done)break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split('\n');buf=lines.pop();
+        for(const line of lines){processStageLine(line);}
+        if(_stageDone){try{reader.cancel();}catch(e){}break;}
+      }
+      if(buf&&buf.trim()){processStageLine(buf);}
+      if(!_stageDone){throw new Error('Analysis stream ended before completion. Please try again.');}
     }catch(e){
-      clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();
       const _emsg=(e&&e.message)||'An error occurred';
       if(analysisMode==='express'){showExpressError(stage,_emsg);}
       else{showErr(_emsg,stage);}
       const _disp=document.getElementById('stage-disp');if(_disp)_disp.innerHTML='';
     }finally{
+      if(_stageTimeoutId)clearTimeout(_stageTimeoutId);clearSbsLoadingTimers();
       busy=false;
     }
   }
@@ -5118,9 +5211,15 @@
   }
 
   function isFinalizedPAD() {
-    if (docType !== 'PAD') return false;
+    if (docType !== 'PAD' && docType !== 'Project Paper' && docType !== 'Program Paper') return false;
     const ad = temporalContext && temporalContext.approval_date;
     if (!ad || ad === 'Unknown') return false;
+    const status = String((temporalContext && temporalContext.approval_date_status) || 'unknown').toLowerCase();
+    if (status === 'planned') return false;
+    const isNewModel = !!(regimeContext && regimeContext.preparation_regime === 'new_model');
+    if ((isNewModel || docType === 'Project Paper' || docType === 'Program Paper') && status !== 'actual') {
+      return false;
+    }
     const d = new Date(ad.length >= 7 ? ad.slice(0,7) + '-01' : ad);
     return !isNaN(d.getTime()) && d < new Date();
   }
@@ -5391,7 +5490,7 @@
     const notices=[];
     const _evidencePartial=r.analysis_status==='partial'&&!!r.analysis_message;
     const _recsPartial=r.recommendation_status==='partial';
-    if(_evidencePartial&&_recsPartial)notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>This run is partial.</strong><p>Some findings and proposed actions were withheld because their evidence could not be validated. A shorter list does not mean fewer risks or gaps. Read the Limitations before sharing.</p></div></div>');
+    if(_evidencePartial&&_recsPartial)notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>This run is partial.</strong><p>Some findings and proposed actions were withheld because their evidence could not be validated. A shorter list does not mean fewer risks or gaps. Read the basis note at the end before sharing.</p></div></div>');
     else if(_evidencePartial)notices.push(`<div class="finalized-pad-notice"><div class="fpn-body"><strong>Assessment evidence is incomplete.</strong><p>${esc(r.analysis_message)}</p></div></div>`);
     if(r.recommendation_status==='incomplete'||(_recsPartial&&!_evidencePartial))notices.push(`<div class="finalized-pad-notice"><div class="fpn-body"><strong>${r.recommendation_status==='incomplete'?'Recommendations stage incomplete':'Recommendations need review'}:</strong> ${esc(r.recommendation_message||'Do not rely on this note as a completed assessment.')}</div></div>`);
     if(String(r.runtime_mode||'').toLowerCase()==='smoke')notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>Smoke test: validates workflow completion only; not a quality benchmark.</strong></div></div>');
@@ -5407,7 +5506,7 @@
     return '<div class="screener-caveat" role="note" aria-label="Important caveat about this output">'
       +'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
       +'<div class="sc-body">'
-      +'<p><strong>Be aware: LLMs are not magic, and neither is the FCV Project Screener.</strong> It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.</p>'
+      +'<p><strong>Be aware: LLMs are not magic, and neither is the FCV Project Screener.</strong> This note is an AI-assisted first pass for the task team and FCV reviewers, not a review or clearance. It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.</p>'
       +'<p>Assess findings against project objectives, scope and delivery constraints. Responsiveness is not expected for every project; contributing to it often means going above and beyond. Select recommendations that are relevant and feasible.</p>'
       +'</div></div>';
   }
@@ -5439,12 +5538,27 @@
       ?`the <strong>${esc(newModelDocLabel(instrumentType))}</strong> (new-model preparation)`
       :`<strong>${esc(docType)}</strong> stage`;
     const stageBadge=docType&&docType!=='Unknown'?`<div class="stage-awareness-badge">Recommendations tailored for ${stageInner}</div>`:'';
-    const padNotice=isFinalizedPAD()?`<div class="finalized-pad-notice"><div class="fpn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="fpn-body"><strong>Retrospective review.</strong> These recommendations assess the supplied PAD at preparation, not current implementation status.</div></div>`:'';
+    const padNotice=isFinalizedPAD()?`<div class="finalized-pad-notice"><div class="fpn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="fpn-body"><strong>Retrospective review.</strong> These recommendations assess the supplied approval document at preparation, not current implementation status.</div></div>`:'';
+    const dn=window._distillNotices;
+    let distillNotice='';
+    if(dn){
+      const parts=[];
+      if(Array.isArray(dn.partial_reads)&&dn.partial_reads.length){
+        parts.push('Partial coverage on oversized context doc(s): '+dn.partial_reads.map(r=>`${esc(r.name)} (${r.chunks_read}/${r.chunks_total} sections)`).join('; ')+'.');
+      }
+      if(Array.isArray(dn.overflow)&&dn.overflow.length){
+        const fails=dn.overflow.filter(o=>o.reason==='distillation_failed').map(o=>esc(o.name));
+        const caps=dn.overflow.filter(o=>o.reason!=='distillation_failed').map(o=>esc(o.name));
+        if(fails.length)parts.push('Could not auto-distill (noted by filename only): '+fails.join(', ')+'.');
+        if(caps.length)parts.push('Excluded by secondary-document budget: '+caps.join(', ')+'.');
+      }
+      if(parts.length)distillNotice=`<div class="callout warn ani" style="margin-top:8px"><div class="callout-body"><strong>Secondary document coverage:</strong> ${parts.join(' ')}</div></div>`;
+    }
     const closedProjectNotice=isClosedOrCompletedProject()?`<div class="finalized-pad-notice">
         <div class="fpn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
         <div class="fpn-body"><strong>This document appears to describe a closed or completed project</strong>${esc(closedProjectStatusReason())}. The recommendations below are framed as design-stage guidance and may not be actionable for a closed project. Use them for retrospective review, lessons-learned, or as input to a follow-on operation rather than as live implementation guidance.</div>
       </div>`:'';
-    return closedProjectNotice+padNotice+stageBadge+state.notice;
+    return closedProjectNotice+padNotice+stageBadge+distillNotice+state.notice;
   }
 
   function stage3DocChecksHtml(){
@@ -5462,7 +5576,10 @@
   function feedbackRunContext(mode){
     let id='';try{id=(window.getCurrentAssessmentId&&window.getCurrentAssessmentId())||'';}catch(e){}
     let ts='';try{ts=localStorage.getItem('stage3_timestamp')||'';}catch(e){}
-    return {mode:mode,stage:3,doc_type:docType,instrument:instrumentType,run_id:id+'|'+(ts||Date.now())};
+    const fallbackUsed=Boolean(window.stage2ModelNotice||(typeof stageDdState!=='undefined'&&stageDdState&&stageDdState.model_fallback_notice));
+    const ctx={mode:mode,stage:3,doc_type:docType,instrument:instrumentType,run_id:id+'|'+(ts||Date.now())};
+    if(fallbackUsed)ctx.model_fallback='sonnet_fallback';
+    return ctx;
   }
 
   function renderOut(stage,result,isFollowOn){
@@ -5667,6 +5784,7 @@
 
 
   function showErr(msg,stage){
+    stage=Math.max(1,parseInt(stage,10)||1);
     setTabStatus('error',stage);
     setStepper(stage,'err');
     document.getElementById('err-area').innerHTML=`
@@ -5675,7 +5793,7 @@
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <div class="err-body">
             <div class="err-title">Something went wrong</div>
-            <div class="err-msg">${msg}</div>
+            <div class="err-msg">${esc(msg)}</div>
           </div>
         </div>
         <div class="err-acts">
@@ -5725,9 +5843,11 @@
     return lines.slice(firstBody).join('\n').trim();
   }
 
-  function reportPlainText(html){
+  function reportPlainText(html,view){
     const container=document.createElement('div');
     container.innerHTML=html;
+    // Readouts with Executive summary / Detailed note views copy only the view that is showing.
+    if(view)container.querySelectorAll('[data-fr-view]').forEach(el=>{if(el.getAttribute('data-fr-view')!==view)el.remove();});
     container.querySelectorAll('button,script,style,details.go-deeper,.warn-badge,[data-copy-skip],.fr-sc-scale,.fr-h1-num,.fr-pc-rank,.fr-meter,.fr-toc').forEach(el=>el.remove());
     container.querySelectorAll('details').forEach(el=>el.open=true);
     container.querySelectorAll('a[href]').forEach(el=>{const url=el.getAttribute('href');if(/^https?:\/\//i.test(url))el.append(' ('+url+')');});
@@ -5778,7 +5898,10 @@
       html+='<h2>Responses to your priority points</h2>'+md(focusQuestionsResult.overview||'');
       (focusQuestionsResult.responses||[]).forEach(r=>{html+='<h3>'+esc(r.question||'')+'</h3>'+md(r.direct_answer||'')+md(r.confidence_gap_note||'');});
     }
-    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(reportPlainText(html)):reportPlainText(html),button);
+    const activeTab=typeof document.querySelector==='function'?document.querySelector('#stage-disp .fr-view-tab[aria-selected="true"]'):null;
+    const view=activeTab?activeTab.getAttribute('data-fr-tab'):'';
+    const text=reportPlainText(html,view);
+    return copyReportText(typeof FCVClassification!=='undefined'?FCVClassification.withLabel(text):text,button);
   }
 
   function copyOut(){
@@ -5836,33 +5959,41 @@
         body: JSON.stringify({messages, priority_responses: (focusQuestionsResult && focusQuestionsResult.responses) || []}),
         signal: _followonAbort.signal
       });
+      if(!res.ok) throw new Error('Server error ' + res.status);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let followDone = false;
+      function handleFollowLine(line){
+        if(!line.startsWith('data: '))return;
+        const raw = line.slice(6).trim();
+        if(!raw || raw === '[DONE]')return;
+        try{
+          const d = JSON.parse(raw);
+          if(d.error) throw new Error(d.error);
+          if(d.chunk){ accumulated += d.chunk; const outEl = document.getElementById('followon-stream-out'); if(outEl) outEl.innerHTML = md(accumulated); }
+          if(d.done){ followDone = true; clearTimeout(_followonTimeout); }
+        }catch(err){ if(err && err.message && !/JSON/i.test(err.message)) throw err; }
+      }
       while(true){
         const {done, value} = await reader.read();
         if(done) break;
         buffer += decoder.decode(value, {stream:true});
         const lines = buffer.split('\n');
         buffer = lines.pop();
-        for(const line of lines){
-          if(line.startsWith('data: ')){
-            try{
-              const d = JSON.parse(line.slice(6));
-              if(d.chunk){ accumulated += d.chunk; const outEl = document.getElementById('followon-stream-out'); if(outEl) outEl.innerHTML = md(accumulated); }
-              if(d.done){ clearTimeout(_followonTimeout); break; }
-            }catch{}
-          }
-        }
+        for(const line of lines){ handleFollowLine(line); }
+        if(followDone){try{reader.cancel();}catch(e){}break;}
       }
+      if(buffer && buffer.trim()){ handleFollowLine(buffer); }
       clearTimeout(_followonTimeout);
+      if(!followDone && !accumulated.trim()){ throw new Error('Follow-on stream ended before completion.'); }
       const hdrEl = resultArea.querySelector('.out-hdr-l');
       if(hdrEl) hdrEl.innerHTML = '<span class="dot done"></span>Follow-on response';
     } catch(e){
       clearTimeout(_followonTimeout);
-      const errMsg = e.name === 'AbortError' ? 'Follow-on timed out — please try again.' : 'Follow-on request failed. Please try again.';
+      const errMsg = e.name === 'AbortError' ? 'Follow-on timed out — please try again.' : (e && e.message) || 'Follow-on request failed. Please try again.';
       const ra = document.getElementById('followon-result-area');
-      if(ra) ra.innerHTML = `<div class="callout err ani"><div class="callout-body">${errMsg}</div></div>`;
+      if(ra) ra.innerHTML = `<div class="callout err ani"><div class="callout-body">${esc(errMsg)}</div></div>`;
     } finally {
       busy = false;
     }
@@ -6215,6 +6346,8 @@
       summary: execSummary,
       classification_label: typeof FCVClassification!=='undefined'?FCVClassification.currentLabel():'',
       priorities: stageThreePriorities,
+      // Normal route: the priorities lead and the "Before the [review]" close (2026-12-04 review fix).
+      concise_readout: (stageConciseReadout && typeof stageConciseReadout === 'object') ? stageConciseReadout : null,
       sensitivity_summary: stageSensitivitySummary || '',
       responsiveness_summary: stageResponsivenessSummary || '',
       ...(stageDdState || {}),
@@ -6229,6 +6362,7 @@
       sector_provenance: stageSectorProvenance || '',
       sector_additional: stageSectorAdditional || [],
       focus_questions: focusQuestionsResult || null,
+      country_programme_context: (typeof countryProgrammeContext !== 'undefined' ? countryProgrammeContext : null),
       active_lenses: activeLenses.map((id,index)=>({id,version:lensVersions()[id]||'',position:index===0?'primary':'secondary'})),
       lens_diagnostic: lensDiagnostic || {},
       lens_context_sources: lensContextSources || [],
@@ -6699,9 +6833,18 @@ ${climatePrintDisclosureScript()}
       dd_checklist:rows,
       dd_checklist_column:String(p.dd_checklist_column||''),
       dd_checklist_calibration:String(p.dd_checklist_calibration||''),
-      dd_checklist_note:String(p.dd_checklist_note||'')
+      dd_checklist_note:String(p.dd_checklist_note||''),
+      dd_checklist_intro:String(p.dd_checklist_intro||''),
+      dd_checklist_read_definitions:String(p.dd_checklist_read_definitions||''),
+      next_review_label:String(p.next_review_label||''),
+      after_review_label:String(p.after_review_label||''),
+      watch_list:Array.isArray(p.watch_list)?p.watch_list.filter(w=>w&&typeof w==='object'&&w.label&&w.text).slice(0,3):[],
+      // Climate-FCV readout fields from the checklist call (2026-12-04): executive summary, short titles, close.
+      climate_readout:(p.climate_readout&&typeof p.climate_readout==='object'&&!Array.isArray(p.climate_readout))?p.climate_readout:{},
+      // Do-no-harm notes for the Climate-FCV route (2026-12-07), shown under Points to verify.
+      protection_notes:Array.isArray(p.protection_notes)?p.protection_notes.filter(n=>typeof n==='string'&&n.trim()).slice(0,8):[]
     };
-    return (rows.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage)?state:null;
+    return (rows.length||state.watch_list.length||state.dd_checklist_note||state.review_stage_notice||state.model_fallback_notice||state.review_stage||Object.keys(state.climate_readout).length||state.protection_notes.length)?state:null;
   }
 
   // ── Research brief state ───────────────────────────────────────────────────
@@ -6972,7 +7115,7 @@ ${climatePrintDisclosureScript()}
     return frApi().renderNormal({
       advisoryText:hasPriorities?stage3AdvisoryText('normal'):'',
       stage3Markdown:markdownText,fcvRating,fcvResponsivenessRating,
-      sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,
+      sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,conciseReadout:stageConciseReadout,
       riskExposure:stageRiskExposure,priorities:stageThreePriorities,
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,
@@ -7360,6 +7503,7 @@ ${climatePrintDisclosureScript()}
       const decoder = new TextDecoder();
       let sseBuffer = '';
 
+      let deeperDone = false;
       while (true) {
         const {done, value} = await reader.read();
         if(!isCurrent())return;
@@ -7374,16 +7518,36 @@ ${climatePrintDisclosureScript()}
           for (let j = 0; j < eventLines.length; j++) {
             const line = eventLines[j];
             if (line.indexOf('data: ') !== 0) continue;
+            const rawD = line.slice(6).trim();
+            if (!rawD) continue;
+            if (rawD === '[DONE]') { deeperDone = true; continue; }
             try {
-              const d = JSON.parse(line.slice(6));
+              const d = JSON.parse(rawD);
               if (d.error) throw new Error(d.error);
               if (d.chunk) {
                 accumulated += d.chunk;
                 resultEl.innerHTML = '<div class="out-body">' + md(accumulated) + '</div>';
               }
-              if (d.done && d.output) accumulated = d.output;
+              if (d.done) {
+                deeperDone = true;
+                if (d.output) accumulated = d.output;
+              }
             } catch(e) { if (e.message !== 'Unexpected end of JSON input') throw e; }
           }
+        }
+        if (deeperDone) { try { reader.cancel(); } catch(e) {} break; }
+      }
+      if (sseBuffer && sseBuffer.trim()) {
+        for (const line of sseBuffer.split('\n')) {
+          if (line.indexOf('data: ') !== 0) continue;
+          const rawD = line.slice(6).trim();
+          if (!rawD || rawD === '[DONE]') continue;
+          try {
+            const d = JSON.parse(rawD);
+            if (d.error) throw new Error(d.error);
+            if (d.chunk) accumulated += d.chunk;
+            if (d.done && d.output) accumulated = d.output;
+          } catch(e) {}
         }
       }
 
@@ -7813,7 +7977,7 @@ ${climatePrintDisclosureScript()}
   function esc(s){
     if(!s)return'';
     const value=typeof normalizeVisibleText==='function'?normalizeVisibleText(s):String(s);
-    return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
   const TIMING_LABELS={'flag-for-preparation':'Consider during preparation','required-before-appraisal':'Address before Decision Review (DM/ROC)','required-before-board':'Address before Board','next-series':'Consider for next series','supervision':'Consider during supervision','pre-appraisal':'Address before Decision Review (DM/ROC)','shortly-after-OIS':'Shortly after OIS decision','before-TD-review':'Before Technical Design review','at-TD-review':'At Technical Design review','between-TD-and-IR':'Between TD and IR review','before-IR':'Before Implementation Readiness review','at-IR':'At Implementation Readiness review','before-One-Review':'Before One Review','at-One-Review':'At One Review','before-negotiations':'Before negotiations','before-Board':'Before Board','during-implementation-support':'During implementation support'};
   function frApi(){

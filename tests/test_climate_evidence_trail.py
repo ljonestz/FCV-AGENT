@@ -133,14 +133,15 @@ def test_evidence_limitations_project_through_attached_reader_to_html_and_docx()
         "No separate conflict assessment was uploaded."
     )
     html = render_reader_html(model)
-    assert "<h2>Limitations</h2>" in html
+    assert "<h2>Limitations</h2>" not in html
     assert "The concept note does not include final site designs." in html
     assert "No separate conflict assessment was uploaded." in html
     stream = BytesIO()
     write_reader_docx(model, stream)
     stream.seek(0)
     docx_text = "\n".join(p.text for p in Document(stream).paragraphs)
-    assert "Limitations" in docx_text
+    # Word has no Limitations section any more: limitations reach the reader through the basis line.
+    assert "Limitations" not in docx_text
     assert "The concept note does not include final site designs." in docx_text
     assert "No separate conflict assessment was uploaded." in docx_text
 
@@ -148,7 +149,8 @@ def test_evidence_limitations_project_through_attached_reader_to_html_and_docx()
 def test_limitations_render_without_internal_evidence_or_diagnostics():
     model = _reader_with_trail()
     html = render_reader_html(model)
-    assert "Limitations" in html
+    assert "<h2>Limitations</h2>" not in html
+    assert "climate-basis" in html
     assert "flood-prone fisheries" not in html
     assert "Evidence key" not in html
     assert "Run diagnostics" not in html
@@ -158,7 +160,7 @@ def test_limitations_render_without_internal_evidence_or_diagnostics():
     write_reader_docx(model, stream)
     stream.seek(0)
     text = "\n".join(p.text for p in Document(stream).paragraphs)
-    assert "Limitations" in text
+    assert "Limitations" not in text  # Word carries limitations in the basis line instead
     assert "Sources & further reading" not in text
     assert "flood-prone fisheries" not in text
     assert "Evidence key" not in text
@@ -202,8 +204,8 @@ def test_limitations_omit_duplicate_source_descriptions():
         assert "pathway to peace" not in text                 # Defueling Conflict description
         # Internal name-only sources do not produce another reference catalogue.
         assert "no public link is shown until one is confirmed" not in text
-        # Parity: the TTL-friendly points-to-check label is used on every surface.
-        assert "Points to check before the applicable review" in text
+        # Both static HTML export and Word drop the legacy points-to-check section.
+        assert "Points to check before the applicable review" not in text
         assert "Review readiness flags for task-team verification" not in text
 
 

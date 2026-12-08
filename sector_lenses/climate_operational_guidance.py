@@ -82,8 +82,9 @@ OPERATIONAL_GUIDANCE = (
             "check for a climate indicator in the results framework and refer any gap "
             "for confirmation under the Preparation of IPF guidance (June 2026). "
             "For AF/restructuring, consider only the changed scope and applicable "
-            "review provisions. Use the Project Paper (July 2026) or Program Paper "
-            "(June 2026) guidance as appropriate; verify later revisions with OPCS."
+            "review provisions. Use the Project Paper (OPS5.03-GUID.182, December 2026) or "
+            "Program Paper (OPS5.04-GUID.128, June 2026) guidance as appropriate; verify later "
+            "revisions with OPCS."
         ),
         authority_class="operational_guidance",
         prohibited_overstatements=(

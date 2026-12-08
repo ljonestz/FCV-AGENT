@@ -49,8 +49,9 @@ def test_html_and_word_details_keep_qualifications_without_the_field_dump():
     normalized_paragraphs = [paragraph.casefold() for paragraph in paragraphs]
     start = next(i for i, paragraph in enumerate(normalized_paragraphs)
                  if "priority 1" in paragraph)
-    end = next(i for i, paragraph in enumerate(normalized_paragraphs)
-               if "points to check before the applicable review" in paragraph)
+    # The Points to check section is gone; the priorities now end where the "Before the ..." close starts.
+    end = next((i for i, paragraph in enumerate(normalized_paragraphs) if i > start and paragraph.startswith("before the")),
+               len(normalized_paragraphs))
     word = '\n'.join(paragraphs[start:end])
     priority = model['priorities'][0]
     for text in (detail, word):
@@ -89,7 +90,7 @@ const reader={json.dumps(model)};
 const html=renderClimateVerifiedAssessment(reader);
 const card=html.match(/<details class="fr-pc"[\s\S]*?<\/details>/)[0].replace(/<\/?strong>/g,'');
 for(const expected of ['Flood-season access needs attention.','Revise the PCN implementation arrangements to identify continuity responsibilities.',
-  'Prepare a site-level continuity map.','Suggested Text','PCN - Project Description']){{
+  'Prepare a site-level continuity map.','Suggested Text','PCN, Project Description']){{
  if(!card.includes(expected))throw new Error('Missing '+expected+' | '+card);
 }}
 for(const omitted of ['Minimum action:','Recommendation:','Limitation:','Caution:','How to confirm completion:',

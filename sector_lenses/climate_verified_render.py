@@ -9,10 +9,10 @@ from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any
 
-from fcv_docx_style import BE_AWARE, CONTENT_W, RESPONSIVENESS_INTRO, Report, first_sentence, split_verify_notes, take_sentences
+from fcv_docx_style import BE_AWARE, CONTENT_W, RESPONSIVENESS_INTRO, Report, clean_verify_note, split_verify_notes, take_sentences
 
 from fcv_presentation import priority_advisory_text
-from live_source_policy import PROVIDER_SUMMARY_CAUTION
+from live_source_policy import PROVIDER_SUMMARY_CAUTION, safe_public_url
 
 from sector_lenses.climate_final_reader import (
     reviewed_executive_sections,
@@ -151,15 +151,68 @@ ADVISORY_NOTICE = (
     "This automated screening supports task-team judgment and does not "
     "constitute an institutional adequacy or compliance decision."
 )
-_PLACEHOLDER = re.compile(
-    r"(?:\[\s*(?:tbd|todo|insert|placeholder)[^\]]*\]|"
-    r"\b(?:tbd|todo|lorem ipsum)\b)",
+# Placeholder cues: "[" + optional space + tbd/todo/insert/placeholder, up to the first "]" after it, or
+# a bare tbd/todo/lorem ipsum word. Matched by _placeholder_spans (same matches as the old single regex
+# with [^\]]*, but linear: CodeQL py/polynomial-redos flagged "[tbd" repeated with no closing bracket).
+_PLACEHOLDER_HEAD = re.compile(
+    r"\[\s*(?:tbd|todo|insert|placeholder)|\b(?:tbd|todo|lorem ipsum)\b",
     re.IGNORECASE,
 )
+
+
+def _placeholder_spans(text: str, *, first_only: bool = False) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    pos, closes_left = 0, True
+    while True:
+        match = _PLACEHOLDER_HEAD.search(text, pos)
+        if not match:
+            return spans
+        if match.group(0).startswith("["):
+            close = text.find("]", match.end()) if closes_left else -1
+            if close < 0:
+                # No "]" after this point, so no later bracket cue can close either.
+                closes_left = False
+                pos = match.start() + 1
+                continue
+            spans.append((match.start(), close + 1))
+            pos = close + 1
+        else:
+            spans.append(match.span())
+            pos = match.end()
+        if first_only:
+            return spans
+
+
+def _remove_placeholders(text: str) -> str:
+    out, last = [], 0
+    for start, end in _placeholder_spans(text):
+        out.append(text[last:start])
+        last = end
+    out.append(text[last:])
+    return "".join(out)
+
+
 _BARE_PLACEHOLDER = re.compile(
     r"^\s*placeholder(?:\s+text)?[.!]?\s*$",
     re.IGNORECASE,
 )
+
+
+def _drop_space_before_punctuation(text: str) -> str:
+    """Remove runs of spaces or tabs directly before . , ; : ! ? (linear; CodeQL py/polynomial-redos)."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] in " \t":
+            j = i
+            while j < n and text[j] in " \t":
+                j += 1
+            if j == n or text[j] not in ".,;:!?":
+                out.append(text[i:j])
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def _scrub_placeholder_text(text: str) -> str:
@@ -178,11 +231,11 @@ def _scrub_placeholder_text(text: str) -> str:
     # replacement character in the exported HTML/DOCX and (b) violate house style;
     # doing this in the shared scrub fixes every reader surface at once.
     text = text.replace("—", " - ").replace("–", "-").replace("�", "-")
-    cleaned = _PLACEHOLDER.sub("", text)
+    cleaned = _remove_placeholders(text)
     if _BARE_PLACEHOLDER.fullmatch(cleaned.strip()):
         cleaned = ""
     cleaned = re.sub(r"\(\s*\)", "", cleaned)            # empty parens left behind
-    cleaned = re.sub(r"[ \t]+([.,;:!?])", r"\1", cleaned)  # space before punctuation
+    cleaned = _drop_space_before_punctuation(cleaned)
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)          # collapse space runs (keep newlines)
     return cleaned.strip()
 
@@ -1489,7 +1542,7 @@ def validate_reader_model(model: dict[str, object]) -> tuple[str, ...]:
 
 
     if any(
-        _PLACEHOLDER.search(value) or _BARE_PLACEHOLDER.fullmatch(value)
+        _placeholder_spans(value, first_only=True) or _BARE_PLACEHOLDER.fullmatch(value)
         for value in _all_strings(model)
     ):
         issues.append("UNRESOLVED_PLACEHOLDER")
@@ -1545,11 +1598,25 @@ def _reference_panel(number: int, title: str, description: str) -> str:
             '<p class="climate-section-description">' + html.escape(description) + '</p>')
 
 
+_ACTION_CUE_RE = re.compile(
+    r"^(?:(?:In the|The)\s+(?:PAD|PID|PCN|Project Paper|Program Paper|task team|team)\b|"
+    r"(?:Embed|Establish|Add|Include|Strengthen|Ensure|Update|Develop|Build|Require|Screen|Integrate|Clarify|Define|Revise)\b)"
+    r"|\b(?:task team|team)\s+(?:should|could|can)\b",
+    re.IGNORECASE,
+)
+
+
 def _priority_sections(priority: dict[str, object]) -> list[tuple[str, list[str]]]:
-    """Use generated paragraphs, with complete structured text for older saves."""
+    """Use generated paragraphs, splitting at the first action-cue paragraph (>=1 per zone)."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n+", _text(priority.get("narrative"))) if p.strip()]
-    why = paragraphs[:1] or [_text(priority.get("limitation"))]
-    action = paragraphs[1:] or [_text(priority.get("minimum_action") or priority.get("decision"))]
+    split_at = 1 if len(paragraphs) > 1 else len(paragraphs)
+    if len(paragraphs) > 2:
+        for idx in range(1, len(paragraphs)):
+            if _ACTION_CUE_RE.search(paragraphs[idx]):
+                split_at = idx
+                break
+    why = paragraphs[:split_at] or [_text(priority.get("limitation"))]
+    action = paragraphs[split_at:] or (paragraphs[1:] if len(paragraphs) > 1 else [_text(priority.get("minimum_action") or priority.get("decision"))])
     return [("Why this matters", [p for p in why if p]),
             ("What the team could do", [p for p in action if p])]
 
@@ -1589,12 +1656,25 @@ def _priority_detail_timing(priority: dict[str, object]) -> list[tuple[str, str]
             and " ".join(text.split()).lower() not in known]
 
 
-def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None = None) -> str:
-    """Render escaped HTML from the canonical reader dictionary."""
+def render_reader_html(
+    model: dict[str, object],
+    *,
+    snapshot_sha256: str | None = None,
+    report_meta: dict[str, object] | None = None,
+    dd: dict[str, object] | None = None,
+) -> str:
+    """Render escaped HTML from the canonical reader dictionary aligned with 2026-12-04 editorial rules."""
+    import review_stage as review_stage_mod
+
+    del snapshot_sha256  # run telemetry is never printed in reader outputs
+    dd = dd if isinstance(dd, dict) else {}
+    meta = report_meta if isinstance(report_meta, dict) else {}
+    priorities = _records(model.get("priorities"))
+    readout = review_stage_mod.normalize_climate_readout(
+        dd.get("climate_readout"), [_rank(p.get("rank")) for p in priorities]
+    )
 
     parts = ['<article class="climate-verified-assessment">']
-    if snapshot_sha256:
-        parts.append('<p>Review snapshot: ' + html.escape(snapshot_sha256) + '</p>')
     if model.get("analysis_status") == "partial" and _text(model.get("analysis_message")):
         parts.append("<p><strong>Assessment evidence is incomplete</strong>: "
                      + html.escape(_text(model["analysis_message"])) + "</p>")
@@ -1623,6 +1703,13 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
             "<p>Suggested document wording is not shown because the "
             "document type or financing route could not be confirmed reliably.</p>"
         )
+    summary_paras = [p for p in (readout.get("summary") or []) if _text(p)]
+    if summary_paras:
+        parts.append('<section class="climate-exec-summary">')
+        parts.append(_heading(2, "Executive summary"))
+        for paragraph in summary_paras:
+            parts.append('<p>' + html.escape(_text(paragraph)) + '</p>')
+        parts.append('</section>')
     parts.append(_paired_ratings_html(model))
     for paragraph in model.get("summary_overview", []) or [model.get("overview_summary", "")]:
         if _text(paragraph):
@@ -1655,11 +1742,10 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
                          "they are not required in every project.</p>")
 
     parts.append(_heading(2, HEADINGS[2]))
-    priorities = _records(model.get("priorities"))
     priority_summary = _mapping(model.get("priority_summary"))
     advisory = priority_advisory_text("climate")
     if priorities:
-        statement = _text(priority_summary.get("statement"))
+        statement = _without_removed_sections(_text(priority_summary.get("statement")))
         parts.append('<div class="climate-priority-summary">')
         if statement:
             parts.append("<p>" + html.escape(statement) + "</p>")
@@ -1667,7 +1753,7 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
             parts.append("<p>" + html.escape(advisory) + "</p>")
         parts.append("</div>")
     if not priorities:
-        parts.append(f"<p>{html.escape(_no_priority_message(model))}</p>")
+        parts.append(f"<p>{html.escape(_without_removed_sections(_no_priority_message(model)))}</p>")
     for priority in priorities:
         rank = _rank(priority.get("rank"))
         parts.append(
@@ -1713,66 +1799,12 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
         parts.append(_drafting_html("Suggested Text for an operational instrument", operational_drafting))
         parts.append("</details></div></details>")
 
-    # Secondary points remain visible, prose-led and locally numbered.
-    minor_points = _records(model.get("minor_climate_points"))
-    doc_flags = _records(model.get("review_readiness_flags"))
-    if minor_points or doc_flags:
-        parts.append(_reference_panel(4, HEADINGS[3], "Smaller checks to resolve alongside the main operational priorities."))
-        parts.append('<details class="climate-fold"><summary>Checks for the project team</summary>')
-        parts.append(_purpose_band_html(
-            "climate-decision-preparation",
-            "Climate decision preparation",
-            "Points to check at the next applicable review.",
-            "!",
-        ))
-        parts.append(f"<p>{html.escape(POINTS_TO_CHECK_INTRO)}</p>")
-        if minor_points:
-            parts.append("<h3>Smaller climate &amp; fragility points to consider</h3>")
-            parts.append(
-                "<p>These are smaller, climate- and fragility-specific points that were "
-                "not large enough to become a recommendation above, but are still worth "
-                "a look.</p>"
-            )
-            for index, point in enumerate(minor_points, start=1):
-                parts.append('<section class="climate-numbered-item">')
-                parts.append(
-                    f'<span class="climate-item-number">{index:02d}</span>'
-                    '<div class="climate-numbered-content">'
-                )
-                parts.append(_heading(4, _text(point.get("point"))))
-                parts.append("<p>" + html.escape(_text(point.get("why"))) + "</p>")
-                parts.append(
-                    "<p><strong>How to address:</strong> "
-                    + html.escape(_text(point.get("how_to_check")))
-                    + "</p></div></section>"
-                )
-
-        if doc_flags:
-            parts.append("<h3>Document points to confirm</h3>")
-        for index, flag in enumerate(doc_flags, start=1):
-            parts.append('<section class="climate-numbered-item">')
-            parts.append(
-                f'<span class="climate-item-number">{index:02d}</span>'
-                '<div class="climate-numbered-content">'
-            )
-            parts.append(_heading(4, _text(flag.get("flag"))))
-            parts.append(
-                "<p><strong>Why it matters:</strong> "
-                + html.escape(_text(flag.get("why_it_matters")))
-                + "</p><p><strong>Suggested verification:</strong> "
-                + html.escape(_text(flag.get("suggested_verification")))
-                + "</p></div></section>"
-            )
-
-    if minor_points or doc_flags:
-        parts.append("</details></section>")
-
     guidance_items = [
         item for item in _records(model.get("guidance_items"))
         if _is_public_world_bank_url(item.get("url"))
     ]
     if guidance_items:
-        parts.append(_reference_panel(5, "Relevant WBG guidance for this project", "Selected WBG resources to help the team take the findings forward."))
+        parts.append(_reference_panel(5, "Guidance and sources", "Selected WBG resources to help the team take the findings forward."))
         parts.append(
             '<details class="climate-guidance-disclosure"><summary>'
             "Where the team can go for more detailed follow-up</summary>"
@@ -1798,11 +1830,9 @@ def render_reader_html(model: dict[str, object], *, snapshot_sha256: str | None 
             parts.append("</article>")
         parts.append("</div></details></section>")
 
-    trail = _mapping(model.get("evidence_trail"))
-    if trail:
-        limitations = _field_text(trail.get("limitations")) or _DEFAULT_LIMITATIONS
-        parts.append(_reference_panel(6, "Limitations", ""))
-        parts.append(f"<p>{html.escape(limitations)}</p></section>")
+    basis = climate_basis_text(model, meta, dd)
+    if basis:
+        parts.append(f'<p class="climate-basis">{html.escape(basis)}</p>')
 
     parts.append(
         '<p class="climate-advisory">'
@@ -1861,6 +1891,163 @@ def _docx_status_notices(report: Report, model: dict[str, object]) -> None:
         report.caution(CANDIDATE_PREVIEW_WARNING)
 
 
+# Readout restructure (editorial rules 2026-12-04): shared basis-line wording, the pinned climate reports
+# (mirrors PINNED_CLIMATE_GUIDANCE in static/fcv_readout.js) and reader casing for document keys.
+BASIS_JUDGMENT = (
+    "Sensitivity and responsiveness judgments are the tool's own, not an official WBG classification, and "
+    "this note is not a compliance, eligibility, adequacy or clearance decision."
+)
+BASIS_ABSENCE = "Where the note says something is missing, it means it was not found in the documents supplied."
+FALLBACK_BASIS_NOTE = (
+    "No overall assessment is shown for this run because it could not be checked against the project "
+    "documents; the findings and priorities are unaffected."
+)
+PINNED_CLIMATE_GUIDANCE = (
+    {"title": "Maximizing the Peace and Social Dividends of Climate Action",
+     "url": "https://www.worldbank.org/en/topic/fragilityconflictviolence/publication/maximizing-the-peace-and-social-dividends-of-climate-action",
+     "use": "Use this source to identify how climate action can strengthen peace and social outcomes, and where project design can maximize those dividends."},
+    {"title": "FCV-Sensitive Climate Action Framework",
+     "url": "https://www.worldbank.org/en/topic/fragilityconflictviolence/publication/framework-for-promoting-fcv-sensitive-climate-action",
+     "use": "Use this source to stress-test whether climate action is conflict-sensitive, avoids harm and remains deliverable in fragile settings."},
+    {"title": "Defueling Conflict",
+     "url": "https://www.worldbank.org/en/topic/environment/publication/defueling-conflict-environment-and-natural-resource-management-as-a-pathway-to-peace",
+     "use": "Use this source to assess how environmental and natural-resource governance can reduce conflict risks and create incentives for cooperation."},
+)
+# Run telemetry and generic disclaimers never reach the reader (defect 3; caveats are stated once).
+_TELEMETRY = re.compile(r"review snapshot|preview-[0-9a-f]{6,}|\bsnapshot sha|does not constitute", re.IGNORECASE)
+_DOC_ACRONYMS = frozenset([
+    "pad", "pid", "pcn", "pom", "esmf", "escp", "esrs", "sep", "rpf", "rap", "lmp", "grm", "pdo", "ois", "dpf",
+    "mpa", "cerc", "piu", "pmu", "esf", "td", "ir", "pp", "ppsd", "m&e", "gbv", "sea", "sh", "ipf", "fcv", "cpf",
+    "rra", "aar", "isr", "icr", "ppa", "ida", "ibrd"])
+_SMALL_WORDS = frozenset(["and", "or", "of", "the", "for", "in", "to", "a", "an", "on", "at", "by", "with"])
+
+
+def title_key(value: object) -> str:
+    """Reader casing for lower-case document keys ("pad - project description"); mirrors titleKey in JS."""
+    text = _text(value).replace("_", " ").strip()
+    if not text or re.search(r"[A-Z]", text):
+        return text
+    words = iter(range(10_000))
+
+    def fix(match: re.Match) -> str:
+        word = match.group(0)
+        first = next(words) == 0
+        if word == "pforr":
+            return "PforR"
+        if word in _DOC_ACRONYMS:
+            return word.upper()
+        if not first and word in _SMALL_WORDS:
+            return word
+        return word[:1].upper() + word[1:]
+
+    return re.sub(r"[a-z0-9&]+", fix, text)
+
+
+def _without_removed_sections(text: str) -> str:
+    """Drop reader sentences that point at sections the detailed note no longer has ("points to check
+    below"). Display only: the stored reader is unchanged, so saved runs still match their rebuild."""
+    text = re.sub(r"\s*Smaller points to check follow these priorities\.", "", text)
+    text = re.sub(r";\s*review the assessment findings and points to\s+check below\.", ".", text)
+    return re.sub(r"\s*Review the assessment findings and points to\s+check below\.", "", text).strip()
+
+
+def climate_where(entry: dict, priority: dict, can_render: bool) -> str:
+    """"Where in the PAD": the readout location, else the drafting target section in reader casing."""
+    where = _text((entry or {}).get("where"))
+    if where:
+        return where
+    block = _mapping(priority.get("current_document_drafting")) if can_render else {}
+    return title_key(block.get("target_section")) or title_key(block.get("target_document"))
+
+
+def _programme_context_basis(ctx: object) -> str:
+    ctx = _mapping(ctx)
+    cpf_basis = _text(ctx.get("cpf_basis"))
+    freshness = _text(ctx.get("freshness_note"))
+    if not cpf_basis and not freshness:
+        return ""
+    parts = [f"Country strategy basis: {cpf_basis.rstrip('.')}."] if cpf_basis else []
+    if freshness:
+        parts.append(freshness.rstrip(".") + ".")
+    parts.append("Uploaded documents take precedence over automatically retrieved country programme context.")
+    return " ".join(parts)
+
+
+def _programme_context_link_items(ctx: object) -> list[dict[str, str]]:
+    from country_programme_context import (
+        normalize_programme_source_title,
+        programme_source_kind_label,
+    )
+
+    ctx = _mapping(ctx)
+    raw = ctx.get("sources")
+    if not isinstance(raw, list):
+        return []
+    seen: set[str] = set()
+    items: list[dict[str, str]] = []
+    for src in raw:
+        if not isinstance(src, dict):
+            continue
+        url = safe_public_url(src.get("url"))
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        title = normalize_programme_source_title(_text(src.get("title")), url)
+        kind = programme_source_kind_label(_text(src.get("kind")))
+        pid = _text(src.get("project_id"))
+        dt = _text(src.get("date"))
+        tag = "Peer FCV lesson (illustrative only)" if src.get("is_peer") else " · ".join(
+            p for p in (kind, pid, dt) if p
+        )
+        items.append({"title": title, "url": url, "use": tag})
+    return items
+
+
+def climate_basis_text(model: dict, meta: dict, dd: dict, fallback_note: str = "") -> str:
+    """Grey basis line closing the climate main body (the contact line is added by Report.closing)."""
+    files = (meta or {}).get("project_file_names")
+    if isinstance(files, dict):
+        files = files.get("project") or files.get("files") or []
+    if isinstance(files, str):
+        files = [files]
+    names = [_text(name) for name in (files or []) if _text(name)]
+    prog_basis = _programme_context_basis((meta or {}).get("country_programme_context"))
+    withheld = []
+    if model.get("analysis_status") == "partial" and _text(model.get("analysis_message")):
+        withheld.append("Withheld findings: " + _text(model.get("analysis_message")))
+    if model.get("recommendation_status") in ("partial", "incomplete"):
+        withheld.append("Withheld actions: " + (_text(model.get("recommendation_message")) or (
+            "Some proposed actions were withheld because their evidence could not be validated; "
+            "the number is not recorded for this run.")))
+    trail = _mapping(model.get("evidence_trail"))
+    limits = trail.get("limitations")
+    limits = [_text(x) for x in limits] if isinstance(limits, (list, tuple)) else [_field_text(limits)]
+    dd_note = _text(dd.get("dd_checklist_note")) if not dd.get("dd_checklist") else ""
+    parts = ([f"Documents reviewed: {', '.join(names)}."] if names else []) + (
+        [prog_basis] if prog_basis else []
+    ) + [fallback_note] + withheld + [
+        x for x in limits if x and not _TELEMETRY.search(x)] + [dd_note, BASIS_JUDGMENT, BASIS_ABSENCE]
+    return " ".join(part for part in parts if part)
+
+
+def where_label(operation_context: object) -> str:
+    """Column label for a priority's location, named for the document under review (OPCS review,
+    2026-12-08): a new-model Project Paper, a PforR Program Paper, a DPF Program Document or a
+    Restructuring Paper is not a PAD. Concept notes and PADs keep "Where in the PAD"."""
+    ctx = _mapping(operation_context)
+    doc = _text(ctx.get("document_type")).casefold()
+    inst = _text(ctx.get("instrument_type")).casefold()
+    if "program paper" in doc:
+        return "Where in the Program Paper"
+    if "program document" in doc or inst in {"dpf", "dpo"}:
+        return "Where in the Program Document"
+    if "restructuring" in doc:
+        return "Where in the Restructuring Paper"
+    if "project paper" in doc or "additional financing" in doc or doc in {"af", "af paper"}:
+        return "Where in the Project Paper"
+    return "Where in the PAD"
+
+
 def write_reader_docx(
     model: dict[str, object],
     path: str | Path,
@@ -1869,10 +2056,17 @@ def write_reader_docx(
     report_meta: dict[str, object] | None = None,
     dd: dict[str, object] | None = None,
 ) -> Path:
-    """Write the canonical reader with the approved, branded Word components.
+    """Write the canonical reader as the Climate-FCV detailed note (readout restructure, 2026-12-04).
 
-    ``dd`` carries the review-stage notice and due-diligence checklist fields, which travel
-    alongside the reader (the reader must match its canonical rebuild exactly)."""
+    Main body: banner, caution box, 01 Overall Assessment, 02 Assessment Findings, 03 Climate and FCV
+    Sensitivity and Responsiveness, 04 Ranked Operational Priorities with the before-review close, then
+    the basis line. Annex A is the checklist, B the watch list and C the guidance and sources.
+
+    ``dd`` carries the review-stage notice, checklist, watch list and ``climate_readout`` fields, which
+    travel alongside the reader (the reader must match its canonical rebuild exactly). ``snapshot_sha256``
+    is accepted for compatibility but no longer printed (run telemetry)."""
+    import review_stage as review_stage_mod
+
     output = path if hasattr(path, "write") else Path(path)
     defaults: dict[str, object] = {
         "title": "FCV Recommendations Note",
@@ -1886,216 +2080,149 @@ def write_reader_docx(
     for key, fallback in defaults.items():
         if meta.get(key) is None:
             meta[key] = fallback
-
+    dd = dd if isinstance(dd, dict) else {}
     priorities = _records(model.get("priorities"))
-    minor_points = _records(model.get("minor_climate_points"))
-    doc_flags = _records(model.get("review_readiness_flags"))
+    readout = review_stage_mod.normalize_climate_readout(
+        dd.get("climate_readout"), [_rank(p.get("rank")) for p in priorities])
+    by_rank = {entry["rank"]: entry for entry in readout.get("priorities", [])}
     cards = _rating_cards(model)
-    # Ratings stay in the reader model but are not displayed: each card carries
-    # the one-sentence opening judgment of its rationale, as on the normal route.
-    tiles = [
-        {"label": card["title"], "summary": first_sentence(card.get("rationale"))}
-        for card in cards
-    ]
-    check_count = len(minor_points) + len(doc_flags)
-
-    overview = model.get("summary_overview") or [model.get("overview_summary", "")]
-    if isinstance(overview, str):
-        overview = [overview]
-    elif not isinstance(overview, (list, tuple)) or not overview:
-        overview = [model.get("overview_summary", "")]
-    overview = [_text(paragraph) for paragraph in overview if _text(paragraph)]
-    # 2026-11-27 (owner, parity with the normal route and the browser): a generated summary's whole first
-    # paragraph fills one overview box at the top instead of the two S/R tiles (opening sentence in bold),
-    # and the Overview section starts at the second paragraph under "Where the design is least settled", so it never opens
-    # mid-thought. Fallback or withheld summaries keep the tiles.
-    remaining_risk = False
-    if model.get("summary_overview_status") == "generated" and overview:
-        # Reviewer notes are lifted out before the split and kept after the explanation, so a sentence
-        # split can never cut a "[Verify before sharing: ...]" marker in two.
-        clean, notes = split_verify_notes(overview[0])
-        snapshot, remainder = take_sentences(clean, 1)
-        remainder = " ".join(part for part in [remainder, *notes] if part).strip()
-        if snapshot:
-            tiles = [{"label": "Snapshot", "overview": snapshot, "overview_rest": remainder}]
-            overview = overview[1:]
-            remaining_risk = bool(overview)
+    operation_context = _mapping(model.get("operation_context"))
+    drafting_route = _drafting_route_gate(operation_context)
 
     report = Report("climate", meta)
     report.banner()
     report.be_aware(BE_AWARE)
-    report.scorecard(
-        tiles,
-        {
-            "label": "Operational priorities",
-            "number": len(priorities),
-            "lines": [(f"+ {check_count} points to check", None)] if check_count else [],
-        },
-    )
     _docx_status_notices(report, model)
-    dd = dd if isinstance(dd, dict) else {}
     if _text(dd.get("review_stage_notice")):
         report.small(_text(dd.get("review_stage_notice")))
-    if _text(dd.get("model_fallback_notice")):
-        report.small(_text(dd.get("model_fallback_notice")))
 
-    # Executive Summary: Operational context + smooth prose Strengths & Potential gaps (matching Normal route).
-    report.h1("Executive Summary")
-    if remaining_risk:
+    # Reviewer notes are lifted out of the body (defect 1) and listed after the basis line.
+    verify_notes: list[str] = []
+    # Do-no-harm notes computed alongside the reader (never written into it); listed with the rest.
+    for note in dd.get("protection_notes") or [] if isinstance(dd.get("protection_notes"), list) else []:
+        if isinstance(note, str) and note.strip() and note.strip() not in verify_notes:
+            verify_notes.append(note.strip())
+
+    def lift(value: object) -> str:
+        clean, notes = split_verify_notes(_text(value))
+        verify_notes.extend(note for note in notes if note not in verify_notes)
+        return clean
+
+    def para(value: object) -> None:
+        text = lift(value)
+        if text:
+            report.body(text, bold_lead=bool(take_sentences(text, 1)[1]))
+
+    if priorities:
+        implementation = _text(meta.get("review_mode")).casefold() == "implementation"
+        report.body(priority_advisory_text("climate", implementation=implementation),
+                    size=9.5, color="5F6B7A", bold_lead=False)
+
+    # 01 Overall Assessment: the generated overview's first paragraph, then Operational context.
+    overview = model.get("summary_overview")
+    overview = [overview] if isinstance(overview, str) else list(overview or [])
+    overview = [_text(paragraph) for paragraph in overview if _text(paragraph)]
+    fallback_note = ""
+    opening: list[str] = []
+    context: list[str] = []
+    if model.get("summary_overview_status") == "generated" and overview:
+        opening, context = overview[:1], overview[1:3]
+    elif model.get("reader_contract") == "final-reader-v1":
+        fallback_note = FALLBACK_BASIS_NOTE if overview else ""
+    else:
+        legacy = [part.strip() for part in re.split(r"\n\s*\n+", _text(model.get("executive_readout"))) if part.strip()]
+        opening, context = legacy[:1], legacy[1:2]
+    report.h1("Overall Assessment")
+    for paragraph in opening:
+        para(paragraph)
+    if context:
         report.h2_caps("Operational context")
-    for paragraph in overview:
-        if _text(paragraph):
-            report.body(_text(paragraph))
-    exec_strengths = [
-        _text(p) for p in (model.get("executive_strengths") or []) if _text(p)
-    ]
-    if exec_strengths:
+        for paragraph in context:
+            para(paragraph)
+    strengths = [_text(p) for p in (model.get("executive_strengths") or []) if _text(p)] or [
+        _text(item.get("description")) for item in _records(model.get("existing_responses"))
+        if _text(item.get("description"))][:4]
+    if strengths:
         report.h2_caps("Strengths")
-        for paragraph in exec_strengths:
-            report.body(paragraph)
-    else:
-        working_items = [
-            _text(item.get("description"))
-            for item in _records(model.get("existing_responses"))
-            if _text(item.get("description"))
-        ][:4]
-        if working_items:
-            report.h2_caps("Strengths")
-            for paragraph in working_items:
-                report.body(paragraph)
-    exec_gaps = [
-        _text(p) for p in (model.get("executive_gaps") or []) if _text(p)
-    ]
-    if exec_gaps:
+        for paragraph in strengths:
+            para(paragraph)
+    gap_texts = [_text(item.get("text")) for item in _records(model.get("summary_gaps")) if _text(item.get("text"))]
+    gaps = [_text(p) for p in (model.get("executive_gaps") or []) if _text(p)] or gap_texts[:5]
+    if gaps:
         report.h2_caps("Potential gaps")
-        for paragraph in exec_gaps:
-            report.body(paragraph)
-    else:
-        gap_items = [
-            _text(item.get("text"))
-            for item in _records(model.get("summary_gaps"))
-            if _text(item.get("text"))
-        ][:5]
-        if gap_items:
-            report.h2_caps("Potential gaps")
-            for paragraph in gap_items:
-                report.body(paragraph)
-    if model.get("reader_contract") != "final-reader-v1":
-        legacy_readout = [
-            paragraph.strip()
-            for paragraph in re.split(r"\n\s*\n+", _text(model.get("executive_readout")).strip())
-            if paragraph.strip()
-        ]
-        if legacy_readout:
-            report.h1(HEADINGS[0])
-            for paragraph in legacy_readout:
-                report.body(paragraph)
+        for paragraph in gaps:
+            para(paragraph)
 
-    report.h1("Assessment findings")
+    # 02 Assessment Findings: the core questions word for word, each closing with its related priorities.
     themes = _records(model.get("assessment_themes"))
+    if themes or gap_texts:
+        report.h1("Assessment Findings")
     for theme in themes:
         question, paragraphs, ranks = _theme_readout(theme)
         if question:
             report.h2_question(question)
         for paragraph in paragraphs:
-            report.body(paragraph)
+            para(paragraph)
         if ranks:
-            report.related_line(
-                "Related operational priorities:",
-                [(f"Priority {rank}", f"priority_{rank}") for rank in ranks],
-            )
-    gaps = [
-        _text(item.get("text"))
-        for item in _records(model.get("summary_gaps"))
-        if _text(item.get("text"))
-    ]
-    if gaps and not themes:
-        report.h2_caps("Supporting gap findings")
-        for text in gaps:
-            report.body(text)
-        if re.search(r"\b(?:peace|social|dividends?)\b", " ".join(gaps), re.IGNORECASE):
-            report.body(
-                "Optional wider dividends depend on the project's scope; "
-                "they are not required in every project."
-            )
+            report.related_line("Related priorities:", [(str(rank), f"priority_{rank}") for rank in ranks])
+    if gap_texts and not themes:
+        for text in gap_texts:
+            para(text)
 
-    # Keep the full rating explanations below the assessment findings.
+    # 03 Climate and FCV Sensitivity and Responsiveness.
     report.h1("Climate and FCV Sensitivity and Responsiveness")
     sensitivity = _mapping(model.get("climate_sensitivity_rating"))
     for index, card in enumerate(cards):
         meaning = []
         if card["key"] == "sensitivity" and _text(sensitivity.get("description")):
-            meaning.append(_text(sensitivity.get("description")))
-        rationale = [_text(card.get("rationale"))] if _text(card.get("rationale")) else []
+            meaning.append(lift(sensitivity.get("description")))
+        rationale = [lift(card.get("rationale"))] if _text(card.get("rationale")) else []
         report.rating_segment(
-            card["title"],
-            "",
-            meaning=meaning,
-            why=rationale,
-            question=card["question"],
+            card["title"], "", meaning=meaning, why=rationale, question=card["question"],
             first=index == 0,
             intro=RESPONSIVENESS_INTRO if card["key"] == "responsiveness" else "",
         )
-    report.small(SENSITIVITY_RATING_CAVEAT)
 
-    # Keep the full advisory alongside the priority introduction, and link the
-    # overview directly to each complete, bookmarked priority below.
-    report.h1(HEADINGS[2])
-    priority_summary = _mapping(model.get("priority_summary"))
-    operation_context = _mapping(model.get("operation_context"))
-    drafting_route = _drafting_route_gate(operation_context)
+    # 04 Ranked Operational Priorities: lead, summary table, cards, then the before-review close.
+    report.h1("Ranked Operational Priorities")
     if operation_context and not drafting_route["confirmed"]:
         report.caution(
             "Suggested wording is withheld until the route is confirmed",
-            [
-                "Suggested document wording is not shown because the document type "
-                "or financing route could not be confirmed reliably."
-            ],
+            [("Suggested document wording is not shown because the document type "
+              "or financing route could not be confirmed reliably.")],
         )
     if priorities:
-        implementation = _text(meta.get("review_mode")).casefold() == "implementation"
-        advisory = priority_advisory_text("climate", implementation=implementation)
-        intro = "\n\n".join(
-            part
-            for part in (_text(priority_summary.get("statement")), advisory)
-            if part
-        )
-        report.info_box(intro, size=9.5, keep=True)
-        table_rows = []
+        statement = _without_removed_sections(lift(_mapping(model.get("priority_summary")).get("statement")))
+        if statement:
+            report.body(statement, bold_lead=False)
+        rows = []
         for priority in priorities:
             rank = _rank(priority.get("rank"))
-            title = _text(priority.get("title"))
-            target = _docx_priority_target(priority, operation_context)
-            lead = _text(priority.get("responsible_function"))
-            confidence = _text(priority.get("confidence"))
-            table_rows.append(
-                [
-                    str(rank),
-                    (title, f"priority_{rank}"),
-                    target,
-                    lead,
-                    confidence,
-                ]
-            )
+            entry = by_rank.get(rank, {})
+            can_render = _drafting_route_gate(operation_context, priority)["can_render"]
+            rows.append([
+                str(rank),
+                (entry.get("title") or _text(priority.get("title")), f"priority_{rank}"),
+                climate_where(entry, priority, can_render),
+                _text(priority.get("confidence")),
+            ])
         report.data_table(
-            ["#", "Operational priority", "Drafting target", "Suggested lead", "Confidence"],
-            [0.35, 2.65, 1.15, 1.7, CONTENT_W - 5.85],
-            table_rows,
-            center=(0, 4),
-            pill_cols=(4,),
+            ["#", "Operational priority", where_label(operation_context), "Confidence"],
+            [0.35, 3.6, 1.9, CONTENT_W - 5.85],
+            rows,
+            center=(0, 3),
+            pill_cols=(3,),
             link_col=1,
         )
         for priority in priorities:
             rank = _rank(priority.get("rank"))
-            target = _docx_priority_target(priority, operation_context)
-            header_meta = [
-                ("Drafting target", target),
-                ("Suggested lead", _text(priority.get("responsible_function"))),
-                ("Confidence", _text(priority.get("confidence"))),
-            ]
+            entry = by_rank.get(rank, {})
+            can_render = _drafting_route_gate(operation_context, priority)["can_render"]
+            header_meta = [(where_label(operation_context), climate_where(entry, priority, can_render)),
+                           ("Confidence", _text(priority.get("confidence")))]
             report.priority_header(
                 rank,
-                _text(priority.get("title")),
+                entry.get("title") or _text(priority.get("title")),
                 [(label, value) for label, value in header_meta if value],
                 anchor=f"priority_{rank}",
             )
@@ -2103,144 +2230,84 @@ def write_reader_docx(
                 if paragraphs:
                     report.label(label)
                     for paragraph in paragraphs:
-                        report.body(paragraph)
-
-            current_drafting = (
-                priority.get("current_document_drafting")
-                if _drafting_route_gate(operation_context, priority)["can_render"]
-                else None
-            )
-            _docx_drafting(report, "Suggested Text", current_drafting)
-            operational_drafting = (
-                priority.get("operational_instrument_drafting")
-                if _drafting_route_gate(operation_context)["confirmed"]
-                else None
-            )
-            _docx_drafting(
-                report,
-                "Suggested Text for an operational instrument",
-                operational_drafting,
-            )
-
+                        para(paragraph)
+            for label, block, allowed in (
+                ("Suggested Text", priority.get("current_document_drafting"), can_render),
+                ("Suggested Text for an operational instrument", priority.get("operational_instrument_drafting"),
+                 drafting_route["confirmed"]),
+            ):
+                block = _mapping(block) if allowed else {}
+                text = lift(block.get("text"))
+                if text:
+                    target = ", ".join(title_key(block.get(key)) for key in ("target_document", "target_section")
+                                       if _text(block.get(key)))
+                    report.drafting_box(text, target, label=label, note="")
+            # One implementation note: practical points, any optional follow-up and the suggested lead.
             detail_paragraphs, followup, _notes = _priority_detail_content(priority)
-            timing = _priority_detail_timing(priority)
-            practical: list[str | tuple[str, str]] = list(detail_paragraphs)
-            if followup:
-                practical.append(("Optional further work:", followup))
-            practical.extend((label + ":", value) for label, value in timing)
-            if practical:
-                report.grey_box("Implementation notes", practical)
+            lead = _text(priority.get("responsible_function")).rstrip(".")
+            note = " ".join(part for part in [*(lift(x) for x in detail_paragraphs), lift(followup),
+                                              f"Suggested lead: {lead}." if lead else ""] if part)
+            if note:
+                report.grey_box("Implementation note", [note])
+        close = readout.get("review_close") or []
+        if close:
+            label = _text(dd.get("next_review_label")) or "next review"
+            report.h2_caps(f"Before the {label}")
+            for paragraph in close:
+                para(paragraph)
     else:
-        report.body(_no_priority_message(model))
+        report.body(_without_removed_sections(_no_priority_message(model)) or NO_RECOMMENDATION_MESSAGE.split(". ")[0] + ".")
 
-    if minor_points or doc_flags:
-        report.h1(HEADINGS[3])
-        report.h2_caps("Climate decision preparation")
-        report.body("Points to check at the next applicable review.")
-        report.body(POINTS_TO_CHECK_INTRO)
-        if minor_points:
-            report.h2_caps("Smaller climate & fragility points to consider")
-            report.body(
-                "These are smaller, climate- and fragility-specific points that were "
-                "not large enough to become a recommendation above, but are still "
-                "worth a look."
-            )
-            report.numbered_items(
-                [
-                    {
-                        "num": f"{index:02d}",
-                        "title": _text(point.get("point")),
-                        "why": _text(point.get("why")),
-                        "how": _text(point.get("how_to_check")),
-                    }
-                    for index, point in enumerate(minor_points, start=1)
-                ]
-            )
+    # Basis line, then any statements flagged for a human check.
+    report.closing(climate_basis_text(model, meta, dd, fallback_note))
+    if verify_notes:
+        report.label("Points to verify before sharing")
+        for note in verify_notes:
+            body = note[len("[Verify before sharing:"):] if note.startswith("[Verify before sharing:") else note
+            cleaned = clean_verify_note(body.rstrip("]").strip())
+            if cleaned:
+                report.bullet(cleaned)
 
-        if doc_flags:
-            report.h2_caps("Document points to confirm")
-            report.numbered_items(
-                [
-                    {
-                        "num": f"{index:02d}",
-                        "title": _text(flag.get("flag")),
-                        "why": _text(flag.get("why_it_matters")),
-                        "how": (
-                            "Suggested verification: "
-                            + _text(flag.get("suggested_verification"))
-                            if _text(flag.get("suggested_verification"))
-                            else ""
-                        ),
-                    }
-                    for index, flag in enumerate(doc_flags, start=1)
-                ]
-            )
-
-    guidance_items = [
-        {
-            "title": _text(item.get("title")),
-            "url": _text(item.get("url")),
-            "use": _text(item.get("practical_value")),
-        }
-        for item in _records(model.get("guidance_items"))
-        if _is_public_world_bank_url(item.get("url"))
-    ]
-    if guidance_items:
-        report.h1("Relevant WBG guidance for this project")
-        report.body("Selected WBG resources to help the team take the findings forward.")
-        report.h2_caps("Where the team can go for more detailed follow-up")
-        report.body(
-            "These sources are selected because they speak directly to the current "
-            "findings. This is not a standard reading list.",
-            size=9,
-            color="5F6B7A",
-            italic=True,
-        )
-        report.link_items(guidance_items)
-
-    trail = _mapping(model.get("evidence_trail"))
-    if trail:
-        report.h1("Limitations")
-        limitation_value = trail.get("limitations")
-        if isinstance(limitation_value, (list, tuple)):
-            limitations = [_text(item) for item in limitation_value if _text(item)]
-        else:
-            limitations = [_field_text(limitation_value)] if _field_text(limitation_value) else []
-        if limitations:
-            for limitation in limitations:
-                report.body(limitation)
-        else:
-            report.body(_DEFAULT_LIMITATIONS)
-
-    # Due-diligence checklist (2026-11-29): placed as a dedicated Annex at the end of the Word report.
-    import review_stage as review_stage_mod
+    # Annex A: Due-Diligence Checklist.
     dd_rows = review_stage_mod.normalize_dd_checklist(dd.get("dd_checklist"))
     if dd_rows:
         column_label = _text(dd.get("dd_checklist_column"))
-        cal_note = _text(dd.get("dd_checklist_calibration"))
         report.doc.add_page_break()
-        report.h1("Annex: FCV Due-Diligence Checklist")
-        intro_text = (
-            (cal_note + " " if cal_note else "")
-            + "The questions follow the FCV due-diligence review"
-            + (f" ({column_label})" if column_label else "")
-            + ". The notes say what the package shows on each question and where to look; "
-            "they are not ratings."
-        )
-        report.info_box(intro_text, size=9.5, keep=True)
+        report.h1("Annex A. Due-Diligence Checklist" + (f" ({column_label})" if column_label else ""), numbered=False)
+        report.info_box(review_stage_mod.checklist_word_intro(dd), size=9.5, keep=True)
         report.data_table(
-            ["#", "Question", "Notes"],
-            [0.35, 2.75, CONTENT_W - 3.1],
-            [[str(i), f"{row['element']}: {row['question']}", row["note"]]
-             for i, row in enumerate(dd_rows, start=1)],
+            ["#", "Question", "Indicative read and notes"],
+            [0.35, 2.45, CONTENT_W - 2.8],
+            review_stage_mod.checklist_word_rows(dd_rows),
             keep_together=False,
         )
+    # Annex B: Watch List for Supervision.
+    watch_items = review_stage_mod.normalize_watch_list(dd.get("watch_list"))
+    if watch_items:
+        report.h1("Annex B. Watch List for Supervision", numbered=False)
+        for item in watch_items:
+            report.body(f"{item['label']}. {item['text']}")
+    # Annex C: Guidance and sources. Mirrors the browser: a run item with a pinned title replaces the pinned
+    # wording, then the run's other public WBG items follow (at most four run items).
+    server = [{"title": _text(item.get("title")), "url": _text(item.get("url")),
+               "use": _text(item.get("practical_value"))}
+              for item in _records(model.get("guidance_items"))
+              if _text(item.get("title")) and _is_public_world_bank_url(item.get("url"))][:4]
+    pinned_keys = {_normalized_source_title(item["title"]) for item in PINNED_CLIMATE_GUIDANCE}
+    guides = [next((g for g in server if _normalized_source_title(g["title"]) == _normalized_source_title(c["title"])),
+                   dict(c)) for c in PINNED_CLIMATE_GUIDANCE]
+    guides += [g for g in server if _normalized_source_title(g["title"]) not in pinned_keys]
+    report.h1("Annex C. Guidance and sources", numbered=False)
+    report.link_items(guides)
+    prog_ctx = _mapping(meta.get("country_programme_context"))
+    prog_items = _programme_context_link_items(prog_ctx)
+    if prog_items:
+        report.h2_caps("World Bank country programme and portfolio context")
+        report.link_items(prog_items)
 
-    if snapshot_sha256:
-        report.small("Review snapshot: " + snapshot_sha256)
-    report.closing(_text(model.get("advisory_notice")) or "This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision.")
     report.save(output)
     return output
+
 
 _summary_overview_paragraphs = validate_summary_overview
 

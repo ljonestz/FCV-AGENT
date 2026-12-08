@@ -255,7 +255,7 @@ Note: the 12 recommendations above are the authoritative framework from the FCV 
 19. Are institutional strengthening measures included to sustain reform benefits?
 
 #### QER Stage (Questions 20–22)
-20. Has the design addressed issues raised at Concept Review regarding FCV elements?
+20. Has the design addressed issues raised at Concept Review (new model: the OIS decision or the Technical Design Review) regarding FCV elements?
 21. Are partnerships and implementation modalities confirmed and appropriate?
 22. Are fiduciary arrangements (FM, procurement) adapted to the FCV context?
 
@@ -308,7 +308,7 @@ Where an RRA (or equivalent diagnostic) identifies subnational fault lines — r
 Beyond the Box 2 items above, assess explicitly: Does the project create opportunities for inter-group interaction that could improve relations? Does it risk entrenching parallel community structures (e.g. a new dispute mechanism displacing trusted traditional institutions)? Could implementation inadvertently reinforce group hierarchies? Projects that work through or alongside existing sources of resilience — traditional institutions, community dispute resolution, local leaders — are more likely to bolster rather than undermine cohesion.
 
 **3. Project-cycle-specific application**
-Peace and inclusion considerations have the greatest impact when applied at the earliest stages of project design (concept and appraisal), not retrofitted at MTR or restructuring. For each priority recommendation, flag whether it should be embedded at: Concept Note stage (design parameters), PAD appraisal (instrument commitments, ESCP, SEP), MTR (course corrections, indicator revisions), or Restructuring (scope changes, component redesign).
+Peace and inclusion considerations have the greatest impact when applied at the earliest stages of project design (concept and appraisal), not retrofitted at MTR or restructuring. For each priority recommendation, flag whether it should be embedded at: Concept Note stage (design parameters), PAD appraisal (instrument commitments, ESCP, SEP), MTR (course corrections, indicator revisions), or Restructuring (scope changes, component redesign). For a new-model operation (OIS created on or after 18 April 2026) the design stages are the OIS decision, then the Technical Design and Implementation Readiness reviews (two-step) or the One Review (one-step), with the Project Paper (IPF) or Program Paper (PforR) as the appraisal document; a DPF has no MTR and is followed up through the ISR.
 
 **4. Stakeholder engagement with conflict actors and non-beneficiaries**
 Standard ESF stakeholder engagement focuses on affected communities and beneficiaries. In conflict-affected settings, additionally assess: Are non-beneficiaries identified, and is the risk of grievance from exclusion mitigated? Are conflict actors (including non-state armed groups, ethnic armed organisations) identified and, where feasible and appropriate, engaged during consultation? Are local languages used in consultations? Are feedback mechanisms accessible to groups facing active insecurity or mobility constraints?
@@ -561,7 +561,7 @@ Teams should consider: (1) whether to use operational flexibilities and which on
 ### Para 12 Efficiencies (urgent need/capacity constraints)
 - **Higher retroactive financing**: Up to 40% (vs. 20%) for payments up to 12 months before signing
 - **Increased PPA**: Up to US$10M (vs. US$6M) for preparation and start-up
-- **Condensed procedures**: Consolidated preparation stages; Decision Review before appraisal; shortened comment periods (3 vs. 5 business days); reduced Board lead time (10 vs. 18 days)
+- **Condensed procedures** (legacy operations, OPS5.03-PROC.284; a new-model operation instead uses one-step processing with a single One Review, OPS5.03-PROC.281): Consolidated preparation stages; Decision Review before appraisal; shortened comment periods (3 vs. 5 business days); reduced Board lead time (10 vs. 18 days)
 
 ### Adaptive Implementation Tools
 - **Repurposing**: Reallocate within project description without restructuring
@@ -996,12 +996,14 @@ WB_INSTRUMENT_GUIDE = {
             "constraints (fragility or limited borrower capacity). Both unlock: higher retroactive "
             "financing up to 40% (vs. standard 20%), increased Project Preparation Advance up to "
             "US$10M (vs. standard US$6M), and condensed procedures (consolidated preparation stages, "
-            "Decision Review before appraisal, shortened comment periods). Note: Para 12 is NOT required "
+            "Decision Review before appraisal, shortened comment periods; legacy operations, OPS5.03-PROC.284; "
+            "a new-model operation uses one-step processing with a single One Review, OPS5.03-PROC.281). "
+            "Note: Para 12 is NOT required "
             "to access Framework Approach, Phased Implementation, or Unallocated Funds — those are "
             "standard design flexibilities available to all FCV operations without invoking Para 12; "
             "CLD (community and local development) for participatory approaches; "
             "Alternative implementation arrangements (UN agencies, NGOs, community-driven mechanisms); "
-            "OP 8.00 (Rapid Response to Crises and Emergencies — streamlined preparation, simplified "
+            "Rapid Response to Crises and Emergencies (OPS5.08-POL.125, which replaced OP 8.00) and the Rapid Response Option — streamlined preparation, simplified "
             "FM, deferred fiduciary assessments, faster procurement in acute crisis settings); "
             "OP 7.30 (De Facto Governments — governs engagement where government changed through "
             "unconstitutional means); "
@@ -1051,7 +1053,7 @@ WB_INSTRUMENT_GUIDE = {
             "Para 12 projects may use condensed procedures with accelerated timelines."
         ),
         "supervision_process": (
-            "Regular ISR reporting (typically every 6 months). MTR usually at project midpoint. "
+            "Regular ISR reporting (typically every 6 months for IPF, per OPS5.03-PROC.278). MTR usually at project midpoint. "
             "Restructuring available for component changes, reallocation, indicator revision, "
             "geographic refocusing, closing date extension. AF for scaling up or addressing gaps. "
             "In FCV: more frequent supervision missions recommended; GEMS/TPM for remote monitoring; "
@@ -1121,8 +1123,9 @@ WB_INSTRUMENT_GUIDE = {
             "January 2026 IPF Procedure: TTLs now present their own projects at Board; new Exceptional "
             "Pause Mechanism for ops delayed by coups/conflict. 2025 OpsEE Agenda: concept documents "
             "capped at 10 pages, appraisal at 25 pages; Agile Agenda Template replaces response matrix. "
-            "Track 1 available for SORT Low/Moderate IPFs (FCV projects typically Substantial/High, so "
-            "Track 2 remains the norm). ESF streamlining 2024-2025: 10+6 simplification actions."
+            "For operations with an OIS created on or after 17 April 2026, one-step preparation (OPS5.03-PROC.281) "
+            "and two-step preparation (OPS5.03-PROC.282) replace the former tracks; FCV operations usually "
+            "follow the two-step route unless an urgent-need or capacity-constraint trigger applies. ESF streamlining 2024-2025: 10+6 simplification actions."
         ),
     },
     "PforR": {
@@ -1173,8 +1176,10 @@ WB_INSTRUMENT_GUIDE = {
             "government legitimacy is contested."
         ),
         "preparation_process": (
-            "Similar to IPF but with Program Systems Assessment (PSA) replacing "
-            "standard appraisal. IFSA and ESSA are mandatory. DLI design and "
+            "Similar to IPF, but appraisal rests on three Program assessments: the Technical Assessment "
+            "(OPS5.04-GUID.122), the Environmental and Social Systems Assessment (ESSA, OPS5.04-GUID.124) "
+            "and the Fiduciary Systems Assessment (OPS5.04-GUID.125), with preparation guidance in "
+            "OPS5.04-GUID.127. DLI design and "
             "verification protocol are critical preparation outputs."
         ),
         "supervision_process": (
@@ -1211,7 +1216,7 @@ WB_INSTRUMENT_GUIDE = {
         "description": (
             "DPOs provide budget support to governments in exchange for policy and institutional "
             "reforms (prior actions). They finance the government's general budget, not specific "
-            "investment activities. DPOs are governed by OPS5.02-POL.120 and require a satisfactory "
+            "investment activities. DPOs are governed by OPS5.02-POL.121 (effective 14 July 2026) and require a satisfactory "
             "macroeconomic framework — a binding eligibility condition often difficult to certify "
             "in active conflict or post-crisis settings. Less common in FCV settings due to reform "
             "capacity requirements and the macro precondition, but used for governance reform, "
@@ -1233,7 +1238,7 @@ WB_INSTRUMENT_GUIDE = {
         "not_applicable": (
             "DPO does NOT: finance specific investment activities, civil works, goods, or services "
             "(those are IPF); use CERC, HEIS, TPM, or GEMS (these are IPF operational tools); "
-            "apply the ESF (ESS1-ESS10), ESSA, ESCP, or SEP — DPOs are governed by OPS5.02-POL.120 "
+            "apply the ESF (ESS1-ESS10), ESSA, ESCP, or SEP — DPOs are governed by OPS5.02-POL.121 "
             "and use Poverty and Social Impact Analysis (PSIA) instead; "
             "have a results framework with project-level intermediate indicators in the IPF sense; "
             "have PIU, procurement plans, or component-level implementation arrangements. "
@@ -1301,7 +1306,10 @@ WB_INSTRUMENT_GUIDE = {
         ),
         "recent_changes": (
             "2025: Concept Review removed for 2nd+ operations in programmatic DPF series. "
-            "Updated PAD/PD templates mandatory from October 14, 2024 for Decision Meeting documents."
+            "For operations with an OIS created on or after 18 April 2026, DPF processing follows "
+            "OPS5.02-PROC.113 (22 May 2026); legacy operations follow OPS5.02-PROC.112. Document "
+            "templates follow the current Project Paper and Program Paper guidance (OPS5.03-GUID.182, "
+            "OPS5.04-GUID.128) and the DPF procedure in force for the operation."
         ),
     },
     "TA": {
@@ -1431,7 +1439,8 @@ WB_INSTRUMENT_GUIDE = {
             "factored into phase transition decisions."
         ),
         "preparation_process": (
-            "Phase 1: Standard Track 2 IPF/PforR processing. Requires Concept Review meeting. "
+            "Phase 1: standard IPF/PforR processing (legacy: Concept Review; new model: two-step preparation "
+            "with a Technical Design Review, OPS5.03-PROC.282). "
             "Board approves program framework, overall financing envelope, and Phase 1. "
             "Subsequent phases: May not require formal Concept Review (Concept Memorandum instead). "
             "PAD circulated to Board for information only — RVP approves. Exception: if E&S risk "
@@ -1489,7 +1498,7 @@ WB_INSTRUMENT_GUIDE = {
         ),
         "fcv_levers": (
             "Pre-positioned financing for anticipated shocks — commits financing before a crisis "
-            "occurs, unlike reactive instruments (CERC, OP 8.00); "
+            "occurs, unlike reactive instruments (CERC, the Rapid Response Option under OPS5.08-POL.125); "
             "Flexible trigger design — can be parametric, institutional, political, or contractual; "
             "Preparedness activities regardless of disbursement — maintains engagement and reform "
             "dialogue even if trigger is not met; "
@@ -1552,7 +1561,7 @@ WB_INSTRUMENT_GUIDE = {
             "is appropriate, not a weakness. "
             "Key distinction from other contingency instruments: IPF-DDO is a pre-positioned "
             "standalone loan; CERC is embedded in an active IPF and activated post-crisis; "
-            "OP 8.00 is reactive and processed after the crisis. Do not criticise an IPF-DDO "
+            "Rapid Response under OPS5.08-POL.125 (formerly OP 8.00) is reactive and processed after the crisis. Do not criticise an IPF-DDO "
             "for not having CERC-like flexibility — they are different instruments."
         ),
         "ost_applicability": (
@@ -1589,7 +1598,8 @@ approval-authority, eligibility, or waiver determinations. Direct the task team 
 verify procedural questions with OPCS, LEG, and regional management.
 
 ### Change-type taxonomy for FCV screening
-- PDO change: Level 2 / RVP advisory signal (the CD concurs and the RVP decides).
+- PDO change: Level 2 advisory signal (OPS5.03-PROC.278). Do not name the approving manager; the
+  approval level is for the team to confirm with OPCS.
   A significant PDO change may be referred by management to the Board, but that is a
   management judgement, not an automatic Board case. Reassess whether the revised PDO
   still addresses the FCV drivers identified at approval, and whether conflict-affected
@@ -1611,6 +1621,9 @@ verify procedural questions with OPCS, LEG, and regional management.
   conflict-driven SEA/SH, displacement, security, labour influx, or stakeholder risks.
 - Safeguard/E&S category change to Category A (from a lesser category): narrow Level 1
   / Board case (Level 1 restructurings are Board-approved; Level 2 are management-approved).
+  Category A is legacy-safeguards vocabulary: under the ESF an operation carries an ESRC (Low,
+  Moderate, Substantial or High), so confirm with OPCS which regime governs the parent before
+  treating a re-rating as a Level 1 signal.
 - Alternative Procurement Arrangements: narrow Level 1 / Board case.
 - Bank Guarantee expiration-date extension: narrow Level 1 / Board case.
 
@@ -1684,8 +1697,8 @@ FCV-blind or uses the additional financing to course-correct.
 DPF_MODULE_GUIDE = """
 ## Development Policy Financing (DPF/DPO) Module — FCV Screening Guide
 
-Source grounding: Development Policy Financing Policy **OPS5.02-POL.120** (effective
-1 February 2024), which cross-references **OP 2.30** (Development Cooperation and
+Source grounding: Development Policy Financing Policy **OPS5.02-POL.121** (effective
+14 July 2026), which cross-references **OP 2.30** (Development Cooperation and
 Conflict). Use this guide as advisory screening support only. Do not make eligibility,
 financing-source, macroeconomic-adequacy, or approval determinations - direct the task
 team to verify procedural and macro questions with the country economist, OPCS, the IMF
@@ -1693,7 +1706,7 @@ Fund Relations team, LEG, and FM as relevant.
 
 ### Unit of analysis: prior actions, not components
 DPF is appraised through **prior actions** - the policy and institutional measures the
-country has taken as a condition of disbursement (OPS5.02-POL.120 para 16), set out in
+country has taken as a condition of disbursement (OPS5.02-POL.121 para 16), set out in
 the **Program Document (PD)** alongside the **Letter of Development Policy (LDP)**.
 Programmatic operations add **indicative triggers** for later operations in the series
 (para 17); financing flows in tranches. There is **no PAD, ESCP, ESF, DLI, or IPF-style
@@ -1717,9 +1730,15 @@ whether IMF coordination or programme status is in place, and flag **programme-l
 **data-reliability** risks. This macro / IMF finding is the signature DPF-FCV result and
 should be foregrounded - phrased as a question for the country economist, not a verdict.
 
+### DPF within an MPA Program
+Since 14 July 2026 the DPF Policy (OPS5.02-POL.121) defines an MPA Program (section II para 3(q))
+and provides for DPFs within one, with a distinct Board role at approval (para 40). Where the
+Program Document presents the operation as an MPA phase, note it and ask the team to confirm the
+arrangement and approval route with OPCS; do not determine it.
+
 ### Headline check 2 - Conflict-exception adequacy (Paragraph 38-39)
-"Countries Affected by Conflict" is a defined term (para 3p, cross-referencing OP 2.30).
-For conflict-affected, fast-tracked operations, OPS5.02-POL.120 Paragraph 38 and 39 allow
+"Countries Affected by Conflict" is a defined term (section II para 3(r), cross-referencing OP 2.30).
+For conflict-affected, fast-tracked operations, OPS5.02-POL.121 Paragraph 38 and 39 allow
 design considerations (distributional effects, environment, fiduciary, stakeholder
 consultation) to be addressed on an exceptional basis, but the PD must describe **when and
 how** they will be addressed. Screen whether the PD credibly states this, or whether the
@@ -1786,8 +1805,8 @@ a coverage aid, not a scoring grid - narrative judgement governs.
 P4R_MODULE_GUIDE = """
 ## Program-for-Results (PforR / P4R) Module - FCV Screening Guide
 
-Source grounding: Program-for-Results Financing Policy **OPS5.04-POL.125** (Bank Policy,
-effective 19 August 2024) and Bank Directive **OPS5.04-DIR.110** (effective 9 April 2025).
+Source grounding: Program-for-Results Financing Policy **OPS5.04-POL.126** (Bank Policy,
+effective 14 July 2026) and Bank Directive **OPS5.04-DIR.110** (effective 9 April 2025).
 PforR sits under the OPS5.04 catalogue family and replaced the retired OP/BP 9.00. Treat
 OP 7.30 as a feasibility constraint to check case by case, not a policy the PforR
 framework itself formally cross-references. Use this guide as advisory screening
@@ -1800,8 +1819,9 @@ P4R disburses against **verified results**, not inputs. The spine is the
 **Disbursement-Linked Indicators (DLIs)** and their **Verification Protocols**, disbursed
 through a government **program** within a defined **program boundary** (Program Scope), with
 a **Program Action Plan (PAP)** and an **ESSA** operating through the country **ESMS** -
-NOT ESF/ESS/ESCP. Results are checked by an **Independent Verification Agent (IVA)**. The
-PAD datasheet declares FCV status directly (Fragile State / Fragile within a non-fragile
+NOT ESF/ESS/ESCP. Results are checked by an **Independent Verification Agent (IVA)**. The appraisal document is the
+**Program Paper (PP)** for new-model operations (OPS5.04-GUID.128, effective 28 June 2026) and the PAD
+for legacy operations. Its datasheet declares FCV status directly (Fragile State / Fragile within a non-fragile
 Country / Conflict) - treat those checkboxes as a Tier-1 classification anchor. Do not
 screen a P4R for ESF/ESCP/DLI-absence; screen each DLI, then synthesise at program level.
 
@@ -1854,7 +1874,7 @@ If the datasheet flags an IPF component, run the IPF spine on that component and
 on the program, then synthesise a combined assessment.
 
 ### Output framing (Stage 3)
-Use **PforR PAD sections** (Program Scope / boundary; DLIs and Verification Protocols; ESSA;
+Use **Program Paper (PP) sections** on new-model operations, or **PforR PAD sections** on legacy ones (Program Scope / boundary; DLIs and Verification Protocols; ESSA;
 PAP; Results Framework); suggested language targets **DLI / verification-protocol / PAP /
 results-indicator** text. P4R reference set: DLIs, Verification Protocol, IVA arrangements,
 ESSA, ESMS, PAP, POM, Results Framework. Foreground the disbursement-under-conflict finding;
@@ -1912,9 +1932,10 @@ MPA_MODULE_GUIDE = """
 
 The MPA is a program-and-phase **wrapper, not a new analytical spine**: each phase is itself an
 IPF or P4R operation under current WBG MPA guidance (the "Multiphase Programmatic Approach" Bank
-Guidance; MPA provisions also sit within the IPF and PforR Policies, not a standalone OPS5.01
-instrument) - DPF/DPO is not itself an
-MPA phase instrument; a DPO series uses its own distinct programmatic-series mechanism (see
+Guidance, OPS5.06-GUID.160, 3 December 2026; MPA provisions also sit within the IPF and PforR Policies, not a standalone OPS5.01
+instrument). Since 14 July 2026 the DPF Policy (OPS5.02-POL.121) also defines an MPA Program and
+provides for a DPF within one; where a DPF is presented as an MPA phase, ask the team to confirm the
+arrangement with OPCS rather than treating it as an error. Otherwise a DPO series uses its own distinct programmatic-series mechanism (see
 `FCV_INSTRUMENT_CALIBRATION` "Programmatic series risk"), not the MPA wrapper. Route each phase
 to its base-instrument module and add the MPA program layer on top. Composes with the
 multi-country layer for regional MPAs. Advisory only - never determine approval authority,
@@ -1926,7 +1947,9 @@ doubles as the Program Framework Document). Management (RVP) approval is the nor
 phases, but a subsequent phase may return to the Board where it involves a material change in
 scope, cost, or the Program Development Objective (PrDO) - do not present RVP approval of
 subsequent phases as an absolute rule; frame it as the typical case with a Board-referral
-possibility, and direct the team to confirm the applicable approval level with OPCS.
+possibility, and direct the team to confirm the applicable approval level with OPCS. (This
+approval description predates the 3 December 2026 MPA guidance, OPS5.06-GUID.160, and has not
+been re-checked against it.)
 Phases may be sequential or simultaneous; financing for later phases is **not guaranteed**.
 Detect the phase and set the expected document set / output register accordingly.
 
@@ -2059,7 +2082,7 @@ Empirically, prior actions in FCV DPOs concentrate heavily on basic state functi
 Catastrophe Deferred Drawdown Options (Cat DDOs) link disbursement to an emergency declaration or crisis trigger. In FCV contexts, political contingency matters: the capacity and willingness of governments to formally declare an emergency — and the political implications of doing so — varies significantly. Assess whether the trigger design is operationally realistic given the country's institutional and political context.
 
 **Post-conflict DPF exception:**
-OPS5.02-POL.120 includes conflict-related design considerations that may affect macroeconomic framework assessment, but it is rarely formally operationalized in project documents. Most DPOs in FCS countries work in fragile but not active-conflict settings. Where a post-conflict exception may apply, flag it as an underutilised design option.
+OPS5.02-POL.121 includes conflict-related design considerations that may affect macroeconomic framework assessment, but it is rarely formally operationalized in project documents. Most DPOs in FCS countries work in fragile but not active-conflict settings. Where the conflict exception (paras 38-39) appears relevant on the documents, flag it as a possibly underused design option for OPCS and the country team to confirm.
 
 ---
 
@@ -2481,7 +2504,7 @@ FCV_GLOSSARY = {
             "timeframes. Replaced the Adaptable Program Loan (APL)."
         ),
         "measurement": "Assess inter-phase learning, adaptive design, and FCV context responsiveness.",
-        "source": "MPA Board Paper (R2017-0159/4, approved July 2017); Bank Guidance, Multiphase Programmatic Approach, OPS5.06-GUID.148 (issued 29 November 2021)"
+        "source": "MPA Board Paper (R2017-0159/4, approved July 2017); Bank Guidance, Multiphase Programmatic Approach, OPS5.06-GUID.160 (3 December 2026; replaces the earlier OPS5.06-GUID.148)"
     },
     "hdp_nexus": {
         "term": "HDP Nexus (Humanitarian-Development-Peace)",
@@ -2552,8 +2575,8 @@ FCV_GLOSSARY = {
         "term": "Adaptive Management",
         "definition": (
             "A structured approach to project implementation in which evidence gathered during "
-            "implementation is used to make deliberate course corrections — adjusting activities, "
-            "targeting, or implementation arrangements — without necessarily triggering formal "
+            "implementation is used to make deliberate course corrections (adjusting activities, "
+            "targeting, or implementation arrangements) without necessarily triggering formal "
             "restructuring. A key principle for FCV operations where context volatility makes "
             "original designs rapidly outdated."
         ),
@@ -2724,8 +2747,10 @@ WB_PROCESS_GUIDE = {
     "ISR": {
         "purpose": (
             "The Implementation Status and Results Report (ISR) is the Bank's primary internal "
-            "and external reporting tool for projects in implementation. Produced approximately "
-            "every six months by the task team, covering implementation progress, fiduciary "
+            "and external reporting tool for projects in implementation. For IPF it is produced "
+            "about every six months (OPS5.03-PROC.278); for DPF the first ISR is due within six "
+            "months of Board approval and then every twelve months to Loan Closing "
+            "(OPS5.02-PROC.113). Prepared by the task team, covering implementation progress, fiduciary "
             "compliance, E&S performance, and progress toward the PDO. ISRs are publicly "
             "disclosed. For higher-risk or FCV projects, more frequent updates may be warranted."
         ),
@@ -2752,8 +2777,12 @@ WB_PROCESS_GUIDE = {
         "fcv_considerations": (
             "Key questions for ISR assessment in FCV: Are DO/IP ratings calibrated to FCV context "
             "(MS in active conflict may be a strong outcome)? Is there genuinely updated conflict "
-            "analysis or is FCV language copy-pasted from PAD? Are beneficiary data disaggregated "
-            "by displacement status, ethnicity, or geographic area? Is M&E functioning or are "
+            "analysis or is FCV language copy-pasted from PAD? Are results reported in a way that "
+            "would reveal exclusion of conflict-affected groups or areas, without recording "
+            "sensitive personal attributes against individuals? Where displacement, ethnic, "
+            "religious or political status is held at individual level, is it necessary and "
+            "protected (purpose limitation, minimal fields, restricted access, retention limits, "
+            "consent, threat assessment)? Is M&E functioning or are "
             "results based on implementing agency self-reporting without verification? Are TPM "
             "or GEMS reports referenced? Is the GRM operational with complaint trends reported? "
             "Teams sometimes maintain artificially optimistic ratings to avoid escalation — flag "
@@ -3353,8 +3382,8 @@ If the project document mentions a CERC component but lacks: (a) a CERC Annex to
         },
         "content": """## Rapid Response to Crises and Emergencies — Operational Guidance for WBG Teams
 
-### Scope and Purpose (OP 8.00 / OPS5.08-POL.125)
-OP 8.00 governs the Bank's response to major adverse economic or social impacts caused by actual or imminent natural or man-made crises, including conflict, disease outbreaks, economic shocks, and natural disasters. It applies to both stand-alone emergency IPFs and to CERC activations within existing projects.
+### Scope and Purpose (OPS5.08-POL.125; replaced the former OP 8.00, retired 24 June 2024)
+OPS5.08-POL.125 governs the Bank's response to major adverse economic or social impacts caused by actual or imminent natural or man-made crises, including conflict, disease outbreaks, economic shocks, and natural disasters. It applies to both stand-alone emergency IPFs and to CERC activations within existing projects.
 
 ### Four Guiding Principles
 1. **Scale threshold:** Emergency response applies only to major adverse impacts — not incremental deterioration. A significant shock to livelihoods, essential services, or economic activity is the threshold.
@@ -3363,7 +3392,7 @@ OP 8.00 governs the Bank's response to major adverse economic or social impacts 
 4. **Governance and fiduciary oversight:** Streamlined procedures must still preserve proportionate oversight. Speed does not mean absence of fiduciary control.
 
 ### Eligible Emergency Response Objectives
-OP 8.00 permits Bank financing for the following objectives in crisis contexts:
+OPS5.08-POL.125 permits Bank financing for the following objectives in crisis contexts:
 - Rebuilding physical and productive assets lost to the crisis.
 - Restoring production capacity, trade, and economic activity.
 - Preserving or restoring essential public services (health, education, water, social protection).
@@ -3372,26 +3401,26 @@ OP 8.00 permits Bank financing for the following objectives in crisis contexts:
 - Strengthening disaster risk management (DRM) capacity and early warning systems.
 - Mitigating the risk and impact of future emergencies.
 
-### What OP 8.00 Does Not Cover
-OP 8.00 is not a substitute for addressing long-term structural economic issues (fiscal reform, structural adjustment, macro-stabilisation). Those require DPO instruments or sustained programmatic lending, not emergency IPFs. Conflating emergency response with development policy reform is a common misapplication.
+### What the Rapid Response Policy Does Not Cover
+OPS5.08-POL.125 is not a substitute for addressing long-term structural economic issues (fiscal reform, structural adjustment, macro-stabilisation). Those require DPO instruments or sustained programmatic lending, not emergency IPFs. Conflating emergency response with development policy reform is a common misapplication.
 
 ### Trust Funds and Coordination
 Trust funds frequently play a critical role in rapid response — the Bank can administer pooled funds with specific donor requirements, enabling coordinated financing while maintaining oversight. In FCV contexts, trust fund coordination with UNHCR, WFP, and bilateral donors is often more important than the Bank's own lending volume.
 
 ### Relationship to CERC
-CERC (within an existing IPF) and stand-alone emergency IPFs both operate under OP 8.00. The key distinction: CERC is prepared in advance as a project component; a stand-alone emergency IPF is prepared after the crisis event. In FCV-affected countries, CERC is relevant only where the likely eligible emergency is operationally declarable through the borrower pathway, such as a natural-hazard, climate, health, or economic shock. Violence escalation and insecurity alone should point teams toward adaptive management, restructuring, security planning, or urgent-need/condensed procedures rather than a CERC trigger.
+CERC (within an existing IPF) and stand-alone emergency IPFs both operate under OPS5.08-POL.125. The key distinction: CERC is prepared in advance as a project component; a stand-alone emergency IPF is prepared after the crisis event. In FCV-affected countries, CERC is relevant only where the likely eligible emergency is operationally declarable through the borrower pathway, such as a natural-hazard, climate, health, or economic shock. Violence escalation and insecurity alone should point teams toward adaptive management, restructuring, security planning, or urgent-need/condensed procedures rather than a CERC trigger.
 
 ### Country Director Authorities
-Under OP 8.00, the Country Director may approve temporary adjustments to cost-sharing limits and may invoke streamlined review procedures. These are administrative flexibilities, not waivers of fiduciary, environmental, or social standards.
+Under OPS5.08-POL.125, the Country Director may approve temporary adjustments to cost-sharing limits and may invoke streamlined review procedures. These are administrative flexibilities, not waivers of fiduciary, environmental, or social standards.
 
 ### Accelerated Processing Timelines
-OP 8.00 enables significantly faster processing than standard IPF procedures. The 2024-revised Policy (OPS5.08-POL.125) emphasises that speed, flexibility, and simplicity are policy-backed, not merely aspirational:
+OPS5.08-POL.125 (revised 2024; it replaced the former OP 8.00) enables significantly faster processing than standard IPF procedures. It emphasises that speed, flexibility, and simplicity are policy-backed, not merely aspirational:
 - **Quality review:** Condensed under emergency procedures — typically 3-5 days depending on complexity and crisis category (vs. standard multi-week review cycles).
 - **Board submission:** Expedited in genuine emergencies; Country Director authority within delegated limits can bypass standard Board submission entirely for smaller operations.
 - **Retroactive financing:** Expenditures incurred before formal Bank approval may be eligible for retroactive financing (up to 20% of loan amount) to allow immediate response before the approval process concludes.
 - **Cost-sharing adjustments:** Country Director may approve temporary increases to cost-sharing limits across all Bank-financed operations in the country without seeking Board approval.
 
-Note: The Policy does not specify a universal number of days — exact timelines depend on the emergency category, instrument size, and whether Country Director delegated authority applies. The key distinction from a standard compressed IPF is that the acceleration is explicitly policy-backed under OP 8.00, not simply a matter of effort or management discretion.
+Note: The Policy does not specify a universal number of days — exact timelines depend on the emergency category, instrument size, and whether Country Director delegated authority applies. The key distinction from a standard compressed IPF is that the acceleration is explicitly policy-backed under OPS5.08-POL.125, not simply a matter of effort or management discretion.
 """,
     },
     "operational_flexibilities": {
@@ -3431,7 +3460,7 @@ In FCV and crisis contexts, the following FM adaptations are available:
 - **Phased E&S instruments:** ESIA/ESMF may be prepared in phases — a framework at project approval with site-specific assessments completed before each sub-project commences, rather than upfront.
 - **Simplified ESCP commitments:** ESCP for emergency operations may focus on the highest-priority E&S risks (e.g., security personnel, GBV/SEA, community engagement) rather than full-scope standards, with a clear plan to expand scope as conditions stabilise.
 - **Alternative stakeholder engagement:** SEP/ESS10 consultation requirements adapted to conflict-affected populations — remote, indirect, or community-representative approaches where direct public consultation is unsafe.
-- **Retrospective E&S assessment:** for retroactive financing under OP 8.00, E&S due diligence conducted on completed activities to verify compliance rather than requiring ex ante assessment.
+- **Retrospective E&S assessment:** for retroactive financing under OPS5.08-POL.125, E&S due diligence conducted on completed activities to verify compliance rather than requiring ex ante assessment.
 
 ### When to Invoke Flexibilities
 Flexibilities must be explicitly requested, documented, and approved through the standard project preparation or restructuring process — they do not apply automatically. Teams should identify which flexibilities are needed at concept stage, include them in the PAD/PID risk section, and ensure legal agreement provisions reflect them. OPCS guidance and regional procurement and FM advisers should be consulted before invoking non-standard arrangements.
@@ -3439,7 +3468,7 @@ Flexibilities must be explicitly requested, documented, and approved through the
     },
     "esf_security_personnel": {
         "title": "Security Personnel Risk Management (ESF)",
-        "source": "FCV Playbook — ESF Good Practice Note: Assessing and Managing Risks of Security Personnel",
+        "source": "FCV Playbook; ESF Good Practice Note on Assessing and Managing the Risks and Impacts of the Use of Security Personnel (First Edition, October 2018); ESF ESS4 paras 24-27 and ESS10",
         "triggers": {
             "country_category": [],
             "instrument": ["IPF"],
@@ -3450,7 +3479,7 @@ Flexibilities must be explicitly requested, documented, and approved through the
         "content": """## Security Personnel Risk Management (ESF) — Operational Guidance for WBG Teams
 
 ### Instrument Scope
-The Environmental and Social Framework (ESF) applies to **IPF operations** with a Project Concept Note (PCN) dated October 1, 2018 or later. It does **NOT** apply to DPF or PforR. For PforR operations, security-related risks involving armed actors or project security arrangements are managed through the Environmental and Social Systems Assessment (ESSA) process and the Fiduciary Systems Assessment (FSA) — not through ESF standards. Teams preparing PforR operations should refer to the ESSA methodology for assessing whether government security systems meet adequate standards.
+The Environmental and Social Framework (ESF) applies to **IPF operations** whose Concept Decision (or, for new-model operations, the OIS decision as the equivalent) is on or after 1 October 2018 (OPS5.03-DIR.123, section III.A para 1). It does **NOT** apply to DPF or PforR. For PforR operations, security-related risks involving armed actors or project security arrangements are managed through the Environmental and Social Systems Assessment (ESSA) process and the Fiduciary Systems Assessment (FSA) — not through ESF standards. Teams preparing PforR operations should refer to the ESSA methodology for assessing whether government security systems meet adequate standards.
 
 ### When This ESF Guidance Applies
 This guidance applies to any IPF operation where the Borrower engages government security forces (military, police, gendarmerie) or private security companies to protect project workers, sites, assets, or activities. The relevant ESF standards are ESS1 (human security in ESIA Annex 1 item 5(e)), ESS4 paragraphs 24–27, and ESS9 for FIs.
@@ -3485,13 +3514,16 @@ A full SMP is required for high-risk projects. The SMP must address:
 For low-risk projects, SMP key commitments may be incorporated directly into the ESCP rather than a standalone plan.
 
 ### GBV and SEA Obligations
-If allegations of GBV or SEA involving security personnel arise during implementation, Bank Management must be alerted immediately. An expert in GBV/SEA must be involved in the response. This is a non-negotiable escalation requirement — it applies regardless of whether the allegation is against private or government security actors.
+If allegations of GBV or SEA involving security personnel arise during implementation, Bank Management must be alerted immediately. An expert in GBV/SEA must be involved in the response and is the person responsible for any discussion with survivors. This escalation applies regardless of whether the allegation is against private or government security actors.
+
+### Who Reviews and Who Investigates
+The Borrower reviews all allegations of unlawful or abusive acts by security personnel, acts (or urges the appropriate parties to act) to prevent recurrence, and reports such acts to the relevant authorities where necessary (ESS4 para 27). It also makes reasonable inquiries that security workers have not been implicated in past abuses (ESS4 para 26). Investigations of allegations against security personnel, or of Code of Conduct breaches, are carried out by an experienced and neutral party, not by the implementing entity or the security provider itself; where gender-based violence is alleged, a GBV expert is part of the investigation (Good Practice Note, First Edition, October 2018, section 3).
 
 ### Supervision Requirements
-- ISR must note any material changes in the security situation or security personnel arrangements.
-- SMP must be reviewed at each supervision mission for high-risk projects.
-- For high-risk projects, an independent security audit should be commissioned at mid-term review.
-- Security personnel must not be present during community engagement meetings, consultations, or grievance hearings. Community engagement must be independent of security arrangements.
+- ISR reporting on security covers: significant changes in the security situation and in the composition of private or public security; a summary of incidents or credible allegations of abuse by security personnel in or around the project site; actions taken and follow-up on previous incidents; meetings with public security providers (commitments, performance, grievance management, Code of Conduct); and, for armed security, training on the use of force and the Code of Conduct, and personnel rotation.
+- The SMP is reviewed during Bank supervision missions; depending on the level of risk and where appropriate, that review may take the form of an independent security audit.
+- Disclosure: a summary or description of the security arrangements, the Code of Conduct and the grievance routes for workers and the public is shared with nearby communities, subject to overriding security concerns (ESS4 para 25); threat and vulnerability details are not disclosed.
+- Consider whether a security presence at community meetings, consultations or grievance hearings would discourage participation, and keep community engagement separate from security arrangements where it would.
 """,
     },
     "rra_methodology": {
@@ -3555,7 +3587,7 @@ If no RRA exists and the country has significant FCV dynamics, flag this as a po
             "instrument": ["IPF"],
             "sector": [],
             "flags": [],
-            "doc_type": ["PAD", "PCN", "PID"],
+            "doc_type": ["PAD", "PCN", "PID", "Project Paper", "Program Paper"],
         },
         "content": """## Environmental and Social Framework (ESF) — FCV-Relevant Standards
 
@@ -3623,7 +3655,7 @@ The ESF requires that vulnerability be identified during the E&S assessment (ESS
             "instrument": [],
             "sector": [],
             "flags": [],
-            "doc_type": ["PAD", "PCN", "PID"],
+            "doc_type": ["PAD", "PCN", "PID", "Project Paper", "Program Paper"],
         },
         "content": """## SORT Risk Rating — Guidance for WBG Teams
 
@@ -3697,7 +3729,7 @@ Priority flags when reviewing a DPF in an FCV context: (1) prior actions that im
     },
     "ipf_policy_fcv": {
         "title": "IPF in Situations of Urgent Need or Capacity Constraints",
-        "source": "FCV Playbook — Bank Procedure: Preparation of IPF in Situations of Urgent Need (OPS5.03-PROC.254)",
+        "source": "FCV Playbook — Bank Procedure: Preparation of IPF in Situations of Urgent Need or Capacity Constraints (OPS5.03-PROC.284, effective 9 October 2025, last revised 30 April 2026); IPF Policy OPS5.03-POL.130 para 12; one-step preparation OPS5.03-PROC.281",
         "triggers": {
             "country_category": ["In Crisis", "Conflict-Affected"],
             "instrument": ["IPF"],
@@ -3708,25 +3740,28 @@ Priority flags when reviewing a DPF in an FCV context: (1) prior actions that im
         "content": """## IPF in Situations of Urgent Need or Capacity Constraints — Guidance for WBG Teams
 
 ### What This Pathway Is and When It Applies
-Bank Procedure OPS5.03-PROC.254 (effective July 2024) provides the processing steps for IPF operations invoking paragraph 12 of the IPF Policy. This pathway is available when the borrower is (i) in urgent need of assistance because of a natural or man-made disaster or conflict, or (ii) experiencing capacity constraints because of fragility or specific vulnerabilities. It applies to both IBRD and IDA operations. For FCS settings, this is the primary mechanism for accelerated preparation — teams should consider it from the earliest stage of project identification.
+Paragraph 12 of the IPF Policy (OPS5.03-POL.130, effective 14 July 2026; the paragraph is unchanged from the previous version) allows faster preparation in urgent need or capacity constraints. Which procedure governs depends on the operating model:
+- **Legacy operations (OIS created before 18 April 2026):** Bank Procedure OPS5.03-PROC.284 (effective 9 October 2025, last revised 30 April 2026) sets the Condensed Procedures described below, with a single Decision Review.
+- **New-model operations (OIS created on or after 17 April 2026):** urgent need or capacity constraints is a trigger for one-step preparation under OPS5.03-PROC.281. The single gate is the One Review; there is no Decision Review. The ESCP and SEP are disclosed as early as possible and no later than the One Review.
+Confirm the route with the operation's regime and OPCS before citing either procedure. This pathway is available when the borrower is (i) in urgent need of assistance because of a natural or man-made disaster or conflict, or (ii) experiencing capacity constraints because of fragility or specific vulnerabilities. It applies to both IBRD and IDA operations. For FCS settings, this is the primary mechanism for accelerated preparation — teams should consider it from the earliest stage of project identification.
 
 ### Eligibility Criteria — What Qualifies
 Four triggers exist under paragraph 12. First, urgent need due to a natural or man-made disaster. Second, urgent need due to conflict — covering conflict-affected countries (experiencing or at risk of violence in the past five to ten years) and post-conflict countries. Third, capacity constraints due to fragility — covering either a Fragile State (harmonised CPIA of 3.2 or below, or three or more years of UN or regional peacekeeping mission) or Fragility within a Non-Fragile Country (subnational areas with very low capacity, unstable conditions, and limited state presence). Fourth, capacity constraints due to specific vulnerabilities for Small States only. Teams must specify in the identification memorandum which of these four triggers applies and document the justification.
 
-### Processing Differences — Condensed Procedures
+### Processing Differences — Condensed Procedures (legacy operations, OPS5.03-PROC.284)
 Under Condensed Procedures, the normally sequential stages of identification, preparation, and appraisal are consolidated into a single Decision Review before which all package elements must be ready: draft PAD, Appraisal-stage PID, Appraisal-stage ESRS, draft ESCP and SEP, draft Legal Agreements, and draft DFIL. Turnaround times are shortened: reviewers receive three business days (not five) to comment; Board submission is due ten business days (not eighteen) before Board presentation. The CD chairs the Decision Review, which records ESRC, SORT rating, Paris Alignment, and any exceptions. "Fragility within a Non-Fragile Country" requires RVP-level approval (not just CD), reflecting the higher evidence bar required to establish subnational fragility.
 
 ### Safeguard, Legal, and FM Flexibilities
-Environmental and social requirements are not waived but can be phased: the ESCP and SEP must be disclosed no later than Decision Review (not before appraisal). The Appraisal-stage ESRS must still be prepared and cleared by the RSA and ES Practice Managers. For fiduciary matters, paragraph 12(a) of the IPF Policy enables deferral of certain FM arrangements and special procurement arrangements. IDA projects under this pathway are subject to the Mandatory Direct Payment Pilot for contracts procured through international open or limited competition — exemptions require approval from the Director, OPSPF.
+Environmental and social requirements are not waived but can be phased: the ESCP and SEP must be disclosed no later than the Decision Review on legacy operations, or the One Review on new-model operations (not before appraisal). The Appraisal-stage ESRS must still be prepared and cleared by the RSA and ES Practice Managers. For fiduciary matters, paragraph 12(a) of the IPF Policy enables deferral of certain FM arrangements and special procurement arrangements. IDA projects under this pathway are subject to the Mandatory Direct Payment Pilot for contracts procured through international open or limited competition — exemptions require approval from the Director, OPSPF.
 
 ### CERC Eligibility
-A Contingency Emergency Response Component (CERC) may be incorporated into an operation processed under this procedure when a credible natural-hazard, climate, health, or economic emergency could be declared through the borrower pathway. It should not be used as the default response to security deterioration or conflict escalation alone. Whether to include a CERC should be considered at the Decision Review stage and reflected in the SORT risk discussion only where the eligible emergency pathway is plausible.
+A Contingency Emergency Response Component (CERC) may be incorporated into an operation processed under this procedure when a credible natural-hazard, climate, health, or economic emergency could be declared through the borrower pathway. It should not be used as the default response to security deterioration or conflict escalation alone. Whether to include a CERC should be considered at the Decision Review (legacy) or One Review (new model) and reflected in the SORT risk discussion only where the eligible emergency pathway is plausible.
 
 ### When to Use This Pathway vs. Standard Preparation
 Teams should use Condensed Procedures when country or project circumstances require faster Board presentation than standard processing allows, when fiduciary or safeguard flexibility is needed to reflect limited government capacity, or when the project is responding to an active conflict or post-conflict transition. Using this pathway does not lower the analytical bar for FCV context analysis — the PAD must still demonstrate conflict-informed design.
 
 ### Key Red Flags for FCV CC Reviewers
-The compressed timeline raises the risk of insufficient conflict analysis in the PAD before Decision Review — check that the narrative reflects the security context, not just the sectoral rationale. Subnational fragility eligibility requires RVP-level approval, and weak documentation of localised fragility is a common gap. FM deferral under this pathway should not be treated as a substitute for fiduciary risk mitigation — the ESCP and SEP still require quality E&S due diligence even under condensed timelines.
+The compressed timeline raises the risk of insufficient conflict analysis in the PAD or Project Paper before the Decision Review or One Review — check that the narrative reflects the security context, not just the sectoral rationale. Subnational fragility eligibility requires RVP-level approval, and weak documentation of localised fragility is a common gap. FM deferral under this pathway should not be treated as a substitute for fiduciary risk mitigation — the ESCP and SEP still require quality E&S due diligence even under condensed timelines.
 """,
     },
     "procurement_fcv": {
@@ -3742,7 +3777,7 @@ The compressed timeline raises the risk of insufficient conflict analysis in the
         "content": """## Procurement in Situations of Urgent Need or Capacity Constraints — Guidance for WBG Teams
 
 ### What This Guidance Covers
-Bank Guidance OPS5.05-GUID.177 (effective March 2019) provides operational detail on how to design and execute procurement in Fragile, Capacity-Constrained, Conflict, and Emergency (FCCE) situations — covering projects that invoke paragraph 12 of Section III of the IPF Policy. FCCE procurement applies across three situation types: sudden onset (unforeseen events — earthquakes, floods); gradual onset (anticipated crises — cyclone season preparation); and continuous crisis (prolonged war, fragility, ongoing violence). For most FCV-affected countries, the relevant type is continuous crisis, which has specific procurement design implications.
+Bank Guidance OPS5.05-GUID.177 (effective March 2019, still current) sits under the procurement framework for IPF (OPS5.03-DIR.119 and OPS5.03-PROC.286, 1 July 2026) and provides operational detail on how to design and execute procurement in Fragile, Capacity-Constrained, Conflict, and Emergency (FCCE) situations — covering projects that invoke paragraph 12 of Section III of the IPF Policy. FCCE procurement applies across three situation types: sudden onset (unforeseen events — earthquakes, floods); gradual onset (anticipated crises — cyclone season preparation); and continuous crisis (prolonged war, fragility, ongoing violence). For most FCV-affected countries, the relevant type is continuous crisis, which has specific procurement design implications.
 
 ### Core Principle: Fit-for-Purpose, Not Standard
 The fundamental principle for FCCE procurement is fitness for purpose: procurement arrangements must be designed to match the specific operational context, supply chain realities, and political economy of the situation — not adapted from a standard country-stable template. The PPSD (Project Procurement Strategy for Development) is required even in FCCE settings, but a simplified template is available and its completion may be deferred to implementation when conditions prevent upfront preparation. The Procurement Plan forms part of the legal agreement and must be updated as conditions change.
@@ -3853,7 +3888,7 @@ ICR preparation in FCV settings requires more lead time than in stable contexts.
     },
     "scd_cpf_process": {
         "title": "Country Engagement Process — SCD, CPF, and FCV Integration",
-        "source": "FCV Playbook — WBG Country Engagement Directive; IEG SCD-CPF Evaluation",
+        "source": "FCV Playbook — WBG Country Engagement Directive (OPS5.01-DIR.105); Country Engagement Guidance (OPS5.01-GUID.120, 5 August 2026, and OPS5.01-GUID.118); Streamlined Country Diagnostic guidance (OPS5.01-GUID.121, 5 August 2026); IEG SCD-CPF Evaluation",
         "triggers": {
             "country_category": [],
             "instrument": [],
@@ -3864,6 +3899,7 @@ ICR preparation in FCV settings requires more lead time than in stable contexts.
         "content": """## Country Engagement — SCD, CPF, and FCV Integration — Guidance for WBG Teams
 
 ### The SCD: What It Must Do in FCV Contexts
+Since 5 August 2026 the country diagnostic can also take the form of a **Streamlined Country Diagnostic** (OPS5.01-GUID.121), with country engagement guidance updated the same day (OPS5.01-GUID.120). When a CPF or CEN cites a Streamlined Country Diagnostic rather than a full SCD, read it the same way: check whether it names fragility drivers and how the strategy responds to them.
 The Systematic Country Diagnostic is the World Bank Group's own analytical product, prepared upstream of the CPF to identify binding constraints and priority areas for achieving the twin goals. In FCV-affected and fragile states, the SCD must engage seriously with political economy and governance constraints. SCDs that drew on fragility assessments (equivalent to the RRA) produced substantially stronger CPFs. Where an RRA or fragility assessment exists, the SCD should explicitly reference it and align its priority framing. Key requirements in FCV contexts: identify and analyse fragility drivers as primary factors in the pathway to high-level outcomes; disaggregate analysis by geography and population group including displaced and host communities; document knowledge and data gaps explicitly.
 
 ### The CPF: Four Additional Considerations for FCS Countries

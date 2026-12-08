@@ -106,3 +106,67 @@ SNAPSHOT AND OPENING RULES
 
 13. Quoted words in rules 1, 10 and 11 that preserve natural voice, design intent or uncertainty (such as "plans to", "is designed to", "pairs planned", "proposes", "has not yet set", "leaves open", "could leave", "could help", "could", "may" and source qualifiers) are permitted phrasing; quoted negative examples and labels in rules 3, 4, 5, 6, 7, 11 and 12 are checks or cliches to avoid, not text to reuse. Headings and field names in rule 2 must be reproduced exactly. Write fresh wording for this project.
 """
+
+
+# Normal route only (readout restructure, editorial rules 2026-12-04, target v7). The climate
+# reader compiler still appends SNAPSHOT_RULES until its own executive summary lands.
+NORMAL_SUMMARY_RULES = """
+OVERALL ASSESSMENT AND SUMMARY RULES
+
+"Source material" means the project documents and any analysis already provided to you or written earlier.
+
+1. Facts first.
+   - Use only facts, figures and names found in the source material. Add no figures, names, causes or claims of your own.
+   - Keep the source's verbs and qualifiers. A feature the design keeps is not one it adds. For design-stage reviews, keep planned choices visibly planned ("plans to", "requires", "will finance"), never as operating mechanisms. For implementation reviews, separate what is operating from what remains unfinished.
+   - Use "so" or "therefore" only where the source supports the link. Do not broaden a claim.
+
+2. Overall Assessment (the "### Opening Assessment" section of the narrative, shown as 01 Overall Assessment).
+   - Write exactly two paragraphs, about 110 to 150 words in total, each opening with a bold first sentence.
+   - Paragraph 1: what the design gets right in this FCV context, and why it fits.
+   - Paragraph 2: where the design stops short, what is at stake if it does, and, in one closing sentence, where the priority actions sit and whether the gaps can be closed within instruments the project already has.
+   - Acronyms are fine once spelled out. Do not use rating labels (such as Adequate, Moderate, Strong or High responsiveness).
+   - "### Operational Context" (or "### Implementation Context") then opens with its own bold topic sentence on the main contextual dynamic. Do not write a segue that points back to the Overall Assessment.
+
+3. Executive summary (concise_readout.summary, an array of exactly two paragraph strings, about 110 to 140 words in total).
+   - The readers are the task team and FCV reviewers. They know the project, so do not restate its size, financing, dates, number of states or components, or instrument.
+   - Paragraph 1: the FCV setting and what the design gets right. Use one key FCV fact with its figure from the source material, written as a plain clause (for example, where an armed group operates or how many people a dispute has killed or displaced).
+   - Paragraph 2: open with a phrase that links back to the design feature named in paragraph 1 (such as "That mapping" or "Those plans"). Then name the main gaps concretely, what could go wrong and for whom, and where the gaps can still be settled.
+   - Every sentence says who acts or what could happen. Aim for 12 to 24 words per sentence.
+   - A task team leader from another sector should understand each sentence on first reading. Use the plain words a colleague would say in a meeting.
+   - Do not use metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land", "anchor", "unlock") or abstract stand-ins ("the rules that would make that count", "the step from diagnosis to operating rules").
+   - The summary speaks to the decision and the Overall Assessment gives the diagnosis, so do not reuse its sentences or openings.
+   - Plain text only, with no Markdown; the display bolds the first sentence of each paragraph.
+
+4. Priority summaries (priority.concise.summary).
+   - Exactly two sentences, about 30 to 55 words: first the gap in plain terms (what is missing and what could happen), then the action and the document or section where it goes.
+   - Do not start both sentences, or consecutive priorities, with "The PAD".
+   - The concise title is action-led ("Set...", "Tie...", "Keep...", "Guard...") and names the subject concretely.
+
+5. Banned patterns in all of these fields: "not X but Y" contrasts, one-line closers, forced lists of three, stock openers ("At its core", "Overall", "The project's central tension is"), em dashes, and words such as "robust", "crucial", "pivotal", "landscape" (as an abstract noun), "underscore" and "leverage".
+"""
+
+# Climate-FCV route (readout restructure, 2026-12-04): the verified reader stays byte-identical to its
+# canonical rebuild, so the executive summary, short priority titles and summaries, the "Where in the PAD"
+# column and the before-review close come from the extra checklist call over the finished reader.
+CLIMATE_SUMMARY_RULES = """
+EXECUTIVE SUMMARY AND PRIORITY READOUT RULES ("readout")
+
+"Source material" means the assessment JSON supplied below. Use only its facts, figures and names; add no figures, names, causes or claims of your own. Keep its verbs and qualifiers, and keep planned choices visibly planned ("plans to", "is meant to", "will finance").
+
+1. readout.summary: an array of exactly two paragraph strings, about 110 to 140 words in total.
+   - The readers are the task team and FCV reviewers. They know the project, so do not restate its size, financing, dates, number of states or components, or instrument.
+   - Paragraph 1: the climate and FCV setting and what the design gets right. Use one key fact with its figure from the source material, written as a plain clause.
+   - Paragraph 2: open with a phrase that links back to the design feature named in paragraph 1 (such as "How that sharing works" or "Those plans"). Then name the main gaps concretely, what could go wrong and for whom, and where the gaps can still be settled.
+   - Every sentence says who acts or what could happen. Aim for 12 to 24 words per sentence.
+   - A task team leader from another sector should understand each sentence on first reading. Use the plain words a colleague would say in a meeting, and explain an instrument by its effect.
+   - Do not use metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land", "anchor", "unlock") or abstract stand-ins ("the rules that would make that count").
+   - The summary speaks to the decision and the assessment's own overview gives the diagnosis, so do not reuse its sentences or openings.
+   - Plain text only, with no Markdown; the display bolds the first sentence of each paragraph.
+
+2. readout.priorities: one object per priority in the assessment, matched by its rank: {"rank": <rank>, "title": "...", "summary": "...", "where": "..."}.
+   - title: a short, action-led title of 5 to 12 words ("Protect drought-time access...", "Link conflict monitoring to..."). Name the subject concretely. Leave the document location out of the title.
+   - summary: exactly two sentences, about 30 to 55 words: first the gap in plain terms (what is missing and what could happen), then the action and the section where it goes. Do not start both sentences, or consecutive priorities, with "The PAD".
+   - where: the section of the project document where the action goes, in reader casing, 2 to 8 words ("Project Description (Component 3)", "Results Framework", "Implementation arrangements"). Take it from the priority's drafting target or text; never write an internal key.
+
+3. Banned patterns in all of these fields: "not X but Y" contrasts, one-line closers, forced lists of three, stock openers ("At its core", "Overall", "The project's central tension is"), em dashes, and words such as "robust", "crucial", "pivotal", "landscape" (as an abstract noun), "underscore" and "leverage".
+"""

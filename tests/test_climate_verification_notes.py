@@ -7,6 +7,15 @@ from sector_lenses.climate_final_reader import reviewed_final_reader, normalize_
 from sector_lenses.climate_verified_render import build_reader_model, render_reader_html, write_reader_docx
 
 
+def _assert_note_lifted_to_verify_list(word, note_text):
+    """Editorial rules 2026-12-04: Word lifts reviewer notes out of the body into "Points to verify before
+    sharing" after the basis line, with no inline "Verify before sharing:" marker in the body prose."""
+    marker = word.casefold().index('points to verify before sharing')
+    body, listed = word[:marker], word[marker:]
+    assert 'Verify before sharing:' not in body and note_text not in body
+    assert note_text in listed
+
+
 @pytest.mark.parametrize('identifier', ['SUM-001', 'NARR-design', 'NARR-dividends', 'NARR-inclusion'])
 def test_uncertainty_retained_with_local_note(assessment, identifier, tmp_path):
     final = assessment['final_reader']
@@ -22,7 +31,8 @@ def test_uncertainty_retained_with_local_note(assessment, identifier, tmp_path):
     doc = Document(write_reader_docx(model, tmp_path/'notes.docx'))
     # 2026-11-27: SUM-001 sits in the top overview box (a table cell), so read table text too.
     cells = [cell.text for table in doc.tables for row in table.rows for cell in row.cells]
-    assert note in '\n'.join([p.text for p in doc.paragraphs] + cells)
+    _assert_note_lifted_to_verify_list('\n'.join([p.text for p in doc.paragraphs] + cells),
+                                       'Confirm whether the activity is planned or underway.')
     assert review['verdict'] == 'revise'
     assert 'withheld' not in model['reader_review_notice']
 
@@ -89,7 +99,9 @@ def test_recommendation_rereview_preserves_only_explicit_uncertainty(disposition
         note = 'Verify before sharing: Confirm the scope before using this action.'
         assert note in render_reader_html(model)
         assert note in model['priorities'][0]['minimum_action']
-        assert note in '\n'.join(p.text for p in Document(write_reader_docx(model,tmp_path/'rec.docx')).paragraphs)
+        _assert_note_lifted_to_verify_list(
+            '\n'.join(p.text for p in Document(write_reader_docx(model,tmp_path/'rec.docx')).paragraphs),
+            'Confirm the scope before using this action.')
 
 
 def test_second_reader_review_marks_without_another_paid_retry():

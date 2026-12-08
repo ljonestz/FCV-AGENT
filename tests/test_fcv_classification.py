@@ -147,3 +147,11 @@ def test_labels():
 def test_allowed_levels():
     assert allowed_levels(True) == {"public", "official_use", "confidential", "unknown"}
     assert allowed_levels(False) == {"public", "unknown"}
+
+
+def test_french_classification_markings_and_headings():
+    assert detect_classification("STRICTEMENT CONFIDENTIEL\nTexte interne")["level"] == "strictly_confidential"
+    assert detect_classification("Usage officiel uniquement")["level"] == "official_use"
+    assert detect_classification("Groupe de la Banque mondiale - Confidentiel")["level"] == "confidential"
+    assert detect_classification("Diffusion publique autorisée")["level"] == "public"
+    assert detect_classification("Annexe 2\nCONFIDENTIEL INFORMATIONS sur les plaintes")["level"] == "unknown"

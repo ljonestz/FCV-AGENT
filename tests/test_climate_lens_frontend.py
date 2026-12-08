@@ -258,9 +258,12 @@ def test_climate_readout_follow_up_sections_and_plain_route_warning_are_explicit
     assert "Suggested document wording is not shown because the document type or financing route could not be confirmed reliably." in wrapper
     assert "UNRESOLVED" not in wrapper
     module = READOUT_MODULE.read_text(encoding="utf-8")
-    assert "Smaller Points to Check During Preparation" in module
-    assert "Relevant WBG Guidance" in module
-    assert "Selected WBG resources for the team" in module
+    # Editorial rules 2026-12-04: the follow-up sections are replaced by the basis line and one
+    # collapsed "Guidance and sources" disclosure.
+    assert "Smaller Points to Check During Preparation" not in module
+    assert "Relevant WBG Guidance" not in module and "Selected WBG resources for the team" not in module
+    assert "Guidance and sources" in module and "fr-basis" in module
+
 def test_climate_readout_weaves_overview_priority_statement_and_limitations_in_order():
     script = _readout_harness() + r"""
 const priorities = Array.from({length:5}, (_,index) => ({
@@ -277,7 +280,7 @@ const html=renderClimateVerifiedAssessment({
 });
 if (!html.includes('>Action 5<')) throw new Error('all five priorities must be visible');
 if (!html.includes(bridge)) throw new Error('missing priority statement | '+html);
-const order=['A complete overview.',bridge,'fr-pc-title-txt">Action 5','fr-h1-txt">Limitations'].map(t=>html.indexOf(t));
+const order=['A complete overview.',bridge,'fr-pc-title-txt">Action 5','class="fr-note fr-basis"'].map(t=>html.indexOf(t));
 if (order.some(i=>i<0) || order.slice(1).some((v,i)=>v<order[i])) throw new Error('readout order is incoherent | '+order);
 if (html.includes('Priority 1 - Strengthen adaptive delivery')) throw new Error('duplicate priority prefix remains');
 if (!html.includes('>Strengthen adaptive delivery<')) throw new Error('normalized priority title missing');
@@ -290,7 +293,7 @@ const withGaps=renderClimateVerifiedAssessment({
   priorities:[priorities[0]],
   priority_summary:{statement:bridge}
 });
-if (!(withGaps.indexOf('Strengths') < withGaps.indexOf('Potential gaps') && withGaps.indexOf('Potential gaps') < withGaps.indexOf('fr-h1-txt">Priority Actions for the Task Team'))) throw new Error('gap section order is incorrect');
+if (!(withGaps.indexOf('Strengths') < withGaps.indexOf('Potential gaps') && withGaps.indexOf('Potential gaps') < withGaps.indexOf('fr-h1-txt">Ranked Operational Priorities'))) throw new Error('gap section order is incorrect');
 if (!withGaps.replace(/<[^>]+>/g,'').includes(gap)) throw new Error('gap finding missing');
 """
     result = _run_node(script)
@@ -309,7 +312,7 @@ const warning='Suggested document wording is not shown because the document type
 if (!html.includes(warning)) throw new Error('missing route warning | '+html);
 if (!html.includes('Recommendations stage incomplete')) throw new Error('missing incomplete heading | '+html);
 if (!html.includes('could not be completed')) throw new Error('recommendation failure was hidden');
-if (html.indexOf(warning) > html.indexOf('fr-scorecard')) throw new Error('notices must precede the readout body');
+if (html.indexOf(warning) > html.indexOf('class="fr-section fr-exec')) throw new Error('notices must precede the readout body');
 """
     result = _run_node(script)
     assert result.returncode == 0, result.stderr
@@ -361,21 +364,21 @@ if (cardTitles.join('|') !== 'First|Second|Third|Fourth|Fifth') {
   throw new Error('priority cards are not capped at five in rank order: ' + cardTitles.join('|'));
 }
 if (html.includes('fr-ptable')) throw new Error('summary priority table should be gone | ' + html);
-if (!html.includes('5 priority actions are identified by the FCV Screener.')) throw new Error('count tile line missing | ' + html);
+const tableRows = (html.match(/<table class="fr-pri-table">[\s\S]*?<\/table>/) || [''])[0].match(/<tr><td>/g) || [];
+if (tableRows.length !== 5) throw new Error('summary table should list the five shown priorities | ' + tableRows.length);
 """
     result = _run_node(script)
     assert result.returncode == 0, result.stderr
 
 
-def test_climate_readout_copies_canonical_project_cycle_exactly_and_escaped():
+def test_climate_readout_no_longer_shows_project_cycle_timing():
+    # Editorial rules 2026-12-04: the per-card timing line ("When to address") is gone; the card ends with one
+    # Implementation note line instead, so the stored project_cycle must not reach the screen.
     script = _readout_harness() + r"""
 const cycle={primary_label:'In the <restructuring> package',primary_text:'Update the package & record it.',secondary_label:'During implementation',secondary_text:'Track the trigger.'};
-const html=renderClimateVerifiedAssessment({priorities:[{rank:1,title:'Action',narrative:'Why.',project_cycle:cycle}]});
-const expected='<p class="fr-cycle"><strong>In the &lt;restructuring&gt; package:</strong> Update the package &amp; record it.</p>';
-if (!html.includes(expected)) throw new Error('canonical lifecycle was not rendered exactly | '+html);
-if (html.includes('Legacy')) throw new Error('legacy lifecycle leaked');
-const none=renderClimateVerifiedAssessment({priorities:[{rank:1,title:'Action',narrative:'Why.',project_cycle:{primary_label:'Only label',primary_text:''}}]});
-if (none.includes('Only label')) throw new Error('invalid canonical cycle was rendered');
+const html=renderClimateVerifiedAssessment({priorities:[{rank:1,title:'Action',narrative:'Why.',project_cycle:cycle,responsible_function:'Task team'}]});
+for (const leaked of ['restructuring','Update the package','During implementation','When to address','Legacy']) if (html.includes(leaked)) throw new Error('timing leaked: '+leaked);
+if (!html.includes('<strong>Implementation note:</strong> Suggested lead: Task team.')) throw new Error('implementation note missing | '+html);
 """
     result = _run_node(script)
     assert result.returncode == 0, result.stderr
@@ -404,7 +407,7 @@ const html = renderClimateVerifiedAssessment({
   technical_annex:{recommendation_admitted_count:3,semantic_reviewer_verdict:'block'},
   evidence_trail:{limitations:'Plain limitations text.'}
 });
-const order = ['Climate-FCV Sensitivity and Responsiveness','Priority Actions for the Task Team','Limitations'].map(t => html.indexOf(t));
+const order = ['Climate and FCV Sensitivity and Responsiveness','Ranked Operational Priorities','class="fr-note fr-basis"'].map(t => html.indexOf(t));
 if (order.some(i => i < 0) || order[0] > order[1] || order[1] > order[2]) throw new Error('section order is wrong | ' + order);
 if (!html.includes('Plain limitations text.')) throw new Error('limitations text missing');
 for (const leaked of ['3 recommendation','semantic','block']) if (html.includes(leaked)) throw new Error('technical annex leaked: ' + leaked);
@@ -1494,33 +1497,30 @@ for (const expected of [
   'Complete drafting paragraph for priority four.',
   'Retain the complete priority-four drafting language.',
   'The uploaded concept note does not yet include final implementation protocols.',
-  'Candidate country evidence: preview; not approved.',
-  'Check local communication channels', 'Confirm the works calendar'
+  'Candidate country evidence: preview; not approved.'
 ]) {
   if (!text.includes(expected) && !html.includes(expected)) throw new Error('missing preserved reader detail: ' + expected + ' | ' + html);
 }
-// 2026-11-27: a generated summary fills the overview box; otherwise the two climate S/R tiles show.
-if (!html.includes('data-fr-rating="overview"') && (!html.includes('data-fr-rating="climate-sensitivity"') || !html.includes('data-fr-rating="climate-responsiveness"'))) {
-  throw new Error('scorecard missing | ' + html);
+// 2026-12-04: the Smaller points and Points to check sections are removed, so their items no longer show.
+for (const removed of ['Check local communication channels', 'Confirm the works calendar', 'Confirm grievance escalation']) {
+  if (html.includes(removed)) throw new Error('removed points-to-check item remains: ' + removed);
 }
-if ((html.match(/class="fr-scorecard[" ]/g) || []).length !== 1) throw new Error('one scorecard expected');
-if (!html.includes('class="fr-sc-count-num">4<')) throw new Error('priority count missing');
+// 2026-12-04: no scorecard, overview box or count tile in the detailed note; a summary table lists the priorities.
+if (html.includes('fr-scorecard') || html.includes('fr-sc-count') || html.includes('data-fr-rating')) throw new Error('scorecard should be gone');
+if (((html.match(/<table class="fr-pri-table">[\s\S]*?<\/table>/) || [''])[0].match(/<tr><td>/g) || []).length !== 4) throw new Error('priority table should list four priorities');
 if ((html.match(/<details class="fr-pc"/g) || []).length !== 4) throw new Error('all priorities must be native disclosures | ' + html);
 if ((html.match(/<details class="fr-pc" id="fr-priority-\d" open>/g) || []).length !== 1 || !html.includes('<details class="fr-pc" id="fr-priority-1" open>')) {
   throw new Error('only the first priority should be open | ' + html);
 }
-if ((html.match(/class="fr-check-num"/g) || []).length !== 4) throw new Error('checks must be visibly numbered | ' + html);
+if (html.includes('fr-check-num')) throw new Error('numbered checks belong to the removed points section | ' + html);
 for (const removed of ['How this analysis was produced', 'The analysis used project evidence and the country bank.', 'Sources &amp; further reading', 'Evidence status:', 'Evidence key', 'Run diagnostics', 'final operational priorities are presented:']) {
   if (html.includes(removed)) throw new Error('reader clutter remains: ' + removed + ' | ' + html);
 }
 const headings = Array.from(html.matchAll(/<span class="fr-h1-num">([0-9]{2})<\/span><h2 class="fr-h1-txt">([^<]+)<\/h2>/g), m => [m[1], m[2]]);
 const expectedHeadings = [
-  ['01', 'Executive Summary'],
-  ['02', 'Climate-FCV Sensitivity and Responsiveness'],
-  ['03', 'Priority Actions for the Task Team'],
-  ['04', 'Smaller Points to Check During Preparation'],
-  ['05', 'Relevant WBG Guidance'],
-  ['06', 'Limitations']
+  ['01', 'Overall Assessment'],
+  ['02', 'Climate and FCV Sensitivity and Responsiveness'],
+  ['03', 'Ranked Operational Priorities']
 ];
 if (JSON.stringify(headings) !== JSON.stringify(expectedHeadings)) {
   throw new Error('numbered section sequence is not gap-free: ' + JSON.stringify(headings) + ' | ' + html);
@@ -1530,7 +1530,7 @@ if (JSON.stringify(headings) !== JSON.stringify(expectedHeadings)) {
     assert result.returncode == 0, result.stderr
 
 
-def test_verified_reader_fallback_numbers_limitations_last_without_unsafe_values():
+def test_verified_reader_fallback_numbers_sections_and_ends_with_basis_line_without_unsafe_values():
     reader = {
         "executive_readout": "The project needs a bounded climate-FCV review.",
         "evidence_trail": {
@@ -1539,9 +1539,11 @@ def test_verified_reader_fallback_numbers_limitations_last_without_unsafe_values
     }
     script = _readout_harness() + f"const reader = {json.dumps(reader)};\n" + r"""
 const html = renderClimateVerifiedAssessment(reader);
-for (const expected of ['The project needs a bounded climate-FCV review.', 'Limitations']) {
+for (const expected of ['The project needs a bounded climate-FCV review.', 'class="fr-note fr-basis"']) {
   if (!html.includes(expected)) throw new Error('missing fallback content: ' + expected + ' | ' + html);
 }
+if (html.includes('Limitations')) throw new Error('the Limitations section was replaced by the basis line');
+if (html.lastIndexOf('class="fr-note fr-basis"') < html.lastIndexOf('fr-h1-txt">')) throw new Error('basis line must close the note');
 for (const unsafe of ['undefined', '[object Object]']) {
   if (html.includes(unsafe)) throw new Error('unsafe rendered value: ' + unsafe + ' | ' + html);
 }
@@ -1550,14 +1552,12 @@ if (html.includes('Smaller Points to Check During Preparation')) {
 }
 const headings = Array.from(html.matchAll(/<span class="fr-h1-num">([0-9]{2})<\/span><h2 class="fr-h1-txt">([^<]+)<\/h2>/g), m => [m[1], m[2]]);
 const expectedHeadings = [
-  ['01', 'Executive Summary'],
-  ['02', 'Climate-FCV Sensitivity and Responsiveness'],
-  ['03', 'Priority Actions for the Task Team'],
-  ['04', 'Relevant WBG Guidance'],
-  ['05', 'Limitations']
+  ['01', 'Overall Assessment'],
+  ['02', 'Climate and FCV Sensitivity and Responsiveness'],
+  ['03', 'Ranked Operational Priorities']
 ];
 if (JSON.stringify(headings) !== JSON.stringify(expectedHeadings)) {
-  throw new Error('fallback section sequence is not gap-free or limitations are not final: ' + JSON.stringify(headings) + ' | ' + html);
+  throw new Error('fallback section sequence is not gap-free: ' + JSON.stringify(headings) + ' | ' + html);
 }
 """
     result = _run_node(script)
@@ -1740,14 +1740,14 @@ const html = renderClimateVerifiedAssessment({
 });
 for (const expected of [
   '<details class="fr-pc" id="fr-priority-2"><summary',
-  '<details class="fr-disc"><summary class="fr-disc-sum"><span>Smaller checks for the project team to confirm (1)</span><span class="fr-disc-chev" aria-hidden="true"><svg',
-  'Limitations',
+  // 2026-12-04: the smaller-checks and Limitations disclosures are gone; the closed Guidance and sources one remains.
+  '<details class="fr-disc"><summary class="fr-disc-sum"><span>Guidance and sources</span><span class="fr-disc-chev" aria-hidden="true"><svg',
   'Closed priority narrative.', 'Closed priority action.',
-  'Closed check reason.',
   'Closed limitations text.'
 ]) {
   if (!html.replace(/<\/?strong>/g, '').includes(expected)) throw new Error('closed disclosure/content missing: '+expected+' | '+html);
 }
+if (html.includes('Closed check reason.') || html.includes('Smaller checks for the project team')) throw new Error('removed checks section remains');
 """
     result = _run_node(script)
     assert result.returncode == 0, result.stderr
@@ -1947,7 +1947,7 @@ const html=renderClimateVerifiedAssessment({
   priorities:[],
   technical_annex:{recommendation_admitted_count:3,semantic_reviewer_verdict:'block'}
 });
-if (!html.includes('No operational priorities were identified in this assessment. Review the assessment findings and points to check below.')) {
+if (!html.includes('No operational priorities were identified in this assessment.') || html.includes('points to check below')) {
   throw new Error('neutral zero-priority message missing | '+html);
 }
 for (const diagnostic of ['3 recommendation','candidate','held back','block','outcome:']) {
@@ -2002,26 +2002,25 @@ console.log(renderClimateVerifiedAssessment({
         page.set_content(exported_html, wait_until="load")
         details = page.locator("details.fr-pc, details.fr-disc")
         count = details.count()
-        # Priority card, checks, guidance and Limitations (collapsed by default) disclosures.
-        assert count == 5
+        # 2026-12-04: two priority cards and the Guidance and sources disclosure (the smaller-checks and
+        # Limitations disclosures are gone; the limitation text sits in the always-visible basis line).
+        assert count == 3
         initial = details.evaluate_all("elements => elements.map(element => element.open)")
-        assert initial == [True, False, False, False, False]
+        assert initial == [True, False, False]
         assert page.get_by_text("Open priority prose.").is_visible()
         assert not page.get_by_text("Closed priority prose.").is_visible()
-        assert not page.get_by_text("Closed check text for print.").is_visible()
         assert not page.get_by_text("Source text for print").is_visible()
-        assert not page.get_by_text("Limitations text for print.").is_visible()
+        assert page.get_by_text("Limitations text for print.").is_visible()
 
         page.locator("details.fr-pc > summary").nth(0).click()
         prior_states = details.evaluate_all("elements => elements.map(element => element.open)")
-        assert prior_states == [False, False, False, False, False]
+        assert prior_states == [False, False, False]
 
         page.emulate_media(media="print")
         page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
         assert details.evaluate_all("elements => elements.every(element => element.open)")
         assert page.get_by_text("Open priority prose.").is_visible()
         assert page.get_by_text("Closed priority prose.").is_visible()
-        assert page.get_by_text("Closed check text for print.").is_visible()
         assert page.get_by_text("Source text for print").is_visible()
         assert page.get_by_text("Limitations text for print.").is_visible()
 
@@ -2195,7 +2194,8 @@ for (const invalid of ['', '   ', null, 42, {{result:'detailed'}}]) {{
     assert result.returncode == 0, result.stderr
 
 
-def test_climate_verified_readout_keeps_project_cycle_timing_as_a_note():
+def test_climate_verified_readout_drops_project_cycle_timing():
+    # 2026-12-04: the per-card timing note is removed on the Climate-FCV route; only the plain lead sentence stays.
     script = _readout_harness() + r"""
 const html = renderClimateVerifiedAssessment({
   executive_readout:'Detailed overview.',
@@ -2212,11 +2212,9 @@ const html = renderClimateVerifiedAssessment({
     }
   }]
 });
-for (const expected of ['Canonical priority bridge.', 'At concept stage', 'Confirm the delivery sequence.']) {
-  if (!html.includes(expected)) throw new Error('missing '+expected+' | '+html);
-}
-if ((html.match(/class="fr-cycle"/g)||[]).length !== 1 || html.includes('Where this fits in the project cycle')) {
-  throw new Error('timing must appear once as a compact note | '+html);
+if (!html.includes('Canonical priority bridge.')) throw new Error('missing priority lead | '+html);
+for (const gone of ['At concept stage', 'Confirm the delivery sequence.', 'During preparation', 'When to address', 'Where this fits in the project cycle']) {
+  if (html.includes(gone)) throw new Error('timing must not be shown: '+gone+' | '+html);
 }
 """
     result = _run_node(script)
