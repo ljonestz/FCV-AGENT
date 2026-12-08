@@ -82,6 +82,37 @@ class PreparedClimateSources:
     beneficiary_countries: tuple[str, ...] = ()
 
 
+def _corridor_start(value: str) -> int | None:
+    """Start of a " XX - name" corridor tail, by linear scan, or None.
+
+    Same match as the old regex \\s+[A-Z]{2,4}\\s+[-\u2013]\\s+[^\\d]+$ (CodeQL py/polynomial-redos): a
+    whitespace run, 2-4 capitals, whitespace, a hyphen or en dash, whitespace, then at least one more
+    character and no digit to the end."""
+    n = len(value)
+    last_digit = max((i for i, ch in enumerate(value) if ch.isdecimal()), default=-1)
+
+    def run_end(i: int) -> int:
+        while i < n and value[i].isspace():
+            i += 1
+        return i
+
+    for i in range(n):
+        if not value[i].isspace() or (i and value[i - 1].isspace()):
+            continue
+        j = run_end(i)
+        k = j
+        while k < n and "A" <= value[k] <= "Z":
+            k += 1
+        if not 2 <= k - j <= 4 or k >= n or not value[k].isspace():
+            continue
+        dash = run_end(k)
+        if dash >= n or value[dash] not in "-\u2013":
+            continue
+        if dash + 2 < n and value[dash + 1].isspace() and last_digit < dash:
+            return i
+    return None
+
+
 def extract_beneficiary_countries(text: str) -> tuple[str, ...]:
     """Read the explicit PID field before source normalization loses table lines.
 
@@ -91,7 +122,7 @@ def extract_beneficiary_countries(text: str) -> tuple[str, ...]:
     """
     match = re.search(
         r"(?im)^[ \t]*Beneficiary Country/Countries[ \t]*"
-        r"(?P<inline_geo>Geographical Identifier)?[ \t]*\r?\n"
+        r"(?:(?P<inline_geo>Geographical Identifier)[ \t]*)?\r?\n"
         r"\s*(?:Geographical Identifier[ \t]*\r?\n\s*)?(?P<value>[^\r\n]+)",
         str(text or "")[:8_000],
     )
@@ -101,10 +132,10 @@ def extract_beneficiary_countries(text: str) -> tuple[str, ...]:
     if match.group("inline_geo"):
         # PDF plain-text extraction can concatenate both columns. Recognize a
         # distinct upper-case corridor code; otherwise leave the layout unresolved.
-        corridor = re.search(r"\s+[A-Z]{2,4}\s+[-–]\s+[^\d]+$", value)
-        if not corridor:
+        corridor = _corridor_start(value)
+        if corridor is None:
             return ()
-        value = value[:corridor.start()].strip()
+        value = value[:corridor].strip()
     if not value or len(value) > 250 or re.search(r"\d|[:/]|practice area|borrower", value, re.I):
         return ()
     # Preserve commas in inverted official names, e.g. Congo, Democratic Republic of.
