@@ -158,3 +158,51 @@ assert.deepStrictEqual(
         ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=False
     )
     assert res.returncode == 0, res.stderr
+
+
+def test_priority_points_styling_and_word_annex_d(tmp_path):
+    from io import BytesIO
+    from pathlib import Path
+    from docx import Document
+    import app as app_mod
+
+    index_source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    assert "function pqParaHtml(text)" in index_source
+    assert ".pq-a{ font-size:12.5px;" in index_source
+    assert "pqParaHtml(p)" in index_source
+    assert "const detailAnnexHtml=forExport?stage2DetailAnnexHtml():'';" in index_source
+
+    payload = {
+        "summary": "### Opening Assessment\n\nSummary para one. More detail.\n\nSecond para.",
+        "concise_readout": {
+            "summary": ["First snapshot sentence. Second sentence.", "Gap one. Gap two. Action three."]
+        },
+        "priorities": [],
+        "focus_questions": {
+            "overview": "Single overview sentence.",
+            "responses": [{
+                "question": "Clarify targeting in the north.",
+                "direct_answer": "First substantive sentence. Second supporting sentence.\n\nSingle sentence follow-up.",
+                "linked_priorities": ["Priority 1"],
+                "confidence_gap_note": "Annex data is thin.",
+            }],
+        },
+    }
+    res = app_mod.app.test_client().post("/api/download-report", json=payload)
+    assert res.status_code == 200
+    doc = Document(BytesIO(res.data))
+    paras = [p for p in doc.paragraphs if p.text.strip()]
+    texts = [p.text for p in paras]
+    annex_idx = next(i for i, t in enumerate(texts) if "Annex D. Responses to Your Priority Points" in t)
+    assert annex_idx > texts.index("Annex C. Guidance and sources")
+
+    first_ans = next(p for p in paras[annex_idx:] if "First substantive sentence." in p.text)
+    bold_runs = [r.text for r in first_ans.runs if r.bold]
+    non_bold_runs = [r.text for r in first_ans.runs if not r.bold]
+    assert "".join(bold_runs).strip() == "First substantive sentence."
+    assert "Second supporting sentence." in "".join(non_bold_runs)
+    assert all(r.font.size.pt == 9.5 for r in first_ans.runs if r.font.size)
+
+    single_ans = next(p for p in paras[annex_idx:] if "Single sentence follow-up." in p.text)
+    assert not any(r.bold for r in single_ans.runs)
+

@@ -1730,7 +1730,7 @@
   .pq-hdr{ font-size:15px; font-weight:700; color:#002244; margin-bottom:8px; }
   .pq-loading{ font-size:13px; color:#555; display:flex; align-items:center; gap:8px; padding:8px 0; }
   .pq-q{ font-size:14px; font-weight:600; color:var(--text); margin-bottom:6px; }
-  .pq-a{ font-size:13px; line-height:1.6; color:#222; margin-bottom:6px; }
+  .pq-a{ font-size:12.5px; line-height:1.58; color:#222; margin:0 0 6px; }
   .pq-field{ font-size:12px; color:#333; margin-bottom:3px; }
   .pq-lbl{ font-weight:700; color:#555; }
   .pq-note{ font-size:11px; color:#888; font-style:italic; margin-top:4px; }
@@ -5534,6 +5534,18 @@
     return (Array.isArray(docChecks)&&docChecks.length)?`<details id="document-checks" style="margin-top:18px;border:1px solid #E2E6EC;border-radius:8px;padding:8px 14px;background:#F7F8FA"><summary style="cursor:pointer;font-weight:700;color:#002244">Points to check in the document</summary><p style="color:#4b5563;margin:8px 0 10px">A light automated check of the uploaded document for things worth confirming - placeholders, empty fields, or values that do not match. This is not the main analysis, just a checklist.</p>${docChecks.map(dc=>`<section style="margin:0 0 11px"><p style="font-weight:700;color:#002244;margin:0 0 3px">${esc(dc.finding||'')}</p>${dc.why_it_matters?`<p style="margin:0 0 3px">${esc(dc.why_it_matters)}</p>`:''}${dc.where?`<p style="margin:0;color:#6b7280;font-size:12px">Where: ${esc(dc.where)}</p>`:''}</section>`).join('')}</details>`:'';
   }
 
+  function stage2DetailAnnexHtml(){
+    let uh=stage2UnderHood;
+    if(!uh){ try{ uh=JSON.parse(localStorage.getItem('stage2_under_hood')||'{}'); }catch(e){ uh={}; } }
+    if(!uh || (!uh.recs_table && !uh.dnh_checklist && !uh.questions_map)) return '';
+    let out=`<div class="exp-annex-break"></div><h1 class="exp-section-hdr" style="font-size:18px">Annex: Stage 2 Assessment Tables</h1>
+        <p style="font-size:12px;color:#666;font-style:italic;margin-bottom:16px">Internal analytical framework used to produce the Stage 2 assessment. Provided for transparency and peer review.</p>`;
+    if(uh.recs_table){ out+=`<h2 class="exp-section-hdr">FCV Operational Standards Assessment (12 Recommendations)</h2><div class="out-body">${md(stripStage2LegacyTags(uh.recs_table))}</div>`; }
+    if(uh.dnh_checklist){ out+=`<h2 class="exp-section-hdr">Do No Harm Checklist (9 Principles)</h2><div class="out-body">${md(uh.dnh_checklist)}</div>`; }
+    if(uh.questions_map){ out+=`<h2 class="exp-section-hdr">Diagnostic Questions Assessment</h2><div class="out-body">${md(uh.questions_map)}</div>`; }
+    return out;
+  }
+
   function buildNormalReadout(markdownText,forExport=false,researchHtml=''){
     const climate=stage3ClimateLensState();
     const tail=(climate.active?renderClimateGroundingSources(climateGrounding):'')+stage3DocChecksHtml();
@@ -6472,7 +6484,7 @@
       // Legacy climate-lens route has no Limitations section; the briefing closes the readout body.
       if(_briefHtml)body += '<div class="fr-readout"><details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">'+frApi().CHEVRON_SVG+'</span></summary><div class="fr-disc-body out-body">'+_briefHtml+'</div></details></div>';
     }else{
-      // The research briefing renders inside the readout, after Limitations.
+      // The research briefing and Stage 2 annex render strictly inside the Detailed view.
       body+=screenerCaveatHtml()+buildNormalReadout(stageOutputs[3]||'',true,_briefHtml);
     }
     // ── Responses to your priority points ──
@@ -6480,11 +6492,11 @@
       const ov=focusQuestionsResult.overview||'';
       body += `<h2 class="exp-section-hdr">Responses to your priority points</h2>`;
       body += `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:4px solid #009FDA;border-radius:8px;padding:14px 16px;margin-bottom:16px">`;
-      if(ov) body += `<p style="font-size:13px;line-height:1.6;color:#334155;margin:0 0 12px">${esc(ov)}</p>`;
+      if(ov) body += `<p style="font-size:12.5px;line-height:1.58;color:#334155;margin:0 0 12px" dir="auto">${pqParaHtml(ov)}</p>`;
       focusQuestionsResult.responses.forEach((r,i)=>{
         const lp=(r.linked_priorities||[]).filter(Boolean);
         const ans=(r.direct_answer||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean)
-          .map(p=>`<p style="margin:0 0 6px">${esc(p)}</p>`).join('');
+          .map(p=>`<p style="font-size:12.5px;line-height:1.58;color:#222;margin:0 0 6px" dir="auto">${pqParaHtml(p)}</p>`).join('');
         body += `<div style="padding:10px 0;${i>0?'border-top:1px solid #dbeafe':''}">
           <h3 style="margin:0 0 4px;font-size:14px"><span style="color:#009FDA">${i+1}.</span> ${esc(r.question||'')}</h3>
           ${ans}
@@ -6497,14 +6509,9 @@
 
     // Watch lists (mid-cycle, DPF, PforR, regional, longer-term) are rendered inside the readout.
 
-    // ── Annex: Stage 2 tables ──
-    // Reviewed structural sources are distinct from accepted live country context.
-    if(uh && (uh.recs_table || uh.dnh_checklist || uh.questions_map)){
-      body += `<div class="exp-annex-break"></div><h1 class="exp-section-hdr" style="font-size:18px">Annex: Stage 2 Assessment Tables</h1>
-        <p style="font-size:12px;color:#666;font-style:italic;margin-bottom:16px">Internal analytical framework used to produce the Stage 2 assessment. Provided for transparency and peer review.</p>`;
-      if(uh.recs_table){ body += `<h2 class="exp-section-hdr">FCV Operational Standards Assessment (12 Recommendations)</h2><div class="out-body">${md(stripStage2LegacyTags(uh.recs_table))}</div>`; }
-      if(uh.dnh_checklist){ body += `<h2 class="exp-section-hdr">Do No Harm Checklist (9 Principles)</h2><div class="out-body">${md(uh.dnh_checklist)}</div>`; }
-      if(uh.questions_map){ body += `<h2 class="exp-section-hdr">Diagnostic Questions Assessment</h2><div class="out-body">${md(uh.questions_map)}</div>`; }
+    // Legacy climate-lens route keeps Stage 2 tables after priority responses.
+    if(_exportClimate.valid){
+      body += stage2DetailAnnexHtml();
     }
 
     // ── Assemble full document ──
@@ -7080,6 +7087,7 @@ ${climatePrintDisclosureScript()}
 
   function renderNormalReadoutHtml(markdownText,noticesHtml,tailHtml,forExport=false,researchHtml='',climate=null){
     const hasPriorities=Array.isArray(stageThreePriorities)&&stageThreePriorities.length>0;
+    const detailAnnexHtml=forExport?stage2DetailAnnexHtml():'';
     return frApi().renderNormal({
       advisoryText:hasPriorities?stage3AdvisoryText('normal'):'',
       stage3Markdown:markdownText,fcvRating,fcvResponsivenessRating,
@@ -7088,7 +7096,7 @@ ${climatePrintDisclosureScript()}
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,
       smallerPoints:window.FcvReadout.parseSupplementaryPoints(stageOutputs[2]||''),
-      fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,
+      fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,detailAnnexHtml,
       priorityExtras:forExport?renderNormalExportPriorityExtras:renderNormalPriorityExtras
     });
   }
@@ -7213,6 +7221,18 @@ ${climatePrintDisclosureScript()}
     }
   }
 
+  function pqParaHtml(text){
+    const raw=String(text||'').trim();
+    if(!raw) return '';
+    if(typeof findVisibleSentenceEnd==='function'){
+      const end=findVisibleSentenceEnd(raw);
+      if(end>=raw.length || !raw.slice(end).trim()) return esc(raw);
+    }
+    return (typeof frApi==='function'&&frApi()&&typeof frApi().boldFirst==='function')
+      ? frApi().boldFirst(raw)
+      : esc(raw);
+  }
+
   function renderPriorityQuestions(parsed){
     const c=document.getElementById('priority-questions-section'); if(!c) return;
     const rs=(parsed&&parsed.responses)||[];
@@ -7221,7 +7241,7 @@ ${climatePrintDisclosureScript()}
     const items=rs.map((r,i)=>{
       const lp=(r.linked_priorities||[]).filter(Boolean);
       const ans=(r.direct_answer||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean)
-        .map(p=>`<div class="pq-a">${esc(p)}</div>`).join('');
+        .map(p=>`<p class="pq-a" dir="auto">${pqParaHtml(p)}</p>`).join('');
       return `<div class="pq-item">
         <div class="pq-q"><span class="pq-num">${i+1}.</span>${esc(r.question||'')}</div>
         ${ans}
@@ -7231,7 +7251,7 @@ ${climatePrintDisclosureScript()}
     }).join('');
     c.innerHTML=`<div class="pq-panel ani">
       <div class="pq-hdr">Responses to your priority points</div>
-      ${overview?`<p class="pq-intro">${esc(overview)}</p>`:''}
+      ${overview?`<p class="pq-intro" dir="auto">${pqParaHtml(overview)}</p>`:''}
       ${items}
     </div>`;
   }

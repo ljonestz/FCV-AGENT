@@ -15434,6 +15434,7 @@ def download_report():
             reader_model, verified_buf, report_meta=_word_report_meta(data),
             dd={key: data.get(key) for key in (
                 'review_stage_notice', 'model_fallback_notice', 'dd_checklist', 'dd_checklist_column', 'dd_checklist_calibration', 'dd_checklist_note', 'dd_checklist_intro', 'dd_checklist_read_definitions', 'next_review_label', 'after_review_label', 'watch_list', 'climate_readout', 'protection_notes')},
+            focus_questions=data.get('focus_questions'),
         )
         verified_buf.seek(0)
         from flask import send_file
@@ -16550,27 +16551,6 @@ def download_report():
         if climate_active:
             add_watch_sections()
 
-        # ── Responses to Your Priority Points ──
-        focus = data.get('focus_questions') or {}
-        focus_responses = focus.get('responses', []) if isinstance(focus, dict) else (focus or [])
-        if focus_responses:
-            _add_section_heading('Responses to Your Priority Points')
-            overview = focus.get('overview', '') if isinstance(focus, dict) else ''
-            if overview:
-                _add_single_para(overview, size=10, color=WB_GRAY, italic=True, space_after=8)
-            for i, r in enumerate(focus_responses):
-                _add_single_para(f"{i + 1}. {r.get('question', '')}", bold=True, color=WB_NAVY, space_before=6, space_after=2)
-                if r.get('direct_answer'):
-                    for _para in re.split(r'\n\s*\n', r['direct_answer']):
-                        if _para.strip():
-                            _add_single_para(_para.strip(), space_before=0, space_after=2)
-                lp = r.get('linked_priorities') or []
-                if lp:
-                    joined = '; '.join(lp) if isinstance(lp, list) else str(lp)
-                    add_field('Linked recommendations', 'insights above connect to ' + joined)
-                if r.get('confidence_gap_note'):
-                    _add_single_para('Note: ' + r['confidence_gap_note'], size=9, color=WB_LGRAY, italic=True, space_after=4)
-
         if not climate_active:
             report.closing(normal_basis_text(meta, programme_context=data.get('country_programme_context')))
 
@@ -16612,6 +16592,12 @@ def download_report():
                     report.body(basis_line, bold_lead=False)
                 if prog_items:
                     report.link_items(prog_items)
+
+        report.priority_points_annex(
+            data.get('focus_questions'),
+            title=('Annex: Responses to Your Priority Points' if climate_active
+                   else 'Annex D. Responses to Your Priority Points'),
+        )
 
         # ── Annex: Stage 2 Assessment Tables (legacy climate lens only; the normal .html keeps them) ──
         recs_table = under_hood.get('recs_table', '') if climate_active else ''

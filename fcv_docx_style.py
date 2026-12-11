@@ -1218,5 +1218,44 @@ class Report:
         self._runs_with_verify(p, text, size=BODY_SIZE)
         return p
 
+    def priority_points_annex(self, focus, title="Annex D. Responses to Your Priority Points"):
+        """Render user priority-point responses as a styled Annex matching house typography."""
+        if isinstance(focus, dict):
+            responses = focus.get("responses") or []
+            overview = str(focus.get("overview") or "").strip()
+        elif isinstance(focus, list):
+            responses = focus
+            overview = ""
+        else:
+            return
+        items = [r for r in responses if isinstance(r, dict) and (r.get("question") or r.get("direct_answer"))]
+        if not items:
+            return
+        self.doc.add_page_break()
+        self.h1(title, numbered=False)
+        if overview:
+            self.body(overview, after=8, size=9.5, color=GREY_TXT, italic=True, bold_lead=False)
+        for i, item in enumerate(items):
+            question = str(item.get("question") or "").strip()
+            self.h2_question(f"{i + 1}. {question}" if question else f"Point {i + 1}")
+            answer = str(item.get("direct_answer") or "").strip()
+            for para in re.split(r"\n\s*\n+", answer):
+                cleaned = para.strip()
+                if cleaned:
+                    self.body(cleaned, after=4, size=9.5, bold_lead=bool(take_sentences(cleaned, 1)[1]))
+            linked = item.get("linked_priorities") or []
+            if linked:
+                joined = "; ".join(str(x).strip() for x in linked if str(x).strip()) if isinstance(linked, list) else str(linked).strip()
+                if joined:
+                    p = self.doc.add_paragraph()
+                    pfmt(p, before=1, after=3)
+                    add_run(p, "Linked recommendations: ", 8.5, True, color=NAVY)
+                    add_run(p, f"insights above connect to {joined}", 8.5, color=GREY_TXT)
+            gap_note = str(item.get("confidence_gap_note") or "").strip()
+            if gap_note:
+                p = self.doc.add_paragraph()
+                pfmt(p, before=0, after=5)
+                add_run(p, f"Note: {gap_note}", 8.5, italic=True, color=GREY_TXT)
+
     def save(self, path):
         self.doc.save(path)

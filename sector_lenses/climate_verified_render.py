@@ -2055,6 +2055,7 @@ def write_reader_docx(
     snapshot_sha256: str | None = None,
     report_meta: dict[str, object] | None = None,
     dd: dict[str, object] | None = None,
+    focus_questions: Any = None,
 ) -> Path:
     """Write the canonical reader as the Climate-FCV detailed note (readout restructure, 2026-12-04).
 
@@ -2307,6 +2308,8 @@ def write_reader_docx(
     if prog_items:
         report.h2_caps("World Bank country programme and portfolio context")
         report.link_items(prog_items)
+
+    report.priority_points_annex(focus_questions, title="Annex D. Responses to Your Priority Points")
 
     report.save(output)
     return output

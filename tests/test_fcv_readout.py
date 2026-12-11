@@ -1012,3 +1012,22 @@ def test_note_preamble_opens_the_detailed_note():
     assert html.index("This note offers peer input") < html.index('fr-h1-txt">Overall Assessment<')
     assert "This note offers peer input" not in html[html.index('fr-exec'):]
 
+
+def test_due_diligence_and_stage2_annex_stay_in_detailed_view_only():
+    html = normal({
+        "conciseReadout": {"summary": ["Lead sentence. Rest.", "Gap. More. Close."]},
+        "ddChecklist": {
+            "dd_checklist_column": "Appraisal",
+            "dd_checklist": [{"element": "Context", "question": "Q1?", "note": "Covered.", "read_label": "Covered", "shows": "Yes."}],
+        },
+        "detailAnnexHtml": "<h1>Annex: Stage 2 Assessment Tables</h1><h2>Do No Harm Checklist (9 Principles)</h2><h2>Diagnostic Questions Assessment</h2>",
+    })
+    summary_start = html.index('<section class="fr-view fr-view-summary"')
+    detail_start = html.index('<section class="fr-view fr-view-detail"')
+    summary_sec = html[summary_start:detail_start]
+    detail_sec = html[detail_start:]
+    for marker in ("Due-Diligence Checklist", "Annex: Stage 2 Assessment Tables", "Do No Harm Checklist", "Diagnostic Questions Assessment"):
+        assert marker not in summary_sec
+        assert marker in detail_sec
+
+

@@ -904,6 +904,7 @@
     const guides = NORMAL_GUIDANCE.map(g => guideItem(k, g, '')).join('');
     const research = ((d.researchHtml && !researchFailed) ? d.researchHtml : '') + k.programmeSourcesHtml(d.programmeContext);
     html += guidanceAndSources(k, guides, research);
+    if (d.detailAnnexHtml) html += String(d.detailAnnexHtml);
 
     const detail = `${k.toc(h.list)}${html}`;
     if (!hasSummary) return linkPriorities(`<article class="fr-readout fr-route-fcv">${top}${detail}</article>`, h.list);
