@@ -1794,19 +1794,13 @@
   @media(max-width:640px){.review-type-cards{flex-direction:column}}
 
   /* ── Context, Review Comments & Stage Controls ── */
-  .context-box-section{margin:0 24px 14px}
+  .context-box-section{margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
   .review-stage-section{margin:0}
   .review-stage-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 5px}
   .review-stage-optional{font-weight:400;color:var(--muted)}
   .review-stage-select{width:100%;font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--wbg-navy)}
   .review-stage-select:focus{outline:2px solid var(--wbg-cyan);outline-offset:1px}
   .review-stage-hint{font-size:11.5px;color:#475569;margin:5px 0 0;line-height:1.45}
-  .context-box-toggle{width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;cursor:pointer;font-size:12.5px;font-weight:600;color:#0369a1;text-align:left;line-height:1;transition:background .15s,border-color .15s}
-  .context-box-toggle:hover{background:#e0f2fe;border-color:#7dd3fc}
-  .context-box-toggle.open{border-radius:6px 6px 0 0;border-bottom-color:transparent}
-  .context-box-toggle .toggle-chevron{margin-left:auto;flex-shrink:0;transition:transform .2s}
-  .context-box-toggle.open .toggle-chevron{transform:rotate(180deg)}
-  .context-box-body{padding:10px 12px 12px;background:#fff;border:1px solid #bae6fd;border-top:none;border-radius:0 0 6px 6px}
   .context-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:700px){.context-field-grid{grid-template-columns:1fr}}
   .context-field-label{display:block;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 3px}
@@ -2490,36 +2484,12 @@
       <div id="lens-warning" class="lens-warning" style="display:none"></div>
     </section>
 
-    <!-- Optional Context & Review Comments Boxes (directly visible on landing page) -->
-    <div class="context-box-section" id="context-box-section">
-      <button class="context-box-toggle open" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="true" aria-controls="context-box-body">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        Additional context and review comments
-        <span style="font-size:11px;font-weight:400;color:#475569;margin-left:2px">(optional)</span>
-        <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      <div class="context-box-body" id="context-box-body">
-        <div class="context-field-grid">
-          <div>
-            <label for="user-context" class="context-field-label">Additional context or framing <span class="context-field-opt">(optional)</span></label>
-            <p class="context-box-hint">Add background, a specific FCV angle, or recent country developments that should shape the assessment.</p>
-            <textarea id="user-context" class="context-textarea" aria-label="Additional context or framing" placeholder="e.g., Conflict or security conditions have changed since preparation; focus on Do No Harm and community exclusion in the north" oninput="onGuidanceInput()"></textarea>
-          </div>
-          <div>
-            <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
-            <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
-            <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ══ OPTIONAL SETTINGS DRAWER (Review stage & Financing instrument) ══ -->
+    <!-- ══ OPTIONAL SETTINGS DRAWER (Context, review comments, review stage & financing instrument) ══ -->
     <div class="opt-drawer" id="optional-settings-drawer">
-      <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
+      <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="true" aria-controls="optional-settings-body">
         <div class="opt-drawer-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          Optional settings: review stage &amp; financing instrument
+          Optional: context, review comments, stage &amp; instrument
         </div>
         <div class="opt-summary-chips">
           <span class="opt-sum-chip" id="opt-chip-stage">Stage: Auto-detect</span>
@@ -2528,7 +2498,21 @@
         </div>
       </button>
 
-      <div class="opt-drawer-body" id="optional-settings-body" hidden>
+      <div class="opt-drawer-body" id="optional-settings-body">
+        <div class="context-box-section" id="context-box-section">
+          <div class="context-field-grid">
+            <div>
+              <label for="user-context" class="context-field-label">Additional context or framing <span class="context-field-opt">(optional)</span></label>
+              <p class="context-box-hint">Add background, a specific FCV angle, or recent country developments that should shape the assessment.</p>
+              <textarea id="user-context" class="context-textarea" aria-label="Additional context or framing" placeholder="e.g., Conflict or security conditions have changed since preparation; focus on Do No Harm and community exclusion in the north" oninput="onGuidanceInput()"></textarea>
+            </div>
+            <div>
+              <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
+              <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
+              <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
+            </div>
+          </div>
+        </div>
         <!-- Review stage & Financing instrument side-by-side -->
         <div class="review-stage-section" id="review-stage-section">
           <div class="opt-drawer-grid">
@@ -2693,7 +2677,7 @@
     if(typeof FCVClassification==='undefined')return;
     FCVClassification.setPolicy(!!(d&&d.allow_internal_docs===true),d&&d.upload_notice);
     const el=document.getElementById('upload-notice');
-    if(el){el.textContent=FCVClassification.noticeText();el.hidden=false;}
+    if(el){const txt=FCVClassification.noticeText();el.textContent=txt;el.hidden=!txt;}
   }
 
   function includeProgrammeContextEnabled(){
@@ -3142,17 +3126,6 @@
         ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
     }
     localStorage.setItem('fcv_review_mode',mode);
-  }
-
-  // ── Optional context box ─────────────────────────────────────────────────
-  function toggleContextBox(){
-    const body=document.getElementById('context-box-body');
-    const toggle=document.getElementById('context-toggle');
-    const opening=body.hidden;
-    body.hidden=!opening;
-    toggle.classList.toggle('open',opening);
-    toggle.setAttribute('aria-expanded',String(opening));
-    if(opening)document.getElementById('user-context').focus();
   }
 
   // ── Two-box intake: Additional context + Review comments/questions ──────

@@ -98,11 +98,12 @@ def test_landing_two_box_intake_and_review_comments_without_question_marks():
     index_path = Path(__file__).resolve().parents[1] / "index.html"
     source = index_path.read_text(encoding="utf-8")
 
-    # Old detection strip, example chips, and programme-context checkbox are removed; both boxes sit outside the collapsed drawer.
+    # Old detection strip, example chips, programme-context checkbox, and separate context dropdown are removed; context and stage sit inside one open drawer.
     assert 'id="user-context"' in source
     assert 'id="review-comments"' in source
-    assert source.index('id="context-box-section"') < source.index('id="optional-settings-drawer"')
-    for gone in ('id="pq-confirm"', 'pqPanelEnabled', 'class="context-chip"', 'id="include-programme-context"'):
+    assert source.index('id="optional-settings-drawer"') < source.index('id="context-box-section"') < source.index('id="review-stage-section"')
+    assert '<div class="opt-drawer-body" id="optional-settings-body">' in source
+    for gone in ('id="pq-confirm"', 'pqPanelEnabled', 'class="context-chip"', 'id="include-programme-context"', 'id="context-toggle"'):
         assert gone not in source, gone
 
     helpers = "\n".join([

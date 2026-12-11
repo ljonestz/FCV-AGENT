@@ -10559,11 +10559,7 @@ BUILD_MARKER = _build_marker()
 
 # -- Document classification gate (Posit build; FCV_ALLOW_INTERNAL_DOCS) ------
 
-UPLOAD_NOTICE_INTERNAL = (
-    "You can upload documents classified up to Confidential. "
-    "Do not upload Strictly Confidential documents. Documents are processed by "
-    "the World Bank's internal AI service (mAI) and are not stored after your session."
-)
+UPLOAD_NOTICE_INTERNAL = ""
 UPLOAD_NOTICE_PUBLIC = "Upload public documents only."
 CLASSIFICATION_BLOCKED_MESSAGE = (
     "This upload carries a classification marking that is not accepted here. "
