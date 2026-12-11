@@ -2486,7 +2486,7 @@
 
     <!-- ══ OPTIONAL SETTINGS DRAWER (Context, review comments, review stage & financing instrument) ══ -->
     <div class="opt-drawer" id="optional-settings-drawer">
-      <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="true" aria-controls="optional-settings-body">
+      <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
         <div class="opt-drawer-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
           Optional: context, review comments, stage &amp; instrument
@@ -2498,7 +2498,7 @@
         </div>
       </button>
 
-      <div class="opt-drawer-body" id="optional-settings-body">
+      <div class="opt-drawer-body" id="optional-settings-body" hidden>
         <div class="context-box-section" id="context-box-section">
           <div class="context-field-grid">
             <div>
