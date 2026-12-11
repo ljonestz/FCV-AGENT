@@ -357,6 +357,15 @@ def test_reuse_refuses_content_that_is_not_logged_in(tmp_path):
     assert not any(c[0] in ("PATCH", "PUT", "POST") for c in t.calls)
 
 
+def test_reuse_allows_existing_all_access_type(tmp_path):
+    t = FakeTransport(existing=[{"guid": "old-guid", "name": "fcv-screener", "access_type": "all"}])
+    guid = dp.deploy(_tiny_bundle(tmp_path), server="https://connect.example", api_key="secret-test-key",
+                     build_commit=SHA, mai_config=MAI, transport=t, poll_interval=0)
+    assert guid == "old-guid"
+    patch = next(c for c in t.calls if c[0] == "PATCH" and c[1] == "/v1/content/old-guid")
+    assert "access_type" not in patch[3]
+
+
 def test_dirty_bundled_files_reports_modified_tracked_files(monkeypatch):
     seen = {}
 
