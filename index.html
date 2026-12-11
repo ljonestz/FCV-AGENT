@@ -263,10 +263,6 @@
     @media(max-width:860px){.upload-zones{grid-template-columns:1fr}}
     .upload-notice{margin:0;padding:10px 24px;font-size:12.5px;line-height:1.5;color:var(--muted);background:var(--off-white);border-bottom:1px solid var(--border)}
     .upload-notice[hidden]{display:none}
-    .programme-context-opt{margin:0 24px 12px;padding:10px 14px;border-radius:8px;border:1px solid #DBEAFE;background:#F8FBFF;font-size:12.5px;color:#1E293B}
-    .programme-context-opt[hidden]{display:none}
-    .programme-context-lbl{display:flex;align-items:flex-start;gap:9px;cursor:pointer;line-height:1.45}
-    .programme-context-lbl input{margin-top:2px;flex-shrink:0;accent-color:#009FDA}
     .zone-wrap{display:flex;flex-direction:column;border-radius:8px;border:1px solid #E2E8F0;background:#fff;overflow:visible}
     .zone-wrap.zone-p{background:linear-gradient(165deg,#F0F9FF 0%,#fff 55%);border:1.5px solid rgba(0,159,218,.45);box-shadow:0 2px 8px rgba(0,159,218,.07)}
     .zone-wrap.zone-c{background:#FAFDFE;border-color:#CBD5E1}
@@ -1777,7 +1773,7 @@
   .opt-drawer-chevron{color:#64748B;transition:transform .18s;flex-shrink:0}
   .opt-drawer-btn[aria-expanded="true"] .opt-drawer-chevron{transform:rotate(180deg)}
   .opt-drawer-body{padding:16px 24px 18px;background:#FAFBFD;border-top:1px solid var(--border)}
-  .opt-drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+  .opt-drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:0}
   @media(max-width:720px){.opt-drawer-grid{grid-template-columns:1fr}}
 
   /* ── Review Type Selector ── */
@@ -1797,8 +1793,8 @@
   .review-type-card-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
   @media(max-width:640px){.review-type-cards{flex-direction:column}}
 
-  /* ── Optional Context & Stage Controls (inside drawer) ── */
-  .context-box-section{margin:0}
+  /* ── Context, Review Comments & Stage Controls ── */
+  .context-box-section{margin:0 24px 14px}
   .review-stage-section{margin:0}
   .review-stage-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 5px}
   .review-stage-optional{font-weight:400;color:var(--muted)}
@@ -2494,24 +2490,40 @@
       <div id="lens-warning" class="lens-warning" style="display:none"></div>
     </section>
 
-    <div id="programme-context-opt" class="programme-context-opt" hidden>
-      <label class="programme-context-lbl">
-        <input type="checkbox" id="include-programme-context" checked>
-        <span>Include automatic World Bank country programme &amp; portfolio context (latest CPF/CEN, recent portfolio PADs/ICRs, and peer FCV lessons)</span>
-      </label>
+    <!-- Optional Context & Review Comments Boxes (directly visible on landing page) -->
+    <div class="context-box-section" id="context-box-section">
+      <button class="context-box-toggle open" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="true" aria-controls="context-box-body">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Additional context and review comments
+        <span style="font-size:11px;font-weight:400;color:#475569;margin-left:2px">(optional)</span>
+        <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="context-box-body" id="context-box-body">
+        <div class="context-field-grid">
+          <div>
+            <label for="user-context" class="context-field-label">Additional context or framing <span class="context-field-opt">(optional)</span></label>
+            <p class="context-box-hint">Add background, a specific FCV angle, or recent country developments that should shape the assessment.</p>
+            <textarea id="user-context" class="context-textarea" aria-label="Additional context or framing" placeholder="e.g., Conflict or security conditions have changed since preparation; focus on Do No Harm and community exclusion in the north" oninput="onGuidanceInput()"></textarea>
+          </div>
+          <div>
+            <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
+            <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
+            <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- ══ OPTIONAL SETTINGS DRAWER (Review stage, Financing instrument, Extra context) ══ -->
+    <!-- ══ OPTIONAL SETTINGS DRAWER (Review stage & Financing instrument) ══ -->
     <div class="opt-drawer" id="optional-settings-drawer">
       <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
         <div class="opt-drawer-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          Optional settings: review stage, financing instrument &amp; extra context
+          Optional settings: review stage &amp; financing instrument
         </div>
         <div class="opt-summary-chips">
           <span class="opt-sum-chip" id="opt-chip-stage">Stage: Auto-detect</span>
           <span class="opt-sum-chip" id="opt-chip-instrument">Instrument: Auto-detect</span>
-          <span class="opt-sum-chip" id="opt-chip-context">Context: None</span>
           <svg class="opt-drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
       </button>
@@ -2556,30 +2568,6 @@
                 <option value="DPF">Development Policy Financing (DPF)</option>
               </select>
               <p class="review-stage-hint" id="instrument-choice-hint">Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Optional Context & Review Comments Boxes -->
-        <div class="context-box-section" id="context-box-section">
-          <button class="context-box-toggle open" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="true" aria-controls="context-box-body">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-            Additional context and review comments
-            <span style="font-size:11px;font-weight:400;color:#475569;margin-left:2px">(optional)</span>
-            <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="context-box-body" id="context-box-body">
-            <div class="context-field-grid">
-              <div>
-                <label for="user-context" class="context-field-label">Additional context or framing <span class="context-field-opt">(optional)</span></label>
-                <p class="context-box-hint">Add background, a specific FCV angle, or recent country developments that should shape the assessment.</p>
-                <textarea id="user-context" class="context-textarea" aria-label="Additional context or framing" placeholder="e.g., Conflict or security conditions have changed since preparation; focus on Do No Harm and community exclusion in the north" oninput="onGuidanceInput()"></textarea>
-              </div>
-              <div>
-                <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
-                <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
-                <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
-              </div>
             </div>
           </div>
         </div>
@@ -2702,8 +2690,6 @@
   // Upload notice and classification policy come from the server config; without it, public only.
   function applyUploadPolicy(d){
     internalContextEnabled=!!(d&&d.internal_context_enabled===true);
-    const progOpt=document.getElementById('programme-context-opt');
-    if(progOpt)progOpt.hidden=!internalContextEnabled;
     if(typeof FCVClassification==='undefined')return;
     FCVClassification.setPolicy(!!(d&&d.allow_internal_docs===true),d&&d.upload_notice);
     const el=document.getElementById('upload-notice');
@@ -2711,9 +2697,7 @@
   }
 
   function includeProgrammeContextEnabled(){
-    if(typeof internalContextEnabled==='undefined'||!internalContextEnabled)return false;
-    const cb=document.getElementById('include-programme-context');
-    return !cb||cb.checked!==false;
+    return typeof internalContextEnabled!=='undefined'&&!!internalContextEnabled;
   }
 
   // Confirm step for a marking that is not accepted; resolves true only when the user confirms.
@@ -3122,14 +3106,6 @@
       const hasInst=!!instrumentChoice;
       iChip.textContent=hasInst?('Instrument: '+instrumentChoice+(instrumentChoiceTouched?'':' (assumed)')):'Instrument: Auto-detect';
       iChip.classList.toggle('is-set',hasInst);
-    }
-    const cChip=document.getElementById('opt-chip-context');
-    if(cChip){
-      const ta=document.getElementById('user-context');
-      const rc=document.getElementById('review-comments');
-      const hasCtx=!!((ta&&ta.value.trim())||(rc&&rc.value.trim()));
-      cChip.textContent=hasCtx?'Context: Added':'Context: None';
-      cChip.classList.toggle('is-set',hasCtx);
     }
   }
 
