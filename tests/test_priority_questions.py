@@ -1,8 +1,9 @@
 import json
+
 from app import (
-    normalize_priority_questions,
-    build_priority_questions_block,
     PRIORITY_QUESTIONS_MAX,
+    build_priority_questions_block,
+    normalize_priority_questions,
 )
 
 
@@ -86,3 +87,122 @@ def test_extract_focus_questions_passes_overview():
     out = extract_focus_questions(text)
     assert out['overview'] == "Intro text."
     assert out['responses'][0]['status'] == 'addressed'
+
+
+def test_landing_two_box_intake_and_review_comments_without_question_marks():
+    import subprocess
+    from pathlib import Path
+
+    from tests.test_readout_ui_simplification import _extract_js_function
+
+    index_path = Path(__file__).resolve().parents[1] / "index.html"
+    source = index_path.read_text(encoding="utf-8")
+
+    # Old detection strip, example chips, programme-context checkbox, and separate context dropdown are removed; context and stage sit inside one collapsed-by-default drawer.
+    assert 'id="user-context"' in source
+    assert 'id="review-comments"' in source
+    assert source.index('id="optional-settings-drawer"') < source.index('id="context-box-section"') < source.index('id="review-stage-section"')
+    assert '<div class="opt-drawer-body" id="optional-settings-body" hidden>' in source
+    for gone in ('id="pq-confirm"', 'pqPanelEnabled', 'class="context-chip"', 'id="include-programme-context"', 'id="context-toggle"'):
+        assert gone not in source, gone
+
+    helpers = "\n".join([
+        "const PQ_MAX = 10;",
+        "const PQ_BULLET_RE = /^\\s*(?:\\d+[.)]|[-•*])\\s*/;",
+        _extract_js_function(source, "parseReviewComments"),
+        _extract_js_function(source, "detectQuestionFallback"),
+        _extract_js_function(source, "getPriorityQuestions"),
+    ])
+
+    script = helpers + r"""
+const assert = require('assert');
+// 1. Declarative peer-review comments without question marks
+assert.deepStrictEqual(
+  parseReviewComments("1. Clarify targeting in northern communes.\n2. Address SEA/SH reporting for women."),
+  ["Clarify targeting in northern communes.", "Address SEA/SH reporting for women."]
+);
+// 2. Inline numbered items + bulleted items + blank-line paragraphs (no '?')
+assert.deepStrictEqual(
+  parseReviewComments("1. Check partner vetting 2. Confirm grievance route"),
+  ["Check partner vetting", "Confirm grievance route"]
+);
+assert.deepStrictEqual(
+  parseReviewComments("- First declarative point\n  continued on next line.\n* Second bullet point"),
+  ["First declarative point continued on next line.", "Second bullet point"]
+);
+assert.deepStrictEqual(
+  parseReviewComments("Paragraph one comment with no question mark.\n\nParagraph two comment."),
+  ["Paragraph one comment with no question mark.", "Paragraph two comment."]
+);
+// 3. Single prose block treated as 1 point
+assert.deepStrictEqual(
+  parseReviewComments("Please review whether land tenure risks are adequately mitigated."),
+  ["Please review whether land tenure risks are adequately mitigated."]
+);
+// 4. Deduplication + cap at PQ_MAX (10)
+const twelve = Array.from({length: 12}, (_, i) => `${i + 1}. Comment ${i + 1}`).join("\n");
+assert.strictEqual(parseReviewComments(twelve).length, 10);
+
+// 5. getPriorityQuestions combines Box 2 (any text) + Box 1 (? fallback only)
+const fields = {
+  'review-comments': { value: "Clarify targeting in the north.\nCheck partner screening" },
+  'user-context': { value: "Conflict intensified last month.\nDoes the GRM reach women safely?\nFocus on Lac basin." }
+};
+const document = { getElementById: id => fields[id] || null };
+assert.deepStrictEqual(
+  getPriorityQuestions(),
+  ["Clarify targeting in the north.", "Check partner screening", "Does the GRM reach women safely?"]
+);
+"""
+    res = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=False
+    )
+    assert res.returncode == 0, res.stderr
+
+
+def test_priority_points_styling_and_word_annex_d(tmp_path):
+    from io import BytesIO
+    from pathlib import Path
+    from docx import Document
+    import app as app_mod
+
+    index_source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    assert "function pqParaHtml(text)" in index_source
+    assert ".pq-a{ font-size:12.5px;" in index_source
+    assert "pqParaHtml(p)" in index_source
+    assert "const detailAnnexHtml=forExport?stage2DetailAnnexHtml():'';" in index_source
+
+    payload = {
+        "summary": "### Opening Assessment\n\nSummary para one. More detail.\n\nSecond para.",
+        "concise_readout": {
+            "summary": ["First snapshot sentence. Second sentence.", "Gap one. Gap two. Action three."]
+        },
+        "priorities": [],
+        "focus_questions": {
+            "overview": "Single overview sentence.",
+            "responses": [{
+                "question": "Clarify targeting in the north.",
+                "direct_answer": "First substantive sentence. Second supporting sentence.\n\nSingle sentence follow-up.",
+                "linked_priorities": ["Priority 1"],
+                "confidence_gap_note": "Annex data is thin.",
+            }],
+        },
+    }
+    res = app_mod.app.test_client().post("/api/download-report", json=payload)
+    assert res.status_code == 200
+    doc = Document(BytesIO(res.data))
+    paras = [p for p in doc.paragraphs if p.text.strip()]
+    texts = [p.text for p in paras]
+    annex_idx = next(i for i, t in enumerate(texts) if "Annex D. Responses to Your Priority Points" in t)
+    assert annex_idx > texts.index("Annex C. Guidance and sources")
+
+    first_ans = next(p for p in paras[annex_idx:] if "First substantive sentence." in p.text)
+    bold_runs = [r.text for r in first_ans.runs if r.bold]
+    non_bold_runs = [r.text for r in first_ans.runs if not r.bold]
+    assert "".join(bold_runs).strip() == "First substantive sentence."
+    assert "Second supporting sentence." in "".join(non_bold_runs)
+    assert all(r.font.size.pt == 9.5 for r in first_ans.runs if r.font.size)
+
+    single_ans = next(p for p in paras[annex_idx:] if "Single sentence follow-up." in p.text)
+    assert not any(r.bold for r in single_ans.runs)
+

@@ -2055,6 +2055,7 @@ def write_reader_docx(
     snapshot_sha256: str | None = None,
     report_meta: dict[str, object] | None = None,
     dd: dict[str, object] | None = None,
+    focus_questions: Any = None,
 ) -> Path:
     """Write the canonical reader as the Climate-FCV detailed note (readout restructure, 2026-12-04).
 
@@ -2133,8 +2134,11 @@ def write_reader_docx(
         legacy = [part.strip() for part in re.split(r"\n\s*\n+", _text(model.get("executive_readout"))) if part.strip()]
         opening, context = legacy[:1], legacy[1:2]
     report.h1("Overall Assessment")
-    for paragraph in opening:
-        para(paragraph)
+    lifted_opening = [p for p in (lift(item) for item in opening) if p]
+    readout_summary = [_text(p) for p in (readout.get("summary") or []) if _text(p)]
+    snapshot_paras = [p for p in (lift(item) for item in readout_summary) if p] if readout_summary else lifted_opening
+    if snapshot_paras:
+        report.snapshot_box(snapshot_paras)
     if context:
         report.h2_caps("Operational context")
         for paragraph in context:
@@ -2304,6 +2308,8 @@ def write_reader_docx(
     if prog_items:
         report.h2_caps("World Bank country programme and portfolio context")
         report.link_items(prog_items)
+
+    report.priority_points_annex(focus_questions, title="Annex D. Responses to Your Priority Points")
 
     report.save(output)
     return output

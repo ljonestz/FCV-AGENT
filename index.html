@@ -263,10 +263,6 @@
     @media(max-width:860px){.upload-zones{grid-template-columns:1fr}}
     .upload-notice{margin:0;padding:10px 24px;font-size:12.5px;line-height:1.5;color:var(--muted);background:var(--off-white);border-bottom:1px solid var(--border)}
     .upload-notice[hidden]{display:none}
-    .programme-context-opt{margin:0 24px 12px;padding:10px 14px;border-radius:8px;border:1px solid #DBEAFE;background:#F8FBFF;font-size:12.5px;color:#1E293B}
-    .programme-context-opt[hidden]{display:none}
-    .programme-context-lbl{display:flex;align-items:flex-start;gap:9px;cursor:pointer;line-height:1.45}
-    .programme-context-lbl input{margin-top:2px;flex-shrink:0;accent-color:#009FDA}
     .zone-wrap{display:flex;flex-direction:column;border-radius:8px;border:1px solid #E2E8F0;background:#fff;overflow:visible}
     .zone-wrap.zone-p{background:linear-gradient(165deg,#F0F9FF 0%,#fff 55%);border:1.5px solid rgba(0,159,218,.45);box-shadow:0 2px 8px rgba(0,159,218,.07)}
     .zone-wrap.zone-c{background:#FAFDFE;border-color:#CBD5E1}
@@ -1734,7 +1730,7 @@
   .pq-hdr{ font-size:15px; font-weight:700; color:#002244; margin-bottom:8px; }
   .pq-loading{ font-size:13px; color:#555; display:flex; align-items:center; gap:8px; padding:8px 0; }
   .pq-q{ font-size:14px; font-weight:600; color:var(--text); margin-bottom:6px; }
-  .pq-a{ font-size:13px; line-height:1.6; color:#222; margin-bottom:6px; }
+  .pq-a{ font-size:12.5px; line-height:1.58; color:#222; margin:0 0 6px; }
   .pq-field{ font-size:12px; color:#333; margin-bottom:3px; }
   .pq-lbl{ font-weight:700; color:#555; }
   .pq-note{ font-size:11px; color:#888; font-style:italic; margin-top:4px; }
@@ -1777,7 +1773,7 @@
   .opt-drawer-chevron{color:#64748B;transition:transform .18s;flex-shrink:0}
   .opt-drawer-btn[aria-expanded="true"] .opt-drawer-chevron{transform:rotate(180deg)}
   .opt-drawer-body{padding:16px 24px 18px;background:#FAFBFD;border-top:1px solid var(--border)}
-  .opt-drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px}
+  .opt-drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:0}
   @media(max-width:720px){.opt-drawer-grid{grid-template-columns:1fr}}
 
   /* ── Review Type Selector ── */
@@ -1797,33 +1793,20 @@
   .review-type-card-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
   @media(max-width:640px){.review-type-cards{flex-direction:column}}
 
-  /* ── Optional Context & Stage Controls (inside drawer) ── */
-  .pq-confirm{ margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px; }
-  .pq-confirm-row{ display:flex; align-items:flex-start; gap:8px; font-size:12.5px; color:var(--wbg-navy); cursor:pointer; }
-  .pq-confirm-row input{ margin-top:2px; }
-  .pq-preview{ margin:6px 0 0 22px; padding:0; list-style:disc; }
-  .pq-preview li{ font-size:12px; color:#334155; margin:2px 0; }
-  .pq-over{ font-size:11px; color:#b91c1c; margin:6px 0 0 22px; }
-  .pq-src-note{ font-size:11px; color:#0369a1; margin:6px 0 0 22px; }
-  .context-box-section{margin:0}
+  /* ── Context, Review Comments & Stage Controls ── */
+  .context-box-section{margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
   .review-stage-section{margin:0}
   .review-stage-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 5px}
   .review-stage-optional{font-weight:400;color:var(--muted)}
   .review-stage-select{width:100%;font:inherit;font-size:12.5px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:var(--wbg-navy)}
   .review-stage-select:focus{outline:2px solid var(--wbg-cyan);outline-offset:1px}
   .review-stage-hint{font-size:11.5px;color:#475569;margin:5px 0 0;line-height:1.45}
-  .context-box-toggle{width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;cursor:pointer;font-size:12.5px;font-weight:600;color:#0369a1;text-align:left;line-height:1;transition:background .15s,border-color .15s}
-  .context-box-toggle:hover{background:#e0f2fe;border-color:#7dd3fc}
-  .context-box-toggle.open{border-radius:6px 6px 0 0;border-bottom-color:transparent}
-  .context-box-toggle .toggle-chevron{margin-left:auto;flex-shrink:0;transition:transform .2s}
-  .context-box-toggle.open .toggle-chevron{transform:rotate(180deg)}
-  .context-box-body{padding:10px 12px 12px;background:#fff;border:1px solid #bae6fd;border-top:none;border-radius:0 0 6px 6px}
-  .context-box-hint{font-size:11.5px;color:#475569;margin:0 0 8px;line-height:1.45}
-  .context-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-  .context-chip{font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;cursor:pointer;transition:border-color .15s,background .15s,color .15s;text-align:left;line-height:1.4;font-family:inherit}
-  .context-chip:hover{border-color:#009FDA;background:#e0f2fe}
-  .context-chip.active{border-color:#009FDA;background:#e0f2fe;font-weight:600}
-  .context-textarea{width:100%;box-sizing:border-box;height:72px;resize:vertical;padding:8px 10px;font-size:12.5px;font-family:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:6px;line-height:1.5;display:block;background:#fff;transition:border-color .15s,box-shadow .15s}
+  .context-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.context-field-grid{grid-template-columns:1fr}}
+  .context-field-label{display:block;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 3px}
+  .context-field-opt{font-weight:400;color:var(--muted)}
+  .context-box-hint{font-size:11.5px;color:#475569;margin:0 0 6px;line-height:1.45}
+  .context-textarea{width:100%;box-sizing:border-box;height:82px;resize:vertical;padding:8px 10px;font-size:12.5px;font-family:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:6px;line-height:1.5;display:block;background:#fff;transition:border-color .15s,box-shadow .15s}
   .context-textarea:focus{outline:none;border-color:#009FDA;box-shadow:0 0 0 2px rgba(0,157,218,.1)}
   .context-textarea::placeholder{color:#9CA3AF}
 
@@ -1987,6 +1970,7 @@
 .fr-readout .fr-scorecard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 170px;border:1px solid var(--fr-border);margin:4px 0 4px}
 .fr-readout .fr-scorecard.fr-scorecard-ov{grid-template-columns:minmax(0,1fr) 180px}
 .fr-readout .fr-sc-overview{padding:16px 20px 14px;background:var(--fr-tint);border-left:4px solid var(--fr-blue);border-right:1px solid var(--fr-border)}
+.fr-readout .fr-exec .fr-sc-overview{margin:10px 0 16px;border-top:1px solid var(--fr-border);border-bottom:1px solid var(--fr-border)}
 .fr-readout .fr-sc-ov-text{margin:6px 0 0;font-size:15px;line-height:1.6;font-weight:600;color:var(--fr-navy)}
 .fr-readout .fr-sc-ov-rest{font-weight:400}
 .fr-readout .fr-sc-tile{padding:14px 16px 12px;border-right:1px solid var(--fr-border);display:flex;flex-direction:column}
@@ -2493,36 +2477,42 @@
 
     <section id="lens-selector" class="lens-selector" style="display:none" aria-label="Sector and thematic lenses" aria-description="Select up to two specialist lenses before analysis. Some lenses may be suggested from the uploaded document; Climate is not selected automatically.">
       <div class="lens-intro"><h2>Sector and thematic lenses <span>(optional)</span></h2>
-        <p>Add a dedicated analysis of a selected sector or theme.</p></div>
+        <p>Add a dedicated analysis of a selected sector or theme. Selecting a lens shifts the readout to focus primarily on that lens. The default focuses on broader FCV sensitivity and responsiveness while still drawing lightly on sector guidance.</p></div>
       <div class="landing-lens-row"><div id="lens-options" class="lens-options"></div>
         <span class="card-soon-pill">More lenses coming soon</span>
         <span id="lens-count" class="lens-selector-help">0 of 2</span></div>
       <div id="lens-warning" class="lens-warning" style="display:none"></div>
     </section>
 
-    <div id="programme-context-opt" class="programme-context-opt" hidden>
-      <label class="programme-context-lbl">
-        <input type="checkbox" id="include-programme-context" checked>
-        <span>Include automatic World Bank country programme &amp; portfolio context (latest CPF/CEN, recent portfolio PADs/ICRs, and peer FCV lessons)</span>
-      </label>
-    </div>
-
-    <!-- ══ OPTIONAL SETTINGS DRAWER (Review stage, Financing instrument, Extra context) ══ -->
+    <!-- ══ OPTIONAL SETTINGS DRAWER (Context, review comments, review stage & financing instrument) ══ -->
     <div class="opt-drawer" id="optional-settings-drawer">
       <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
         <div class="opt-drawer-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          Optional settings: review stage, financing instrument &amp; extra context
+          Optional: context, review comments, stage &amp; instrument
         </div>
         <div class="opt-summary-chips">
           <span class="opt-sum-chip" id="opt-chip-stage">Stage: Auto-detect</span>
           <span class="opt-sum-chip" id="opt-chip-instrument">Instrument: Auto-detect</span>
-          <span class="opt-sum-chip" id="opt-chip-context">Context: None</span>
           <svg class="opt-drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
       </button>
 
       <div class="opt-drawer-body" id="optional-settings-body" hidden>
+        <div class="context-box-section" id="context-box-section">
+          <div class="context-field-grid">
+            <div>
+              <label for="user-context" class="context-field-label">Additional context or framing <span class="context-field-opt">(optional)</span></label>
+              <p class="context-box-hint">Add background, a specific FCV angle, or recent country developments that should shape the assessment.</p>
+              <textarea id="user-context" class="context-textarea" aria-label="Additional context or framing" placeholder="e.g., Conflict or security conditions have changed since preparation; focus on Do No Harm and community exclusion in the north" oninput="onGuidanceInput()"></textarea>
+            </div>
+            <div>
+              <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
+              <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
+              <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
+            </div>
+          </div>
+        </div>
         <!-- Review stage & Financing instrument side-by-side -->
         <div class="review-stage-section" id="review-stage-section">
           <div class="opt-drawer-grid">
@@ -2563,25 +2553,6 @@
               </select>
               <p class="review-stage-hint" id="instrument-choice-hint">Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.</p>
             </div>
-          </div>
-        </div>
-
-        <!-- Optional Context Box -->
-        <div class="context-box-section" id="context-box-section">
-          <button class="context-box-toggle open" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="true" aria-controls="context-box-body">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-            Additional context, framing, or priority questions
-            <span style="font-size:11px;font-weight:400;color:#475569;margin-left:2px">(optional)</span>
-            <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="context-box-body" id="context-box-body">
-            <p class="context-box-hint">Add anything that should shape the assessment — peer review comments, a specific FCV angle, or recent country developments. Click an example to insert:</p>
-            <div class="context-chips">
-              <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Peer reviewers have flagged that the FCV sensitivity analysis needs strengthening — please pay particular attention to Do No Harm risks and community exclusion dynamics in your assessment.">+ Focus on Do No Harm and community exclusion</button>
-              <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Conflict or security conditions have changed since the project was prepared. Please factor this into the assessment and flag where the current design may need updating to reflect the changed situation on the ground.">+ Security or conflict conditions changed since preparation</button>
-            </div>
-            <textarea id="user-context" class="context-textarea" aria-label="Additional context, focus areas, or priority questions" placeholder="Add any context, a theme or region to focus on, or specific questions you want answered — e.g.&#10;1. Does targeting reach conflict-affected or excluded groups?&#10;2. Focus on social cohesion in the north" oninput="onGuidanceInput()"></textarea>
-            <div id="pq-confirm" class="pq-confirm" style="display:none"></div>
           </div>
         </div>
       </div>
@@ -2703,18 +2674,14 @@
   // Upload notice and classification policy come from the server config; without it, public only.
   function applyUploadPolicy(d){
     internalContextEnabled=!!(d&&d.internal_context_enabled===true);
-    const progOpt=document.getElementById('programme-context-opt');
-    if(progOpt)progOpt.hidden=!internalContextEnabled;
     if(typeof FCVClassification==='undefined')return;
     FCVClassification.setPolicy(!!(d&&d.allow_internal_docs===true),d&&d.upload_notice);
     const el=document.getElementById('upload-notice');
-    if(el){el.textContent=FCVClassification.noticeText();el.hidden=false;}
+    if(el){const txt=FCVClassification.noticeText();el.textContent=txt;el.hidden=!txt;}
   }
 
   function includeProgrammeContextEnabled(){
-    if(typeof internalContextEnabled==='undefined'||!internalContextEnabled)return false;
-    const cb=document.getElementById('include-programme-context');
-    return !cb||cb.checked!==false;
+    return typeof internalContextEnabled!=='undefined'&&!!internalContextEnabled;
   }
 
   // Confirm step for a marking that is not accepted; resolves true only when the user confirms.
@@ -3124,13 +3091,6 @@
       iChip.textContent=hasInst?('Instrument: '+instrumentChoice+(instrumentChoiceTouched?'':' (assumed)')):'Instrument: Auto-detect';
       iChip.classList.toggle('is-set',hasInst);
     }
-    const cChip=document.getElementById('opt-chip-context');
-    if(cChip){
-      const ta=document.getElementById('user-context');
-      const hasCtx=!!(ta&&ta.value.trim());
-      cChip.textContent=hasCtx?'Context: Added':'Context: None';
-      cChip.classList.toggle('is-set',hasCtx);
-    }
   }
 
   // ── Review stage (optional user assertion; '' = detect automatically) ────
@@ -3168,91 +3128,95 @@
     localStorage.setItem('fcv_review_mode',mode);
   }
 
-  // ── Optional context box ─────────────────────────────────────────────────
-  function toggleContextBox(){
-    const body=document.getElementById('context-box-body');
-    const toggle=document.getElementById('context-toggle');
-    const opening=body.hidden;
-    body.hidden=!opening;
-    toggle.classList.toggle('open',opening);
-    toggle.setAttribute('aria-expanded',String(opening));
-    if(opening)document.getElementById('user-context').focus();
-  }
-
-  function applyContextChip(el){
-    const ta=document.getElementById('user-context');
-    if(!ta)return;
-    const line=el.dataset.text;
-    ta.value = ta.value.trim() ? (ta.value.replace(/\s*$/,'')+'\n'+line) : line;
-    onGuidanceInput(); ta.focus();
-  }
-
-  function syncContextChips(val){
-    document.querySelectorAll('.context-chip').forEach(c=>c.classList.toggle('active',c.dataset.text===val));
-  }
-
-  // ── Priority Points intake (single box + detection) ───────────────────────
+  // ── Two-box intake: Additional context + Review comments/questions ──────
   const PQ_MAX = 10;
-  const PQ_CUES = [
-    /\bfocus on\b/i, /\bpay (?:particular |close )?attention\b/i, /\bemphasi[sz]e\b/i,
-    /\bprioriti[sz]e\b/i, /\bassess whether\b/i, /\blook at\b/i, /\bhow well\b/i,
-    /\bto what extent\b/i, /\bthe extent to which\b/i, /\bmake sure\b/i, /\bensure\b.*\baddress/i
-  ];
-  const PQ_INTERROG = /^(?:does|do|did|is|are|was|were|how|what|why|which|who|where|when|should|shall|can|could|will|would|has|have|to what extent)\b/i;
+  const PQ_BULLET_RE = /^\s*(?:\d+[.)]|[-•*])\s*/;
 
-  function detectPriorityPoints(text){
-    if(!text) return [];
-    const out=[], seen=new Set();
-    const expanded=[];
-    text.split(/\r?\n/).forEach(l=>{
-      if(/\d+[.)]\s+.*\d+[.)]\s+/.test(l)){ l.split(/\s*(?=\d+[.)]\s+)/).forEach(s=>expanded.push(s)); }
-      else { expanded.push(l); }
-    });
-    for(const raw of expanded){
-      const wasList=/^\s*(?:\d+[.)]|[-•*])\s*/.test(raw);
-      const s=raw.replace(/^\s*(?:\d+[.)]|[-•*])\s*/,'').trim();
-      if(!s) continue;
-      const isPoint = /\?\s*$/.test(s) || PQ_CUES.some(re=>re.test(s)) || (wasList && PQ_INTERROG.test(s));
-      if(!isPoint) continue;
-      const key=s.toLowerCase();
-      if(seen.has(key)) continue;
-      seen.add(key); out.push(s);
-      if(out.length >= PQ_MAX + 5) break;
+  function parseReviewComments(text){
+    const raw = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if(!raw) return [];
+    const blocks = raw.split(/\n\s*\n+/);
+    const items = [];
+    for(const block of blocks){
+      const trimmed = block.trim();
+      if(!trimmed) continue;
+      if(/\d+[.)]\s+.*\d+[.)]\s+/.test(trimmed) && !/\n/.test(trimmed)){
+        trimmed.split(/\s*(?=\d+[.)]\s+)/).forEach(part=>{
+          const cleaned = part.replace(PQ_BULLET_RE, '').trim();
+          if(cleaned) items.push(cleaned);
+        });
+        continue;
+      }
+      const lines = trimmed.split('\n').map(l=>l.trim()).filter(Boolean);
+      const hasMarkers = lines.some(l=>PQ_BULLET_RE.test(l));
+      if(hasMarkers){
+        let buf = '';
+        for(const line of lines){
+          if(/\d+[.)]\s+.*\d+[.)]\s+/.test(line)){
+            if(buf){ items.push(buf); buf = ''; }
+            line.split(/\s*(?=\d+[.)]\s+)/).forEach(part=>{
+              const cleaned = part.replace(PQ_BULLET_RE, '').trim();
+              if(cleaned) items.push(cleaned);
+            });
+          }else if(PQ_BULLET_RE.test(line)){
+            if(buf) items.push(buf);
+            buf = line.replace(PQ_BULLET_RE, '').trim();
+          }else{
+            buf = buf ? (buf + ' ' + line) : line;
+          }
+        }
+        if(buf) items.push(buf);
+      }else if(lines.length > 1){
+        lines.forEach(l=>items.push(l));
+      }else{
+        items.push(trimmed);
+      }
+    }
+    const out = [], seen = new Set();
+    for(const item of items){
+      const key = item.toLowerCase();
+      if(!item || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+      if(out.length >= PQ_MAX) break;
     }
     return out;
   }
 
-  function renderPqConfirm(points){
-    const wrap=document.getElementById('pq-confirm'); if(!wrap) return;
-    if(!points.length){ wrap.innerHTML=''; wrap.style.display='none'; return; }
-    wrap.style.display='block';
-    const shown=points.slice(0, PQ_MAX);
-    const overflow=points.length > PQ_MAX;
-    const items=shown.map(p=>`<li>${esc(p)}</li>`).join('');
-    wrap.innerHTML=`
-      <label class="pq-confirm-row">
-        <input type="checkbox" id="pq-enable" ${pqPanelEnabled?'checked':''} onchange="togglePqPanel(this)">
-        <span><strong>${shown.length}</strong> priority point${shown.length!==1?'s':''} detected — answer ${shown.length!==1?'them':'it'} in a dedicated panel</span>
-      </label>
-      <ul class="pq-preview">${items}</ul>
-      ${overflow?`<p class="pq-over">Showing first ${PQ_MAX}. Trim your list to include the rest.</p>`:''}
-      <p class="pq-src-note">To edit, change the text above ↑</p>`;
+  function detectQuestionFallback(text){
+    if(!text) return [];
+    const out = [], expanded = [];
+    String(text).split(/\r?\n/).forEach(l=>{
+      if(/\d+[.)]\s+.*\d+[.)]\s+/.test(l)){ l.split(/\s*(?=\d+[.)]\s+)/).forEach(s=>expanded.push(s)); }
+      else { expanded.push(l); }
+    });
+    for(const raw of expanded){
+      const s = raw.replace(PQ_BULLET_RE, '').trim();
+      if(s && /\?\s*$/.test(s)) out.push(s);
+    }
+    return out;
   }
 
-  function togglePqPanel(cb){ pqPanelEnabled = cb.checked; }
-
   function onGuidanceInput(){
-    const ta=document.getElementById('user-context'); if(!ta) return;
-    syncContextChips(ta.value);
     if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
-    clearTimeout(_pqDetectTimer);
-    _pqDetectTimer=setTimeout(()=>{ renderPqConfirm(detectPriorityPoints(ta.value)); }, 250);
   }
 
   function getPriorityQuestions(){
-    if(!pqPanelEnabled) return [];
-    const ta=document.getElementById('user-context');
-    return detectPriorityPoints(ta?ta.value:'').slice(0, PQ_MAX);
+    const rc = document.getElementById('review-comments');
+    const ta = document.getElementById('user-context');
+    const combined = [
+      ...parseReviewComments(rc ? rc.value : ''),
+      ...detectQuestionFallback(ta ? ta.value : '')
+    ];
+    const out = [], seen = new Set();
+    for(const item of combined){
+      const key = item.toLowerCase();
+      if(!item || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+      if(out.length >= PQ_MAX) break;
+    }
+    return out;
   }
 
   // ── Onboarding / How This Tool Works (Interactive Pipeline Explorer) ─────────
@@ -3553,6 +3517,8 @@
       researchBrief: researchBrief,
       researchCountry: researchCountry,
       countryProgrammeContext: (typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),
+      userContext: (document.getElementById('user-context')?.value||'').trim(),
+      reviewComments: (document.getElementById('review-comments')?.value||'').trim(),
       priorityQuestions: priorityQuestions,
       focusQuestionsResult: focusQuestionsResult,
       activeLenses: activeLenses,
@@ -3684,6 +3650,9 @@
         researchBrief = typeof state.researchBrief === 'string' ? state.researchBrief : '';
         researchCountry = typeof state.researchCountry === 'string' ? state.researchCountry : '';
         if(typeof countryProgrammeContext!=='undefined') countryProgrammeContext = state.countryProgrammeContext && typeof state.countryProgrammeContext === 'object' ? state.countryProgrammeContext : null;
+        if(typeof state.userContext === 'string'){ const uc=document.getElementById('user-context'); if(uc) uc.value=state.userContext; }
+        if(typeof state.reviewComments === 'string'){ const rc=document.getElementById('review-comments'); if(rc) rc.value=state.reviewComments; }
+        if(typeof updateOptionalSummaryChips==='function') updateOptionalSummaryChips();
         priorityQuestions = state.priorityQuestions || [];
         focusQuestionsResult = state.focusQuestionsResult || null;
         activeLenses = state.version >= 3 && Array.isArray(state.activeLenses) ? state.activeLenses.slice(0,2) : [];
@@ -5565,6 +5534,18 @@
     return (Array.isArray(docChecks)&&docChecks.length)?`<details id="document-checks" style="margin-top:18px;border:1px solid #E2E6EC;border-radius:8px;padding:8px 14px;background:#F7F8FA"><summary style="cursor:pointer;font-weight:700;color:#002244">Points to check in the document</summary><p style="color:#4b5563;margin:8px 0 10px">A light automated check of the uploaded document for things worth confirming - placeholders, empty fields, or values that do not match. This is not the main analysis, just a checklist.</p>${docChecks.map(dc=>`<section style="margin:0 0 11px"><p style="font-weight:700;color:#002244;margin:0 0 3px">${esc(dc.finding||'')}</p>${dc.why_it_matters?`<p style="margin:0 0 3px">${esc(dc.why_it_matters)}</p>`:''}${dc.where?`<p style="margin:0;color:#6b7280;font-size:12px">Where: ${esc(dc.where)}</p>`:''}</section>`).join('')}</details>`:'';
   }
 
+  function stage2DetailAnnexHtml(){
+    let uh=stage2UnderHood;
+    if(!uh){ try{ uh=JSON.parse(localStorage.getItem('stage2_under_hood')||'{}'); }catch(e){ uh={}; } }
+    if(!uh || (!uh.recs_table && !uh.dnh_checklist && !uh.questions_map)) return '';
+    let out=`<div class="exp-annex-break"></div><h1 class="exp-section-hdr" style="font-size:18px">Annex: Stage 2 Assessment Tables</h1>
+        <p style="font-size:12px;color:#666;font-style:italic;margin-bottom:16px">Internal analytical framework used to produce the Stage 2 assessment. Provided for transparency and peer review.</p>`;
+    if(uh.recs_table){ out+=`<h2 class="exp-section-hdr">FCV Operational Standards Assessment (12 Recommendations)</h2><div class="out-body">${md(stripStage2LegacyTags(uh.recs_table))}</div>`; }
+    if(uh.dnh_checklist){ out+=`<h2 class="exp-section-hdr">Do No Harm Checklist (9 Principles)</h2><div class="out-body">${md(uh.dnh_checklist)}</div>`; }
+    if(uh.questions_map){ out+=`<h2 class="exp-section-hdr">Diagnostic Questions Assessment</h2><div class="out-body">${md(uh.questions_map)}</div>`; }
+    return out;
+  }
+
   function buildNormalReadout(markdownText,forExport=false,researchHtml=''){
     const climate=stage3ClimateLensState();
     const tail=(climate.active?renderClimateGroundingSources(climateGrounding):'')+stage3DocChecksHtml();
@@ -6503,7 +6484,7 @@
       // Legacy climate-lens route has no Limitations section; the briefing closes the readout body.
       if(_briefHtml)body += '<div class="fr-readout"><details class="fr-disc fr-research"><summary class="fr-disc-sum"><span>Background research and sources</span><span class="fr-disc-chev" aria-hidden="true">'+frApi().CHEVRON_SVG+'</span></summary><div class="fr-disc-body out-body">'+_briefHtml+'</div></details></div>';
     }else{
-      // The research briefing renders inside the readout, after Limitations.
+      // The research briefing and Stage 2 annex render strictly inside the Detailed view.
       body+=screenerCaveatHtml()+buildNormalReadout(stageOutputs[3]||'',true,_briefHtml);
     }
     // ── Responses to your priority points ──
@@ -6511,11 +6492,11 @@
       const ov=focusQuestionsResult.overview||'';
       body += `<h2 class="exp-section-hdr">Responses to your priority points</h2>`;
       body += `<div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:4px solid #009FDA;border-radius:8px;padding:14px 16px;margin-bottom:16px">`;
-      if(ov) body += `<p style="font-size:13px;line-height:1.6;color:#334155;margin:0 0 12px">${esc(ov)}</p>`;
+      if(ov) body += `<p style="font-size:12.5px;line-height:1.58;color:#334155;margin:0 0 12px" dir="auto">${pqParaHtml(ov)}</p>`;
       focusQuestionsResult.responses.forEach((r,i)=>{
         const lp=(r.linked_priorities||[]).filter(Boolean);
         const ans=(r.direct_answer||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean)
-          .map(p=>`<p style="margin:0 0 6px">${esc(p)}</p>`).join('');
+          .map(p=>`<p style="font-size:12.5px;line-height:1.58;color:#222;margin:0 0 6px" dir="auto">${pqParaHtml(p)}</p>`).join('');
         body += `<div style="padding:10px 0;${i>0?'border-top:1px solid #dbeafe':''}">
           <h3 style="margin:0 0 4px;font-size:14px"><span style="color:#009FDA">${i+1}.</span> ${esc(r.question||'')}</h3>
           ${ans}
@@ -6528,14 +6509,9 @@
 
     // Watch lists (mid-cycle, DPF, PforR, regional, longer-term) are rendered inside the readout.
 
-    // ── Annex: Stage 2 tables ──
-    // Reviewed structural sources are distinct from accepted live country context.
-    if(uh && (uh.recs_table || uh.dnh_checklist || uh.questions_map)){
-      body += `<div class="exp-annex-break"></div><h1 class="exp-section-hdr" style="font-size:18px">Annex: Stage 2 Assessment Tables</h1>
-        <p style="font-size:12px;color:#666;font-style:italic;margin-bottom:16px">Internal analytical framework used to produce the Stage 2 assessment. Provided for transparency and peer review.</p>`;
-      if(uh.recs_table){ body += `<h2 class="exp-section-hdr">FCV Operational Standards Assessment (12 Recommendations)</h2><div class="out-body">${md(stripStage2LegacyTags(uh.recs_table))}</div>`; }
-      if(uh.dnh_checklist){ body += `<h2 class="exp-section-hdr">Do No Harm Checklist (9 Principles)</h2><div class="out-body">${md(uh.dnh_checklist)}</div>`; }
-      if(uh.questions_map){ body += `<h2 class="exp-section-hdr">Diagnostic Questions Assessment</h2><div class="out-body">${md(uh.questions_map)}</div>`; }
+    // Legacy climate-lens route keeps Stage 2 tables after priority responses.
+    if(_exportClimate.valid){
+      body += stage2DetailAnnexHtml();
     }
 
     // ── Assemble full document ──
@@ -6587,12 +6563,13 @@ ${climatePrintDisclosureScript()}
     restoredFileNames={project:[],context:[]};
     if(typeof resetInstrumentChoice==='function')resetInstrumentChoice();
     if(typeof FCVClassification!=='undefined')FCVClassification.resetFiles();
-    pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';countryProgrammeContext=null;priorityQuestions=[];focusQuestionsResult=null;pqPanelEnabled=true;
+    pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';countryProgrammeContext=null;priorityQuestions=[];focusQuestionsResult=null;
     ['ip','ipack','ic'].forEach(id=>{document.getElementById(id).value='';});
+    ['user-context','review-comments'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
     activeLenses=[];resolvedLensVersions={};lensSuggestions=[];lensDiagnostic={};lensContextSources=[];climateResearch={};climateGrounding={};climateIntegration=null;climateVerifiedAssessment=null;climateVerifiedFailure=null;climateVerifiedReader=null;lensSelectionTouched=false;lensSelectionLocked=false;renderLensSelector();
     midCycleWatch=[];dpfWatch=[];p4rWatch=[];regionalWatch=[];horizonConsiderations='';stageSectorProvenance='';stageSectorAdditional=[];
     stageThreePriorities=[];stageConciseReadout=null;stageRiskExposure=null;stageSensitivitySummary='';stageResponsivenessSummary='';if(typeof stageDdState!=='undefined')stageDdState=null;fcvRating='';fcvResponsivenessRating='';stage3DetailedHtml='';
-    { const _pc=document.getElementById('pq-confirm'); if(_pc){_pc.innerHTML='';_pc.style.display='none';} }
     ['stage2_timestamp','stage3_timestamp','stage3_consistency_dismissed'].forEach(k=>localStorage.removeItem(k));
     localStorage.removeItem('fcv_express_stageOutputs');
     localStorage.removeItem('fcv_express_stageHists');
@@ -6766,8 +6743,6 @@ ${climatePrintDisclosureScript()}
   let priorityQuestions = [];      // snapshot of the points sent on the current run
   let focusQuestionsResult = null; // parsed {responses[], summary} from /api/run-priority-questions
   let _pqInFlight = false;
-  let pqPanelEnabled = true;       // confirm-strip checkbox state (default ON when points detected)
-  let _pqDetectTimer = null;       // debounce handle for detection
   let stageHists = {};    // {stageNum: hist_snapshot} — used to restore history on goBack()
   let stageGapTable = null;
   let stageRiskExposure = null;
@@ -7112,6 +7087,7 @@ ${climatePrintDisclosureScript()}
 
   function renderNormalReadoutHtml(markdownText,noticesHtml,tailHtml,forExport=false,researchHtml='',climate=null){
     const hasPriorities=Array.isArray(stageThreePriorities)&&stageThreePriorities.length>0;
+    const detailAnnexHtml=forExport?stage2DetailAnnexHtml():'';
     return frApi().renderNormal({
       advisoryText:hasPriorities?stage3AdvisoryText('normal'):'',
       stage3Markdown:markdownText,fcvRating,fcvResponsivenessRating,
@@ -7120,7 +7096,7 @@ ${climatePrintDisclosureScript()}
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,
       smallerPoints:window.FcvReadout.parseSupplementaryPoints(stageOutputs[2]||''),
-      fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,
+      fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,detailAnnexHtml,
       priorityExtras:forExport?renderNormalExportPriorityExtras:renderNormalPriorityExtras
     });
   }
@@ -7245,6 +7221,18 @@ ${climatePrintDisclosureScript()}
     }
   }
 
+  function pqParaHtml(text){
+    const raw=String(text||'').trim();
+    if(!raw) return '';
+    if(typeof findVisibleSentenceEnd==='function'){
+      const end=findVisibleSentenceEnd(raw);
+      if(end>=raw.length || !raw.slice(end).trim()) return esc(raw);
+    }
+    return (typeof frApi==='function'&&frApi()&&typeof frApi().boldFirst==='function')
+      ? frApi().boldFirst(raw)
+      : esc(raw);
+  }
+
   function renderPriorityQuestions(parsed){
     const c=document.getElementById('priority-questions-section'); if(!c) return;
     const rs=(parsed&&parsed.responses)||[];
@@ -7253,7 +7241,7 @@ ${climatePrintDisclosureScript()}
     const items=rs.map((r,i)=>{
       const lp=(r.linked_priorities||[]).filter(Boolean);
       const ans=(r.direct_answer||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean)
-        .map(p=>`<div class="pq-a">${esc(p)}</div>`).join('');
+        .map(p=>`<p class="pq-a" dir="auto">${pqParaHtml(p)}</p>`).join('');
       return `<div class="pq-item">
         <div class="pq-q"><span class="pq-num">${i+1}.</span>${esc(r.question||'')}</div>
         ${ans}
@@ -7263,7 +7251,7 @@ ${climatePrintDisclosureScript()}
     }).join('');
     c.innerHTML=`<div class="pq-panel ani">
       <div class="pq-hdr">Responses to your priority points</div>
-      ${overview?`<p class="pq-intro">${esc(overview)}</p>`:''}
+      ${overview?`<p class="pq-intro" dir="auto">${pqParaHtml(overview)}</p>`:''}
       ${items}
     </div>`;
   }

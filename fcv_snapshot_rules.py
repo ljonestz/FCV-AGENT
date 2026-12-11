@@ -27,10 +27,15 @@ SNAPSHOT AND OPENING RULES
    - Formatting: do not bold the snapshot, SUM-002, or SUM-003; the display formats them (bolding only the first sentence of each paragraph). On the normal route, bold the segue sentence; later paragraphs keep their usual formatting.
 
 3. Snapshot shape and flow.
-   - Write four or five natural, connected sentences, about 80 to 100 words in total, reading like a seasoned World Bank technical briefing written by a human colleague.
-   - Aim for roughly 14 to 22 words per sentence with natural variation in rhythm and smooth flow from one sentence to the next, avoiding both staccato fragments and overloaded 30-word walls.
-   - Put one main idea or at most two closely linked points in each sentence. Never pack three or more gaps, clauses, or risk chains into one sentence.
-   - Keep Sentence 1 (shown in bold) direct and readable at roughly 16 to 24 words: anchor the country and project type, state the core assessment posture (context pressure alongside visibly planned or operating design credit), and flag the primary unresolved condition cleanly without listing financed activities.
+   - Write five natural, connected sentences split across two paragraphs (2 + 3 sentences), about 120 to 145 words in total, reading like a seasoned World Bank technical briefing written by a human colleague.
+   - Paragraph 1 (2 sentences, about 45 to 60 words):
+     * Sentence 1 (shown in bold): give a high-level, manager-ready overall assessment of how well the operation fits its climate and FCV setting. Credit real strengths fairly without listing granular partners, components or external macro statistics. Vary how you open across operations; never reuse a cloned "X does well, but Y falls short" thesis opener, a project brochure, or a stiff participial opener ("Designed for...", "Planned for...", "Prepared under...").
+     * Sentence 2: anchor the specific climate hazards and FCV dynamics (never a climate-only summary) alongside the concrete design strengths, targeting or safeguards already in place.
+   - Paragraph 2 (3 sentences, about 70 to 85 words):
+     * Sentence 1 (shown in bold): state the decisive operational gap and the concrete causal stakes (who or what gets hurt, excluded or disrupted). Never repeat Paragraph 1 Sentence 1 or open with a vague back-reference ("Those plans", "Those conditions").
+     * Sentence 2: state the concrete secondary gaps and missing safeguards cleanly, without cramming unrelated items into an "A, B, and C are also missing" catch-all stack.
+     * Sentence 3: close with direct, advisory action levers paired with the decision milestone (for example, "Before appraisal, the team can..."), using "can" or "could" rather than "should" or "must", never a boilerplate document list ("can all be settled in the PAD, ESCP and POM") and never a padded gerund recap of the gaps just listed.
+   - Aim for roughly 18 to 28 words per sentence with natural variation in rhythm and smooth flow from one sentence to the next, avoiding both staccato fragments and overloaded walls.
    - Do not start any sentence with "Yet". Avoid symmetrical "X, while Y" seesaws; let each sentence build naturally on the previous one.
 
 4. Snapshot role and content.
@@ -49,7 +54,7 @@ SNAPSHOT AND OPENING RULES
    - component and subcomponent numbers;
    - document IDs and policy-code handles;
    - formal risk or assessment rating labels (such as Adequate, Moderate, Well Embedded, Limited, Partial, Strong, High risk or Low responsiveness) and wording that contradicts an operationalization judgment (such as calling partial measures "embedded");
-   - figures or numbers (keep dollar amounts, counts and targets for the opening paragraph or deeper sections unless one headline figure is indispensable; never include a second figure);
+   - figures or numbers: keep external contextual macro statistics (such as national poverty rates, Gini coefficients, debt-to-GDP ratios or dated displacement stock counts) out of the snapshot, as they invite challenge and date quickly; authoritative figures from the project document itself (such as beneficiary shares or target provinces) are fine where load-bearing, and keep wider figures for the opening paragraph or deeper sections;
    - any list of three or more items, parallel triads ("X, Y, and Z"), or clauses crammed with "plus" or glued together with "with"; pair at most two genuinely linked items per sentence and carry a third point smoothly into the next sentence;
    - references to the priority actions;
    - document or evidence caveats (such as missing files, provisional lists or single-case country evidence, which belong at the end of the opening paragraph on the climate route or in deeper sections).
@@ -108,8 +113,7 @@ SNAPSHOT AND OPENING RULES
 """
 
 
-# Normal route only (readout restructure, editorial rules 2026-12-04, target v7). The climate
-# reader compiler still appends SNAPSHOT_RULES until its own executive summary lands.
+# Normal route only (readout restructure, revised 2026-12-11).
 NORMAL_SUMMARY_RULES = """
 OVERALL ASSESSMENT AND SUMMARY RULES
 
@@ -119,48 +123,53 @@ OVERALL ASSESSMENT AND SUMMARY RULES
    - Use only facts, figures and names found in the source material. Add no figures, names, causes or claims of your own.
    - Keep the source's verbs and qualifiers. A feature the design keeps is not one it adds. For design-stage reviews, keep planned choices visibly planned ("plans to", "requires", "will finance"), never as operating mechanisms. For implementation reviews, separate what is operating from what remains unfinished.
    - Use "so" or "therefore" only where the source supports the link. Do not broaden a claim.
+   - Keep external contextual macro statistics (such as national poverty rates, Gini coefficients, debt-to-GDP ratios or dated displacement stock counts) out of the Snapshot, as they invite challenge and date quickly. Authoritative figures from the project document itself (such as beneficiary shares or target provinces) are fine when they directly prove an operational strength or risk.
 
-2. Overall Assessment (the "### Opening Assessment" section of the narrative, shown as 01 Overall Assessment).
-   - Write exactly two paragraphs, about 110 to 150 words in total, each opening with a bold first sentence.
-   - Paragraph 1: what the design gets right in this FCV context, and why it fits.
-   - Paragraph 2: where the design stops short, what is at stake if it does, and, in one closing sentence, where the priority actions sit and whether the gaps can be closed within instruments the project already has.
-   - Acronyms are fine once spelled out. Do not use rating labels (such as Adequate, Moderate, Strong or High responsiveness).
+2. Canonical Snapshot (shared by "### Opening Assessment" in the narrative and concise_readout.summary).
+   - Both "### Opening Assessment" (rendered inside the blue Snapshot box at the top of 01 Overall Assessment) and concise_readout.summary (the array of two paragraph strings in the Executive Summary Snapshot box) must carry the exact same two-paragraph Snapshot, about 120 to 145 words in total (2 + 3 sentences).
+   - The readers are busy World Bank managers, task team leaders and FCV reviewers. They know the project, so do not restate its size, financing, dates, number of states or components, or instrument unless a specific figure is load-bearing for an operational risk.
+   - Write each paragraph as connected prose that flows naturally from one sentence to the next, carrying a clear thread from Paragraph 1 into Paragraph 2. Keep internal component and subcomponent numbers out of the Snapshot.
+   - Paragraph 1 (2 sentences, about 45 to 60 words):
+     * Sentence 1 (shown in bold): give a high-level, manager-ready overall verdict that anchors the country, general project focus and how well the design fits its FCV setting. Credit genuine strengths fairly without listing granular partners, components or macro statistics. Vary how you open across operations (for example, leading with the delivery model, preparation window, rating-versus-design tension or localized risk fit); never clone an "X does well, but Y falls short" thesis opener or a project brochure.
+     * Sentence 2: explain why the strongest design choices, partners or safeguards are well suited to this FCV context, showing evaluative judgment rather than neutrally listing activities or mechanisms.
+   - Paragraph 2 (3 sentences, about 70 to 85 words):
+     * Sentence 1 (shown in bold): open on the decisive gap or broken arrangement carrying forward from Paragraph 1 and state the concrete causal stakes (what breaks for partners, operations or beneficiaries). Never repeat Paragraph 1 Sentence 1 or open with a vague back-reference ("Those plans", "Those conditions").
+     * Sentence 2: name the concrete secondary gaps and missing safeguards cleanly, without checklist jargon or an "A, B, and C are also missing" catch-all stack.
+     * Sentence 3: close with direct, advisory action levers paired with the decision milestone (for example, "Before appraisal, the team can..."), using "can" or "could" rather than "should" or "must" and matching every gap raised in Paragraph 2. Never end with a boilerplate document list ("can all be settled in the PAD, ESCP and POM") or a padded gerund recap repeating the gaps just listed.
+   - Every sentence says who acts or what could happen. Use plain words a colleague would say in a meeting; avoid metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land", "anchor", "unlock") and abstract stand-ins ("the rules that would make that count", "the step from diagnosis to operating rules").
+   - Spell out specialized agency acronyms (unless already clear from plain institutional wording). Do not use rating labels (such as Adequate, Moderate, Strong or High responsiveness).
+   - Plain text only in concise_readout.summary and "### Opening Assessment" (no Markdown); the display bolds the first sentence of each paragraph.
    - "### Operational Context" (or "### Implementation Context") then opens with its own bold topic sentence on the main contextual dynamic. Do not write a segue that points back to the Overall Assessment.
 
-3. Executive summary (concise_readout.summary, an array of exactly two paragraph strings, about 110 to 140 words in total).
-   - The readers are the task team and FCV reviewers. They know the project, so do not restate its size, financing, dates, number of states or components, or instrument.
-   - Paragraph 1: the FCV setting and what the design gets right. Use one key FCV fact with its figure from the source material, written as a plain clause (for example, where an armed group operates or how many people a dispute has killed or displaced).
-   - Paragraph 2: open with a phrase that links back to the design feature named in paragraph 1 (such as "That mapping" or "Those plans"). Then name the main gaps concretely, what could go wrong and for whom, and where the gaps can still be settled.
-   - Every sentence says who acts or what could happen. Aim for 12 to 24 words per sentence.
-   - A task team leader from another sector should understand each sentence on first reading. Use the plain words a colleague would say in a meeting.
-   - Do not use metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land", "anchor", "unlock") or abstract stand-ins ("the rules that would make that count", "the step from diagnosis to operating rules").
-   - The summary speaks to the decision and the Overall Assessment gives the diagnosis, so do not reuse its sentences or openings.
-   - Plain text only, with no Markdown; the display bolds the first sentence of each paragraph.
-
-4. Priority summaries (priority.concise.summary).
+3. Priority summaries (priority.concise.summary).
    - Exactly two sentences, about 30 to 55 words: first the gap in plain terms (what is missing and what could happen), then the action and the document or section where it goes.
    - Do not start both sentences, or consecutive priorities, with "The PAD".
    - The concise title is action-led ("Set...", "Tie...", "Keep...", "Guard...") and names the subject concretely.
 
-5. Banned patterns in all of these fields: "not X but Y" contrasts, one-line closers, forced lists of three, stock openers ("At its core", "Overall", "The project's central tension is"), em dashes, and words such as "robust", "crucial", "pivotal", "landscape" (as an abstract noun), "underscore" and "leverage".
+4. Banned patterns in all of these fields: "not X but Y" contrasts, one-line closers, forced lists of three, stock openers ("At its core", "Overall", "The project's central tension is"), em dashes, and words such as "robust", "crucial", "pivotal", "landscape" (as an abstract noun), "underscore" and "leverage".
 """
 
-# Climate-FCV route (readout restructure, 2026-12-04): the verified reader stays byte-identical to its
-# canonical rebuild, so the executive summary, short priority titles and summaries, the "Where in the PAD"
-# column and the before-review close come from the extra checklist call over the finished reader.
+# Climate-FCV route (readout restructure, revised 2026-12-11): the verified reader stays byte-identical to its
+# canonical rebuild, so the canonical Snapshot (executive summary + detailed Snapshot box), short priority titles
+# and summaries, the "Where in the PAD" column and the before-review close come from the extra checklist call.
 CLIMATE_SUMMARY_RULES = """
 EXECUTIVE SUMMARY AND PRIORITY READOUT RULES ("readout")
 
 "Source material" means the assessment JSON supplied below. Use only its facts, figures and names; add no figures, names, causes or claims of your own. Keep its verbs and qualifiers, and keep planned choices visibly planned ("plans to", "is meant to", "will finance").
 
-1. readout.summary: an array of exactly two paragraph strings, about 110 to 140 words in total.
-   - The readers are the task team and FCV reviewers. They know the project, so do not restate its size, financing, dates, number of states or components, or instrument.
-   - Paragraph 1: the climate and FCV setting and what the design gets right. Use one key fact with its figure from the source material, written as a plain clause.
-   - Paragraph 2: open with a phrase that links back to the design feature named in paragraph 1 (such as "How that sharing works" or "Those plans"). Then name the main gaps concretely, what could go wrong and for whom, and where the gaps can still be settled.
-   - Every sentence says who acts or what could happen. Aim for 12 to 24 words per sentence.
-   - A task team leader from another sector should understand each sentence on first reading. Use the plain words a colleague would say in a meeting, and explain an instrument by its effect.
-   - Do not use metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land", "anchor", "unlock") or abstract stand-ins ("the rules that would make that count").
-   - The summary speaks to the decision and the assessment's own overview gives the diagnosis, so do not reuse its sentences or openings.
+1. readout.summary: an array of exactly two paragraph strings (2 + 3 sentences), about 120 to 145 words in total. This serves as the canonical Snapshot at the top of both the Executive Summary and the Detailed Note.
+   - The readers are busy World Bank managers, task team leaders and FCV reviewers. They know the project, so do not restate its size, financing, dates, number of states or components, or instrument.
+   - Keep external contextual macro statistics (national poverty rates, Gini coefficients, debt-to-GDP ratios or dated displacement stock counts) out of the Snapshot. Authoritative figures from the project document itself (such as beneficiary shares or target areas) are fine where load-bearing.
+   - Write each paragraph as connected prose that flows naturally from one sentence to the next, carrying a clear thread from Paragraph 1 into Paragraph 2. Keep component and subcomponent numbers out, and spell out specialized agency acronyms.
+   - Paragraph 1 (2 sentences, about 45 to 60 words):
+     * Sentence 1 (shown in bold): give a high-level, manager-ready overall verdict that anchors the country, general project focus and how well the design handles interacting climate hazards and FCV dynamics (never a climate-only summary). Credit genuine strengths fairly without listing granular components or macro statistics. Vary how you open across operations; never clone an "X does well, but Y falls short" thesis opener or a project brochure.
+     * Sentence 2: explain why the strongest design choices, targeting or safeguards are well suited to those climate-FCV constraints, showing evaluative judgment rather than neutrally listing mechanisms.
+   - Paragraph 2 (3 sentences, about 70 to 85 words):
+     * Sentence 1 (shown in bold): open on the decisive gap or broken arrangement carrying forward from Paragraph 1 and state the concrete causal stakes (what breaks for partners, communities or outcomes). Never repeat Paragraph 1 Sentence 1 or open with a vague back-reference ("Those plans", "That sharing").
+     * Sentence 2: state the concrete secondary gaps and missing safeguards cleanly, without an "A, B, and C are also missing" catch-all stack.
+     * Sentence 3: close with direct, advisory action levers paired with the decision milestone (for example, "Before appraisal, the team can..."), using "can" or "could" rather than "should" or "must" and matching every gap raised in Paragraph 2. Never end with a boilerplate document list or a padded gerund recap repeating the gaps just listed.
+   - Every sentence says who acts or what could happen. Use plain words a colleague would say in a meeting, and explain an instrument by its effect.
+   - Avoid metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land", "anchor", "unlock") or abstract stand-ins ("the rules that would make that count").
    - Plain text only, with no Markdown; the display bolds the first sentence of each paragraph.
 
 2. readout.priorities: one object per priority in the assessment, matched by its rank: {"rank": <rank>, "title": "...", "summary": "...", "where": "..."}.

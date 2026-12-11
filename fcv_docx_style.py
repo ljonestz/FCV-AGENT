@@ -784,6 +784,29 @@ class Report:
                 q.paragraph_format.keep_with_next = True
         self.spacer(6, keep=keep)
 
+    def snapshot_box(self, paras, label="Snapshot"):
+        """Tinted Snapshot callout box (both Executive Summary and Detailed Note 01 Overall Assessment)."""
+        if isinstance(paras, str):
+            items = [p.strip() for p in re.split(r"\n\s*\n+", paras) if p.strip()]
+        else:
+            items = [str(p or "").strip() for p in (paras or []) if str(p or "").strip()]
+        if not items:
+            return
+        t, c = self._box(TINT, edge=BLUE, edge_sz=24, pad=(0.1, 0.12, 0.16, 0.16), outline=GREY_LIGHT)
+        p = first_para(c)
+        pfmt(p, after=3)
+        add_run(p, str(label or "Snapshot").upper(), 7.5, True, color=GREY_TXT, spacing=0.8)
+        for idx, text in enumerate(items):
+            p = c.add_paragraph()
+            pfmt(p, after=5 if idx < len(items) - 1 else 0)
+            p.paragraph_format.line_spacing = 1.2
+            lead, rest = take_sentences(text, 1)
+            self._runs_with_verify(p, lead or text, 10, NAVY, bold=True)
+            if rest:
+                self._runs_with_verify(p, " " + rest, 10, NAVY)
+        row_no_split(t.rows[0])
+        self.spacer(8)
+
     def drafting_box(self, text, for_text="", label="Suggested drafting", note="ready to adapt into the project document"):
         t, c = self._box(TINT, edge=BLUE, edge_sz=24, pad=(0.09, 0.11, 0.16, 0.16), indent=0.25)
         p = first_para(c); pfmt(p, after=3)
@@ -1194,6 +1217,45 @@ class Report:
         add_run(p, "•  ", BODY_SIZE, True, color=BLUE)
         self._runs_with_verify(p, text, size=BODY_SIZE)
         return p
+
+    def priority_points_annex(self, focus, title="Annex D. Responses to Your Priority Points"):
+        """Render user priority-point responses as a styled Annex matching house typography."""
+        if isinstance(focus, dict):
+            responses = focus.get("responses") or []
+            overview = str(focus.get("overview") or "").strip()
+        elif isinstance(focus, list):
+            responses = focus
+            overview = ""
+        else:
+            return
+        items = [r for r in responses if isinstance(r, dict) and (r.get("question") or r.get("direct_answer"))]
+        if not items:
+            return
+        self.doc.add_page_break()
+        self.h1(title, numbered=False)
+        if overview:
+            self.body(overview, after=8, size=9.5, color=GREY_TXT, italic=True, bold_lead=False)
+        for i, item in enumerate(items):
+            question = str(item.get("question") or "").strip()
+            self.h2_question(f"{i + 1}. {question}" if question else f"Point {i + 1}")
+            answer = str(item.get("direct_answer") or "").strip()
+            for para in re.split(r"\n\s*\n+", answer):
+                cleaned = para.strip()
+                if cleaned:
+                    self.body(cleaned, after=4, size=9.5, bold_lead=bool(take_sentences(cleaned, 1)[1]))
+            linked = item.get("linked_priorities") or []
+            if linked:
+                joined = "; ".join(str(x).strip() for x in linked if str(x).strip()) if isinstance(linked, list) else str(linked).strip()
+                if joined:
+                    p = self.doc.add_paragraph()
+                    pfmt(p, before=1, after=3)
+                    add_run(p, "Linked recommendations: ", 8.5, True, color=NAVY)
+                    add_run(p, f"insights above connect to {joined}", 8.5, color=GREY_TXT)
+            gap_note = str(item.get("confidence_gap_note") or "").strip()
+            if gap_note:
+                p = self.doc.add_paragraph()
+                pfmt(p, before=0, after=5)
+                add_run(p, f"Note: {gap_note}", 8.5, italic=True, color=GREY_TXT)
 
     def save(self, path):
         self.doc.save(path)

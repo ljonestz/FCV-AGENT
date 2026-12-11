@@ -9,7 +9,9 @@ assert.strictEqual(C.noticeText(), 'Upload public documents only.');
 assert.strictEqual(C.currentLabel(), '');
 assert.strictEqual(C.sessionLevel(), '');
 
-// Posit default: Official Use Only when nothing is marked.
+// Posit default: Official Use Only when nothing is marked; empty notice stays empty.
+C.setPolicy(true, '');
+assert.strictEqual(C.noticeText(), '');
 C.setPolicy(true, 'Notice text.');
 assert.strictEqual(C.noticeText(), 'Notice text.');
 assert.strictEqual(C.currentLabel(), 'Official Use Only');

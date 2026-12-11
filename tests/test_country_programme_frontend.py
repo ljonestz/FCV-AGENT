@@ -11,8 +11,8 @@ READOUT_JS = ROOT / "static" / "fcv_readout.js"
 
 def test_index_wires_programme_context_toggle_and_state():
     source = INDEX.read_text(encoding="utf-8")
-    assert 'id="programme-context-opt" class="programme-context-opt" hidden' in source
-    assert 'id="include-programme-context" checked' in source
+    assert 'id="programme-context-opt"' not in source
+    assert 'id="include-programme-context"' not in source
     assert "d.internal_context_enabled===true" in source
     assert "includeProgrammeContextEnabled()" in source
     assert source.count("include_programme_context") >= 2
