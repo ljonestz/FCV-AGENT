@@ -226,15 +226,12 @@ def climate(reader: dict, opts: dict | None = None) -> str:
 
 def test_climate_readout_structure():
     html = climate(CLIMATE_READER)
-    # 2026-12-04 restructure: no snapshot box or tiles; 01 Overall Assessment opens the detailed note, the
-    # Limitations, Smaller Points and Relevant WBG Guidance sections are gone, and the note ends with the
-    # grey basis line and the Guidance and sources disclosure.
-    order = ["id=cn", 'fr-h1-txt">Overall Assessment<', "Snapshot sentence from overview.", "Strengths",
+    order = ["id=cn", 'fr-h1-txt">Overall Assessment<', 'class="fr-sc-overview"', "Snapshot sentence from overview.", "Strengths",
              'fr-h1-txt">Assessment Findings<', 'fr-h1-txt">Climate and FCV Sensitivity and Responsiveness<',
              'fr-h1-txt">Ranked Operational Priorities<', 'id="fr-priority-1"', 'class="fr-note fr-basis"', "Guidance and sources"]
     positions = [html.index(marker) for marker in order]
     assert positions == sorted(positions)
-    assert "fr-sc-overview" not in html and 'fr-sc-summary' not in html and "data-fr-tab" not in html
+    assert 'fr-sc-summary' not in html and "data-fr-tab" not in html
     for gone in ("Smaller Points", "Relevant WBG Guidance", "fr-limits-sec", "Limitations"):
         assert gone not in html, gone
     assert html.count('class="fr-ms fr-c') == 0
@@ -396,7 +393,7 @@ def test_lead_rest_renders_after_snapshot_before_context():
     md_text = ("## Executive Summary\n\n**Verdict sentence.** Supporting lead detail.\n\n"
                "### Operational Context\n\nContext body.\n\n### Gaps\n\nGap body.")
     html = normal({"stage3Markdown": md_text})
-    assert "fr-sc-overview" not in html and "Assessment snapshot" not in html
+    assert "fr-sc-overview" in html and "Assessment snapshot" not in html
     assert html.index("Verdict sentence.") < html.index("Supporting lead detail.") < html.index("Context body.")
     assert html.index("Supporting lead detail.") < html.index("Gap body.")
 
@@ -864,11 +861,10 @@ def test_climate_overall_assessment_holds_first_paragraph_with_bold_opening():
     reader = dict(CLIMATE_READER, summary_overview_status="generated",
                   summary_overview=["First point. Second point. Third point. Fourth point."])
     html = climate(reader)
-    # 2026-12-04: no snapshot box. The first overview paragraph opens 01 Overall Assessment with its first
-    # sentence in bold and the rest in regular weight, once only.
     section = html[html.index('fr-h1-txt">Overall Assessment<'):]
-    para = section[section.index('<p'):section.index("</p>")]
-    assert "fr-sc-overview" not in html and "<strong>First point.</strong> Second point. Third point. Fourth point." in para
+    box = section[section.index('<div class="fr-sc-overview"'):section.index("</div><h3")]
+    assert '<div class="fr-sc-label">Snapshot</div>' in box
+    assert '<p class="fr-sc-ov-text" dir="auto">First point. <span class="fr-sc-ov-rest">Second point. Third point. Fourth point.</span></p>' in box
     assert html.count("Third point.") == 1
 
 

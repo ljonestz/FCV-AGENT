@@ -3378,7 +3378,7 @@ Keep the concise Summary from repeating the why text of each priority.
 # A description (no sample text) of how strong openings are built.
 _STAGE3_PROSE_QUALITIES = """
 HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
-- Opening Assessment: follow the OVERALL ASSESSMENT AND SUMMARY RULES below (two paragraphs).
+- Opening Assessment: follow the OVERALL ASSESSMENT AND SUMMARY RULES below (two paragraphs, 2 + 3 sentences, about 120-145 words in total; exact same canonical Snapshot as concise_readout.summary).
 - Operational Context: opens with a bold topic sentence on the main dynamic, then continues with the direction and character
   of the operating environment, not a list of facts. Each following sentence adds one dynamic and
   ties it to this project's footprint, components, delivery channels or beneficiaries,
@@ -3403,19 +3403,19 @@ HOW A STRONG OPENING IS BUILT (a description of qualities, not text to imitate):
 # Section specifications aligned with the target style.
 _STAGE3_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25-35 words)\nA single bolded sentence summarising the project's overall FCV integration status.",
-     "### Opening Assessment (TWO PARAGRAPHS, about 110-150 words in total, each opening with a bold sentence)\nThe Overall Assessment that opens the detailed note; follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
+     "### Opening Assessment (TWO PARAGRAPHS, 2 + 3 sentences, about 120-145 words in total, each opening with a bold sentence)\nThe canonical Snapshot at the top of 01 Overall Assessment (matching concise_readout.summary); follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
     ("### Operational Context (150-200 words, ONE PARAGRAPH)\nSynthesise 3-4 converging FCV risks creating a uniquely challenging operating environment for THIS project.",
      "### Operational Context (TWO PARAGRAPHS, 180-260 words in total)\nOpen with a bold topic sentence on the main contextual dynamic, with no segue back to the Opening Assessment. Synthesise the converging FCV risks for THIS project and explain how they compound one another and the design's assumptions."),
-    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 110-150 words, two paragraphs (overall assessment rules)\n"),
+    ("- Opening Assessment: 25-35 words\n", "- Opening Assessment: about 120-145 words, two paragraphs (2 + 3 sentences, canonical Snapshot)\n"),
     ("- Operational Context: 150-200 words\n", "- Operational Context: 180-260 words, two paragraphs\n"),
     ("### Strengths (80-150 words, prose)", "### Strengths (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
     ("### Gaps (100-130 words, prose)", "### Gaps (150-220 words, ONE OR TWO PARAGRAPHS of prose)"),
 ]
 
-# Implementation-review template (en-dash ranges): same snapshot shape (2026-11-27; revised 2026-11-29).
+# Implementation-review template (en-dash ranges): same snapshot shape (2026-11-27; revised 2026-12-11).
 _STAGE3_IMPL_SECTION_SPECS = [
     ("### Opening Assessment (ONE BOLD SENTENCE, 25–35 words)\nSummarise the project's current FCV integration status during implementation.",
-     "### Opening Assessment (TWO PARAGRAPHS, about 110-150 words in total, each opening with a bold sentence)\nThe Overall Assessment of the project's current FCV integration status during implementation; follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
+     "### Opening Assessment (TWO PARAGRAPHS, 2 + 3 sentences, about 120-145 words in total, each opening with a bold sentence)\nThe canonical Snapshot of the project's current FCV integration status during implementation (matching concise_readout.summary); follow the OVERALL ASSESSMENT AND SUMMARY RULES."),
     ("### Implementation Context (150–200 words, ONE PARAGRAPH)\nSynthesise the 3–4 key FCV dynamics that have shaped implementation to date and that the remaining period must navigate.",
      "### Implementation Context (TWO PARAGRAPHS, 180-260 words in total)\nOpen with a bold topic sentence on the main dynamic, with no segue back to the Opening Assessment. Synthesise the key FCV dynamics that have shaped implementation to date and that the remaining period must navigate."),
 ]
@@ -3477,8 +3477,8 @@ _STANDARD_CONCISE_READOUT_SCHEMA = '''  "concise_readout": {
     "priorities_transition": "One sentence introducing the priority actions",
     "closing": "One or two sentences synthesizing the implications without adding new claims",
     "summary": [
-      "Executive summary paragraph 1: the FCV setting, with one key fact and figure, and what the design gets right",
-      "Executive summary paragraph 2: opens by linking back to paragraph 1, then the main gaps, what could go wrong and where they can still be settled"
+      "Snapshot paragraph 1 (2 sentences, ~45-60 words, identical to Opening Assessment paragraph 1): sentence 1 is a high-level, manager-ready overall verdict on how well the design fits its FCV setting (crediting strengths fairly, no macro stats, varied opening); sentence 2 grounds the specific FCV context alongside the concrete design features and safeguards already in place",
+      "Snapshot paragraph 2 (3 sentences, ~70-85 words, identical to Opening Assessment paragraph 2): sentence 1 states the decisive operational gap and concrete causal stakes (no vague back-reference); sentence 2 states concrete secondary gaps cleanly; sentence 3 closes with direct advisory action levers paired with the decision milestone"
     ],
     "before_review": {
       "for_review": "What the documents under review need to commit to before the upcoming review",
@@ -15390,7 +15390,17 @@ def split_opening_assessment(summary):
     if start is None:
         return '', summary
     end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith('#')), len(lines))
-    text = ' '.join(line.strip() for line in lines[start + 1:end] if line.strip())
+    paras, buf = [], []
+    for line in lines[start + 1:end]:
+        s = line.strip()
+        if s:
+            buf.append(s)
+        elif buf:
+            paras.append(' '.join(buf))
+            buf.clear()
+    if buf:
+        paras.append(' '.join(buf))
+    text = '\n\n'.join(paras)
     # Drop Markdown emphasis markers with plain replacement (no regex on user text; CodeQL).
     text = text.replace('***', '').replace('**', '').replace('__', '').strip().strip('*_').strip()
     if not text:
@@ -15743,9 +15753,10 @@ def download_report():
                         shading.set(qn('w:color'), 'auto')
                         shading.set(qn('w:fill'), VERIFY_BG)
 
-    def add_markdown(text):
+    def add_markdown(text, snapshot_paras=None):
         """Render Markdown headings with Report components and keep the body parser."""
         body_lines = []
+        snapshot_pending = list(snapshot_paras or [])
 
         def flush_body():
             if not any(line.strip() for line in body_lines):
@@ -15767,6 +15778,9 @@ def download_report():
             title = line[heading.end():].strip().rstrip('#').rstrip()
             if depth <= 2:
                 report.h1(title)
+                if snapshot_pending and title.casefold() == 'overall assessment':
+                    report.snapshot_box(snapshot_pending)
+                    snapshot_pending.clear()
             elif depth == 3:
                 if title.endswith('?'):
                     report.h2_question(title)
@@ -15775,6 +15789,8 @@ def download_report():
             else:
                 report.label(title)
         flush_body()
+        if snapshot_pending:
+            report.snapshot_box(snapshot_pending)
 
     rating_rows = (
         ('FCV Sensitivity', fcv_rating, sensitivity_summary),
@@ -16315,7 +16331,15 @@ def download_report():
             if climate_active:
                 add_markdown(bullet_finding_sections(summary))
             else:
-                add_markdown(normal_word_narrative(summary))
+                raw_cr_summary = [
+                    str(p).strip() for p in (concise_readout.get('summary') or [])
+                    if isinstance(p, str) and str(p).strip()
+                ] if isinstance(concise_readout.get('summary'), list) else []
+                opening_text, summary_rest = split_opening_assessment(summary)
+                snapshot_paras = raw_cr_summary or (
+                    [p.strip() for p in opening_text.split('\n\n') if p.strip()] if opening_text else []
+                )
+                add_markdown(normal_word_narrative(summary_rest), snapshot_paras=snapshot_paras)
 
         # ── AI caveat (legacy climate lens only; the normal route states it once in the basis line) ──
         if climate_active:

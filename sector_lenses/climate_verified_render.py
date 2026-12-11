@@ -2133,8 +2133,11 @@ def write_reader_docx(
         legacy = [part.strip() for part in re.split(r"\n\s*\n+", _text(model.get("executive_readout"))) if part.strip()]
         opening, context = legacy[:1], legacy[1:2]
     report.h1("Overall Assessment")
-    for paragraph in opening:
-        para(paragraph)
+    lifted_opening = [p for p in (lift(item) for item in opening) if p]
+    readout_summary = [_text(p) for p in (readout.get("summary") or []) if _text(p)]
+    snapshot_paras = [p for p in (lift(item) for item in readout_summary) if p] if readout_summary else lifted_opening
+    if snapshot_paras:
+        report.snapshot_box(snapshot_paras)
     if context:
         report.h2_caps("Operational context")
         for paragraph in context:

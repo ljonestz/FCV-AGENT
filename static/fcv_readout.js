@@ -357,6 +357,16 @@
       return { head: out.join(' '), rest };
     }
 
+    function snapshotBox(paras, label) {
+      const list = (Array.isArray(paras) ? paras : splitParagraphs(paras)).map(t => String(t || '').trim()).filter(Boolean);
+      if (!list.length) return '';
+      const body = list.map(t => {
+        const x = takeSentences(t, 1);
+        return `<p class="fr-sc-ov-text" dir="auto">${esc(x.head)}${x.rest ? ` <span class="fr-sc-ov-rest">${esc(x.rest)}</span>` : ''}</p>`;
+      }).join('');
+      return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(label || 'Snapshot')}</div>${body}</div>`;
+    }
+
     function prose(body) {
       return splitParagraphs(body).map(p =>
         (/^\s*(?:[-*+]|\d+[.)])\s/m.test(p) || /\*\*|^#|\|/.test(p))
@@ -601,7 +611,7 @@
       return key ? pill(`${String(level).trim()} priority`, 'fr-pill-' + key) : '';
     }
 
-    const kit = { esc, md, boldFirst, timingLabel, takeSentences, prose, paragraphs, limitParagraphs, verifyList, limitsBox, researchBriefing, programmeSourcesHtml, numbering, toc, sub, intro, advisory, infoBox, section, closing, meter, scorecard, ratingRows, priorityCard, cards, disclosure, checkItems, pill, levelPill, metaSegments, stripTagNotes };
+    const kit = { esc, md, boldFirst, timingLabel, takeSentences, snapshotBox, prose, paragraphs, limitParagraphs, verifyList, limitsBox, researchBriefing, programmeSourcesHtml, numbering, toc, sub, intro, advisory, infoBox, section, closing, meter, scorecard, ratingRows, priorityCard, cards, disclosure, checkItems, pill, levelPill, metaSegments, stripTagNotes };
     return Object.assign(kit, {
       renderNormal: data => renderNormal(kit, data),
       renderClimate: (reader, opts) => renderClimate(kit, reader, opts),
@@ -742,10 +752,10 @@
     return String((dd && dd.next_review_label) || '').trim() || 'next review';
   }
 
-  // Executive summary view shared by both routes: the Summary box with the count tile, the numbered
+  // Executive summary view shared by both routes: the Snapshot box with the count tile, the numbered
   // priorities (bold title, optional pill, one summary line) and the "Before the [stage] review" close.
   function summaryView(k, paras, countTile, items, br, dd, heading) {
-    const tile = { key: 'overview', label: 'Summary', paras: paras.map(t => k.takeSentences(t, 1)) };
+    const tile = { key: 'overview', label: 'Snapshot', paras: paras.map(t => k.takeSentences(t, 1)) };
     let html = k.scorecard([tile], countTile);
     if (items.length) {
       html += k.sub(heading) + `<ol class="fr-sum-pri">${items.map(it => `<li dir="auto"><strong>${k.esc(it.title)}</strong>${it.after || ''}${it.line ? `<span class="fr-sum-pri-text">${k.esc(it.line)}</span>` : ''}</li>`).join('')}</ol>`;
@@ -810,9 +820,11 @@
     // One-sentence paragraphs are not bolded (house style); longer ones keep a bold opening sentence.
     if (s.framing) html += `<div class="fr-note-intro">${k.limitParagraphs(splitParagraphs(stripBold(s.framing)))}</div>`;
     if (priorities.length && d.advisoryText) html += k.advisory(d.advisoryText);
+    const rawSummaryParas = (Array.isArray(cr.summary) ? cr.summary : []).map(t => String(t || '').trim()).filter(Boolean);
+    const snapshotParas = rawSummaryParas.length ? rawSummaryParas : splitParagraphs(s.snapshot);
     if (s.found) {
       html += k.section('fr-exec', h('Overall Assessment')
-        + (s.snapshot ? k.prose(s.snapshot) : '')
+        + k.snapshotBox(snapshotParas)
         + (s.leadRest ? k.prose(s.leadRest) : '')
         + (s.context ? k.sub('Operational context') + k.prose(s.context) : '')
         + (s.strengths ? k.sub('Strengths') + k.prose(s.strengths) : '')
@@ -1062,10 +1074,11 @@
     const strengthsParas = execStrengths.length ? execStrengths : working;
     const gapsParas = execGaps.length ? execGaps : gaps;
 
+    const detailSnapshotParas = summaryParas.length ? summaryParas : openingParas;
     let html = '';
     if (priorities.length && o.advisoryText) html += k.advisory(o.advisoryText);
     html += k.section('fr-exec', h('Overall Assessment')
-      + k.paragraphs(openingParas)
+      + k.snapshotBox(detailSnapshotParas)
       + (contextParas.length ? k.sub('Operational context') + k.paragraphs(contextParas) : '')
       + (strengthsParas.length ? k.sub('Strengths') + k.paragraphs(strengthsParas) : '')
       + (gapsParas.length ? k.sub('Potential gaps') + k.paragraphs(gapsParas) : ''));

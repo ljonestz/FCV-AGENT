@@ -85,8 +85,11 @@ def test_browser_climate_readout_has_views_and_the_agreed_order():
     positions = [detail.find(label) for label in order]
     assert all(p >= 0 for p in positions) and positions == sorted(positions), positions
     assert "Project Description (Component 2)" in detail and "Related priorities:" in detail
-    for gone in ("Limitations", "Smaller Points", "Relevant WBG Guidance", "fr-limits-sec", ">Snapshot<", "When to address"):
+    for gone in ("Limitations", "Smaller Points", "Relevant WBG Guidance", "fr-limits-sec", "When to address"):
         assert gone not in html, gone
+    assert '<div class="fr-sc-label">Snapshot</div>' in summary
+    assert '<div class="fr-sc-label">Snapshot</div>' in detail
+    assert "The setting paragraph names one fact." in detail and "Herders could lose dry-season water." in detail
     assert "Concept stage only." in detail and "not an official WBG classification" in detail
     assert "Supports judgment." not in html  # generic advisory notice is stated once, in the basis line wording
 

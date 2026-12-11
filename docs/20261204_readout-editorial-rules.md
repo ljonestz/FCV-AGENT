@@ -18,17 +18,22 @@ Decisions and history: `docs/20261203_readout-restructure-handoff.md`. Pattern: 
 ## Executive summary (website only)
 - Contents, in order:
   1. One caution box, plus a retrospective notice if it applies.
-  2. A blue Snapshot box with **two paragraphs**, about 110 to 140 words in total. The first sentence of each is bold through the existing `fr-sc-ov-text` / `fr-sc-ov-rest` split.
+  2. A blue **Snapshot** box with **two paragraphs** (`2 + 3` sentences, about 120 to 145 words in total). The first sentence of each is bold through the existing `fr-sc-ov-text` / `fr-sc-ov-rest` split.
   3. The priority-count tile.
   4. The numbered priorities.
   5. The "Before the [stage] review" close.
-- **Paragraph 1:** the FCV setting and what the design gets right.
-  - Do not restate the project size, dates, states or instrument; the team knows them.
-  - Use one key FCV fact with its figure ("where clashes ... killed at least 10,000 people between 2011 and 2018").
-- **Paragraph 2:** opens with a link to paragraph 1 ("that mapping", "that sharing"). It then names the main gaps concretely, what could go wrong, and where they can still be settled.
+- **Paragraph 1 (2 sentences, ~45 to 60 words):**
+  - **Sentence 1 (bold):** high-level, manager-ready overall assessment of how well the design fits its FCV setting (climate hazards + FCV dynamics on the Climate-FCV route). Credit real strengths fairly without listing granular components or external macro statistics, and vary openings across operations.
+  - **Sentence 2:** ground the specific FCV context alongside the concrete design features, partners or safeguards already in place.
+- **Paragraph 2 (3 sentences, ~70 to 85 words):**
+  - **Sentence 1 (bold):** the decisive operational gap and concrete causal stakes (who or what gets hurt, excluded or disrupted). Never repeat Paragraph 1 Sentence 1 or start with a vague back-reference ("Those plans").
+  - **Sentence 2:** concrete secondary gaps and missing safeguards.
+  - **Sentence 3:** direct, advisory action levers paired with the decision milestone ("Before appraisal, the team can..."), avoiding boilerplate document lists or padded gerund recaps.
+- **Statistics rule:** keep external contextual macro statistics (national poverty rates, Gini coefficients, debt-to-GDP ratios, dated displacement stock counts) out of the Snapshot; authoritative figures from the project document itself are fine where load-bearing.
+- **Canonical Snapshot:** the Detailed note uses the exact same blue **Snapshot** box (labelled `Snapshot`) right at the top of `01 Overall Assessment`, followed by Operational context, Strengths and Potential gaps in plain text.
 - **Style:**
   - Plain and concrete, halfway between the detailed note's opening and Copilot's plain style.
-  - Every sentence says who acts and what could happen.
+  - Every sentence says who acts or what could happen.
   - No metaphorical verbs ("carry weight", "sit alongside", "drift", "bite", "land") and no abstract stand-ins ("the rules that would make that count").
   - Test each sentence on a cold reader: a task team leader from another sector should understand it on first reading.
 - **Priorities:**
@@ -38,20 +43,15 @@ Decisions and history: `docs/20261203_readout-restructure-handoff.md`. Pattern: 
   - "**For the [review]:** ..." says what the documents under review need to commit to.
   - "**After approval:** ..." (or the stage equivalent) says what can follow.
   - The close is tied to the summary's main message. It contains no housekeeping and no pointer to the detailed note.
-- The wording is different from the detailed Overall Assessment: the summary speaks to the decision, and the detailed note gives the diagnosis.
 
 ## Detailed note (website Detailed tab and Word download)
 
 **Top of the note:**
 - One merged caution box. It opens "**Be aware: LLMs are not magic, and neither is the FCV Project Screener.** This note is an AI-assisted first pass for the task team and FCV reviewers, not a review or clearance." That is followed by the advisory sentence, the line saying priorities are not requirements, and the line saying responsiveness is not expected of every project.
-- One introduction sentence. No Snapshot box.
+- One introduction sentence.
 
 **Normal route:**
-- 01 Overall Assessment, in two paragraphs:
-  - what the design gets right;
-  - where it breaks down, the stakes, and the five actions in one sentence.
-
-  Then Operational context, Strengths and Potential gaps.
+- 01 Overall Assessment: opens with the canonical blue **Snapshot** box (two paragraphs, `2 + 3` sentences, ~120 to 145 words), then Operational context, Strengths and Potential gaps in plain text.
 - 02 FCV Risk Exposure, with risks to the project and risks from the project.
 - 03 FCV Sensitivity and Responsiveness. Shifts are glossed and there is no rating pill.
 - 04 Priority Actions for the Task Team:
@@ -64,7 +64,7 @@ Decisions and history: `docs/20261203_readout-restructure-handoff.md`. Pattern: 
 - Basis line and Guidance and sources.
 
 **Climate-FCV route:**
-- 01 Overall Assessment, then context, strengths and gaps.
+- 01 Overall Assessment: opens with the canonical blue **Snapshot** box (same two-paragraph Snapshot as the Executive summary), then Operational context, Strengths and Potential gaps in plain text.
 - 02 Assessment Findings. The three core questions are the headings, word for word. Each answer opens directly, and each ends with "Related priorities: ...".
 - 03 Climate and FCV Sensitivity and Responsiveness.
 - 04 Ranked Operational Priorities:

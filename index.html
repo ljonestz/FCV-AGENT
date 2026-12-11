@@ -1798,13 +1798,6 @@
   @media(max-width:640px){.review-type-cards{flex-direction:column}}
 
   /* ── Optional Context & Stage Controls (inside drawer) ── */
-  .pq-confirm{ margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px; }
-  .pq-confirm-row{ display:flex; align-items:flex-start; gap:8px; font-size:12.5px; color:var(--wbg-navy); cursor:pointer; }
-  .pq-confirm-row input{ margin-top:2px; }
-  .pq-preview{ margin:6px 0 0 22px; padding:0; list-style:disc; }
-  .pq-preview li{ font-size:12px; color:#334155; margin:2px 0; }
-  .pq-over{ font-size:11px; color:#b91c1c; margin:6px 0 0 22px; }
-  .pq-src-note{ font-size:11px; color:#0369a1; margin:6px 0 0 22px; }
   .context-box-section{margin:0}
   .review-stage-section{margin:0}
   .review-stage-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 5px}
@@ -1818,12 +1811,12 @@
   .context-box-toggle .toggle-chevron{margin-left:auto;flex-shrink:0;transition:transform .2s}
   .context-box-toggle.open .toggle-chevron{transform:rotate(180deg)}
   .context-box-body{padding:10px 12px 12px;background:#fff;border:1px solid #bae6fd;border-top:none;border-radius:0 0 6px 6px}
-  .context-box-hint{font-size:11.5px;color:#475569;margin:0 0 8px;line-height:1.45}
-  .context-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-  .context-chip{font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;cursor:pointer;transition:border-color .15s,background .15s,color .15s;text-align:left;line-height:1.4;font-family:inherit}
-  .context-chip:hover{border-color:#009FDA;background:#e0f2fe}
-  .context-chip.active{border-color:#009FDA;background:#e0f2fe;font-weight:600}
-  .context-textarea{width:100%;box-sizing:border-box;height:72px;resize:vertical;padding:8px 10px;font-size:12.5px;font-family:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:6px;line-height:1.5;display:block;background:#fff;transition:border-color .15s,box-shadow .15s}
+  .context-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.context-field-grid{grid-template-columns:1fr}}
+  .context-field-label{display:block;font-size:12px;font-weight:700;color:var(--wbg-navy);margin:0 0 3px}
+  .context-field-opt{font-weight:400;color:var(--muted)}
+  .context-box-hint{font-size:11.5px;color:#475569;margin:0 0 6px;line-height:1.45}
+  .context-textarea{width:100%;box-sizing:border-box;height:82px;resize:vertical;padding:8px 10px;font-size:12.5px;font-family:inherit;color:var(--text);border:1px solid #cbd5e1;border-radius:6px;line-height:1.5;display:block;background:#fff;transition:border-color .15s,box-shadow .15s}
   .context-textarea:focus{outline:none;border-color:#009FDA;box-shadow:0 0 0 2px rgba(0,157,218,.1)}
   .context-textarea::placeholder{color:#9CA3AF}
 
@@ -1987,6 +1980,7 @@
 .fr-readout .fr-scorecard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 170px;border:1px solid var(--fr-border);margin:4px 0 4px}
 .fr-readout .fr-scorecard.fr-scorecard-ov{grid-template-columns:minmax(0,1fr) 180px}
 .fr-readout .fr-sc-overview{padding:16px 20px 14px;background:var(--fr-tint);border-left:4px solid var(--fr-blue);border-right:1px solid var(--fr-border)}
+.fr-readout .fr-exec .fr-sc-overview{margin:10px 0 16px;border-top:1px solid var(--fr-border);border-bottom:1px solid var(--fr-border)}
 .fr-readout .fr-sc-ov-text{margin:6px 0 0;font-size:15px;line-height:1.6;font-weight:600;color:var(--fr-navy)}
 .fr-readout .fr-sc-ov-rest{font-weight:400}
 .fr-readout .fr-sc-tile{padding:14px 16px 12px;border-right:1px solid var(--fr-border);display:flex;flex-direction:column}
@@ -2566,22 +2560,27 @@
           </div>
         </div>
 
-        <!-- Optional Context Box -->
+        <!-- Optional Context & Review Comments Boxes -->
         <div class="context-box-section" id="context-box-section">
           <button class="context-box-toggle open" id="context-toggle" type="button" onclick="toggleContextBox()" aria-expanded="true" aria-controls="context-box-body">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-            Additional context, framing, or priority questions
+            Additional context and review comments
             <span style="font-size:11px;font-weight:400;color:#475569;margin-left:2px">(optional)</span>
             <svg class="toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           <div class="context-box-body" id="context-box-body">
-            <p class="context-box-hint">Add anything that should shape the assessment — peer review comments, a specific FCV angle, or recent country developments. Click an example to insert:</p>
-            <div class="context-chips">
-              <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Peer reviewers have flagged that the FCV sensitivity analysis needs strengthening — please pay particular attention to Do No Harm risks and community exclusion dynamics in your assessment.">+ Focus on Do No Harm and community exclusion</button>
-              <button type="button" class="context-chip" onclick="applyContextChip(this)" data-text="Conflict or security conditions have changed since the project was prepared. Please factor this into the assessment and flag where the current design may need updating to reflect the changed situation on the ground.">+ Security or conflict conditions changed since preparation</button>
+            <div class="context-field-grid">
+              <div>
+                <label for="user-context" class="context-field-label">Additional context or framing <span class="context-field-opt">(optional)</span></label>
+                <p class="context-box-hint">Add background, a specific FCV angle, or recent country developments that should shape the assessment.</p>
+                <textarea id="user-context" class="context-textarea" aria-label="Additional context or framing" placeholder="e.g., Conflict or security conditions have changed since preparation; focus on Do No Harm and community exclusion in the north" oninput="onGuidanceInput()"></textarea>
+              </div>
+              <div>
+                <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
+                <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
+                <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
+              </div>
             </div>
-            <textarea id="user-context" class="context-textarea" aria-label="Additional context, focus areas, or priority questions" placeholder="Add any context, a theme or region to focus on, or specific questions you want answered — e.g.&#10;1. Does targeting reach conflict-affected or excluded groups?&#10;2. Focus on social cohesion in the north" oninput="onGuidanceInput()"></textarea>
-            <div id="pq-confirm" class="pq-confirm" style="display:none"></div>
           </div>
         </div>
       </div>
@@ -3127,7 +3126,8 @@
     const cChip=document.getElementById('opt-chip-context');
     if(cChip){
       const ta=document.getElementById('user-context');
-      const hasCtx=!!(ta&&ta.value.trim());
+      const rc=document.getElementById('review-comments');
+      const hasCtx=!!((ta&&ta.value.trim())||(rc&&rc.value.trim()));
       cChip.textContent=hasCtx?'Context: Added':'Context: None';
       cChip.classList.toggle('is-set',hasCtx);
     }
@@ -3179,80 +3179,95 @@
     if(opening)document.getElementById('user-context').focus();
   }
 
-  function applyContextChip(el){
-    const ta=document.getElementById('user-context');
-    if(!ta)return;
-    const line=el.dataset.text;
-    ta.value = ta.value.trim() ? (ta.value.replace(/\s*$/,'')+'\n'+line) : line;
-    onGuidanceInput(); ta.focus();
-  }
-
-  function syncContextChips(val){
-    document.querySelectorAll('.context-chip').forEach(c=>c.classList.toggle('active',c.dataset.text===val));
-  }
-
-  // ── Priority Points intake (single box + detection) ───────────────────────
+  // ── Two-box intake: Additional context + Review comments/questions ──────
   const PQ_MAX = 10;
-  const PQ_CUES = [
-    /\bfocus on\b/i, /\bpay (?:particular |close )?attention\b/i, /\bemphasi[sz]e\b/i,
-    /\bprioriti[sz]e\b/i, /\bassess whether\b/i, /\blook at\b/i, /\bhow well\b/i,
-    /\bto what extent\b/i, /\bthe extent to which\b/i, /\bmake sure\b/i, /\bensure\b.*\baddress/i
-  ];
-  const PQ_INTERROG = /^(?:does|do|did|is|are|was|were|how|what|why|which|who|where|when|should|shall|can|could|will|would|has|have|to what extent)\b/i;
+  const PQ_BULLET_RE = /^\s*(?:\d+[.)]|[-•*])\s*/;
 
-  function detectPriorityPoints(text){
-    if(!text) return [];
-    const out=[], seen=new Set();
-    const expanded=[];
-    text.split(/\r?\n/).forEach(l=>{
-      if(/\d+[.)]\s+.*\d+[.)]\s+/.test(l)){ l.split(/\s*(?=\d+[.)]\s+)/).forEach(s=>expanded.push(s)); }
-      else { expanded.push(l); }
-    });
-    for(const raw of expanded){
-      const wasList=/^\s*(?:\d+[.)]|[-•*])\s*/.test(raw);
-      const s=raw.replace(/^\s*(?:\d+[.)]|[-•*])\s*/,'').trim();
-      if(!s) continue;
-      const isPoint = /\?\s*$/.test(s) || PQ_CUES.some(re=>re.test(s)) || (wasList && PQ_INTERROG.test(s));
-      if(!isPoint) continue;
-      const key=s.toLowerCase();
-      if(seen.has(key)) continue;
-      seen.add(key); out.push(s);
-      if(out.length >= PQ_MAX + 5) break;
+  function parseReviewComments(text){
+    const raw = String(text || '').replace(/\r\n?/g, '\n').trim();
+    if(!raw) return [];
+    const blocks = raw.split(/\n\s*\n+/);
+    const items = [];
+    for(const block of blocks){
+      const trimmed = block.trim();
+      if(!trimmed) continue;
+      if(/\d+[.)]\s+.*\d+[.)]\s+/.test(trimmed) && !/\n/.test(trimmed)){
+        trimmed.split(/\s*(?=\d+[.)]\s+)/).forEach(part=>{
+          const cleaned = part.replace(PQ_BULLET_RE, '').trim();
+          if(cleaned) items.push(cleaned);
+        });
+        continue;
+      }
+      const lines = trimmed.split('\n').map(l=>l.trim()).filter(Boolean);
+      const hasMarkers = lines.some(l=>PQ_BULLET_RE.test(l));
+      if(hasMarkers){
+        let buf = '';
+        for(const line of lines){
+          if(/\d+[.)]\s+.*\d+[.)]\s+/.test(line)){
+            if(buf){ items.push(buf); buf = ''; }
+            line.split(/\s*(?=\d+[.)]\s+)/).forEach(part=>{
+              const cleaned = part.replace(PQ_BULLET_RE, '').trim();
+              if(cleaned) items.push(cleaned);
+            });
+          }else if(PQ_BULLET_RE.test(line)){
+            if(buf) items.push(buf);
+            buf = line.replace(PQ_BULLET_RE, '').trim();
+          }else{
+            buf = buf ? (buf + ' ' + line) : line;
+          }
+        }
+        if(buf) items.push(buf);
+      }else if(lines.length > 1){
+        lines.forEach(l=>items.push(l));
+      }else{
+        items.push(trimmed);
+      }
+    }
+    const out = [], seen = new Set();
+    for(const item of items){
+      const key = item.toLowerCase();
+      if(!item || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+      if(out.length >= PQ_MAX) break;
     }
     return out;
   }
 
-  function renderPqConfirm(points){
-    const wrap=document.getElementById('pq-confirm'); if(!wrap) return;
-    if(!points.length){ wrap.innerHTML=''; wrap.style.display='none'; return; }
-    wrap.style.display='block';
-    const shown=points.slice(0, PQ_MAX);
-    const overflow=points.length > PQ_MAX;
-    const items=shown.map(p=>`<li>${esc(p)}</li>`).join('');
-    wrap.innerHTML=`
-      <label class="pq-confirm-row">
-        <input type="checkbox" id="pq-enable" ${pqPanelEnabled?'checked':''} onchange="togglePqPanel(this)">
-        <span><strong>${shown.length}</strong> priority point${shown.length!==1?'s':''} detected — answer ${shown.length!==1?'them':'it'} in a dedicated panel</span>
-      </label>
-      <ul class="pq-preview">${items}</ul>
-      ${overflow?`<p class="pq-over">Showing first ${PQ_MAX}. Trim your list to include the rest.</p>`:''}
-      <p class="pq-src-note">To edit, change the text above ↑</p>`;
+  function detectQuestionFallback(text){
+    if(!text) return [];
+    const out = [], expanded = [];
+    String(text).split(/\r?\n/).forEach(l=>{
+      if(/\d+[.)]\s+.*\d+[.)]\s+/.test(l)){ l.split(/\s*(?=\d+[.)]\s+)/).forEach(s=>expanded.push(s)); }
+      else { expanded.push(l); }
+    });
+    for(const raw of expanded){
+      const s = raw.replace(PQ_BULLET_RE, '').trim();
+      if(s && /\?\s*$/.test(s)) out.push(s);
+    }
+    return out;
   }
 
-  function togglePqPanel(cb){ pqPanelEnabled = cb.checked; }
-
   function onGuidanceInput(){
-    const ta=document.getElementById('user-context'); if(!ta) return;
-    syncContextChips(ta.value);
     if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
-    clearTimeout(_pqDetectTimer);
-    _pqDetectTimer=setTimeout(()=>{ renderPqConfirm(detectPriorityPoints(ta.value)); }, 250);
   }
 
   function getPriorityQuestions(){
-    if(!pqPanelEnabled) return [];
-    const ta=document.getElementById('user-context');
-    return detectPriorityPoints(ta?ta.value:'').slice(0, PQ_MAX);
+    const rc = document.getElementById('review-comments');
+    const ta = document.getElementById('user-context');
+    const combined = [
+      ...parseReviewComments(rc ? rc.value : ''),
+      ...detectQuestionFallback(ta ? ta.value : '')
+    ];
+    const out = [], seen = new Set();
+    for(const item of combined){
+      const key = item.toLowerCase();
+      if(!item || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+      if(out.length >= PQ_MAX) break;
+    }
+    return out;
   }
 
   // ── Onboarding / How This Tool Works (Interactive Pipeline Explorer) ─────────
@@ -3553,6 +3568,8 @@
       researchBrief: researchBrief,
       researchCountry: researchCountry,
       countryProgrammeContext: (typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),
+      userContext: (document.getElementById('user-context')?.value||'').trim(),
+      reviewComments: (document.getElementById('review-comments')?.value||'').trim(),
       priorityQuestions: priorityQuestions,
       focusQuestionsResult: focusQuestionsResult,
       activeLenses: activeLenses,
@@ -3684,6 +3701,9 @@
         researchBrief = typeof state.researchBrief === 'string' ? state.researchBrief : '';
         researchCountry = typeof state.researchCountry === 'string' ? state.researchCountry : '';
         if(typeof countryProgrammeContext!=='undefined') countryProgrammeContext = state.countryProgrammeContext && typeof state.countryProgrammeContext === 'object' ? state.countryProgrammeContext : null;
+        if(typeof state.userContext === 'string'){ const uc=document.getElementById('user-context'); if(uc) uc.value=state.userContext; }
+        if(typeof state.reviewComments === 'string'){ const rc=document.getElementById('review-comments'); if(rc) rc.value=state.reviewComments; }
+        if(typeof updateOptionalSummaryChips==='function') updateOptionalSummaryChips();
         priorityQuestions = state.priorityQuestions || [];
         focusQuestionsResult = state.focusQuestionsResult || null;
         activeLenses = state.version >= 3 && Array.isArray(state.activeLenses) ? state.activeLenses.slice(0,2) : [];
@@ -6587,12 +6607,13 @@ ${climatePrintDisclosureScript()}
     restoredFileNames={project:[],context:[]};
     if(typeof resetInstrumentChoice==='function')resetInstrumentChoice();
     if(typeof FCVClassification!=='undefined')FCVClassification.resetFiles();
-    pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';countryProgrammeContext=null;priorityQuestions=[];focusQuestionsResult=null;pqPanelEnabled=true;
+    pF=[];pkF=[];cF=[];fileMetadata={};hist=[];curS=0;sessionName='';busy=false;stageOutputs={};stageHists={};researchBrief='';researchCountry='';countryProgrammeContext=null;priorityQuestions=[];focusQuestionsResult=null;
     ['ip','ipack','ic'].forEach(id=>{document.getElementById(id).value='';});
+    ['user-context','review-comments'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
     activeLenses=[];resolvedLensVersions={};lensSuggestions=[];lensDiagnostic={};lensContextSources=[];climateResearch={};climateGrounding={};climateIntegration=null;climateVerifiedAssessment=null;climateVerifiedFailure=null;climateVerifiedReader=null;lensSelectionTouched=false;lensSelectionLocked=false;renderLensSelector();
     midCycleWatch=[];dpfWatch=[];p4rWatch=[];regionalWatch=[];horizonConsiderations='';stageSectorProvenance='';stageSectorAdditional=[];
     stageThreePriorities=[];stageConciseReadout=null;stageRiskExposure=null;stageSensitivitySummary='';stageResponsivenessSummary='';if(typeof stageDdState!=='undefined')stageDdState=null;fcvRating='';fcvResponsivenessRating='';stage3DetailedHtml='';
-    { const _pc=document.getElementById('pq-confirm'); if(_pc){_pc.innerHTML='';_pc.style.display='none';} }
     ['stage2_timestamp','stage3_timestamp','stage3_consistency_dismissed'].forEach(k=>localStorage.removeItem(k));
     localStorage.removeItem('fcv_express_stageOutputs');
     localStorage.removeItem('fcv_express_stageHists');
@@ -6766,8 +6787,6 @@ ${climatePrintDisclosureScript()}
   let priorityQuestions = [];      // snapshot of the points sent on the current run
   let focusQuestionsResult = null; // parsed {responses[], summary} from /api/run-priority-questions
   let _pqInFlight = false;
-  let pqPanelEnabled = true;       // confirm-strip checkbox state (default ON when points detected)
-  let _pqDetectTimer = null;       // debounce handle for detection
   let stageHists = {};    // {stageNum: hist_snapshot} — used to restore history on goBack()
   let stageGapTable = null;
   let stageRiskExposure = null;

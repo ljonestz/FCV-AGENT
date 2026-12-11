@@ -255,8 +255,8 @@ def test_climate_readout_renders_checklist_snapshot_and_responsiveness_note():
     state = _dd_state()
     html = climate(CLIMATE_READER, {"draftingAllowed": True, "noticesHtml": "", "ddChecklist": state})
     assert "Due-Diligence Checklist" in html and "Have teams validated the FCV analysis" in html
-    # 2026-12-04: no snapshot box or tiles on the climate route; 01 Overall Assessment opens the note.
-    assert 'class="fr-sc-overview"' not in html and "fr-sc-tile-summary" not in html and "Overall Assessment" in html
+    # Blue Snapshot box opens 01 Overall Assessment; S/R rating tiles stay removed.
+    assert 'class="fr-sc-overview"' in html and "fr-sc-tile-summary" not in html and "Overall Assessment" in html
     assert "Not required for every project." in html
     plain = climate(CLIMATE_READER)
     assert "Due-Diligence Checklist" not in plain

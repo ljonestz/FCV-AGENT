@@ -1505,8 +1505,9 @@ for (const expected of [
 for (const removed of ['Check local communication channels', 'Confirm the works calendar', 'Confirm grievance escalation']) {
   if (html.includes(removed)) throw new Error('removed points-to-check item remains: ' + removed);
 }
-// 2026-12-04: no scorecard, overview box or count tile in the detailed note; a summary table lists the priorities.
-if (html.includes('fr-scorecard') || html.includes('fr-sc-count') || html.includes('data-fr-rating')) throw new Error('scorecard should be gone');
+// No scorecard or count tile in the detailed note; Snapshot box sits at top of 01 and a summary table lists the priorities.
+if (html.includes('fr-scorecard') || html.includes('fr-sc-count') || html.includes('fr-sc-tile')) throw new Error('scorecard should be gone');
+if (!html.includes('class="fr-sc-overview"')) throw new Error('Snapshot box missing from 01 Overall Assessment');
 if (((html.match(/<table class="fr-pri-table">[\s\S]*?<\/table>/) || [''])[0].match(/<tr><td>/g) || []).length !== 4) throw new Error('priority table should list four priorities');
 if ((html.match(/<details class="fr-pc"/g) || []).length !== 4) throw new Error('all priorities must be native disclosures | ' + html);
 if ((html.match(/<details class="fr-pc" id="fr-priority-\d" open>/g) || []).length !== 1 || !html.includes('<details class="fr-pc" id="fr-priority-1" open>')) {
