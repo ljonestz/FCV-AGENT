@@ -209,7 +209,8 @@ def test_word_export_adds_line_and_grey_box_only_when_fields_present():
                                "page_ref": "25", "sources": ["Turbulent Waters (2017, p.35)"]}]})
     assert with_sector.status_code == 200
     text = _docx_text(Document(BytesIO(with_sector.data)))
-    assert "Sector lens: Water (lead Practice Area). Reflected in priority 1." in text
+    # 2026-12-04: the provenance line is dropped on the normal route; the extra considerations stay.
+    assert "Sector lens: Water (lead Practice Area)" not in text
     assert "ADDITIONAL SECTOR CONSIDERATIONS" in text
     assert "Downstream allocation rules could be set out. (p.25) Guidance: Turbulent Waters (2017, p.35)" in text
 

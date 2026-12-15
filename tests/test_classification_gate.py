@@ -106,10 +106,7 @@ def test_health_and_config_expose_flag(monkeypatch):
     assert client.get("/health").get_json()["allow_internal_docs"] is True
     cfg = client.get("/api/sector-lenses").get_json()
     assert cfg["allow_internal_docs"] is True
-    assert cfg["upload_notice"] == (
-        "You can upload documents classified up to Confidential. "
-        "Do not upload Strictly Confidential documents. Documents are processed by "
-        "the World Bank's internal AI service (mAI) and are not stored after your session.")
+    assert cfg["upload_notice"] == ""
     monkeypatch.delenv("FCV_ALLOW_INTERNAL_DOCS")
     cfg = client.get("/api/sector-lenses").get_json()
     assert cfg["allow_internal_docs"] is False

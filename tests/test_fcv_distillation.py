@@ -297,3 +297,111 @@ def test_distillation_timeout_returns_named_stub_without_waiting(monkeypatch):
     assert complete_events[0]["preprocessing"]["overflow"] == [
         {"name": "slow-sort.pdf", "reason": "distillation_failed"}
     ]
+
+
+def test_chunked_distillation_selects_relevant_chunks_and_reports_partial_reads():
+    class CountingClient:
+        def __init__(self):
+            self.calls = []
+            self.messages = self
+
+        def create(self, **kwargs):
+            self.calls.append(kwargs)
+            content = kwargs["messages"][0]["content"]
+            if "Synthesize these parallel chunk extractions" in content:
+                payload = {
+                    "detected_type": "rra",
+                    "confidence": 0.92,
+                    "drivers": ["Reduced subnational conflict driver"],
+                    "at_risk": ["Displaced border households"],
+                }
+            else:
+                payload = {
+                    "detected_type": "rra",
+                    "confidence": 0.9,
+                    "drivers": [f"Driver chunk {len(self.calls)}"],
+                    "at_risk": ["Pastoralists"],
+                }
+            return SimpleNamespace(content=[SimpleNamespace(text=json.dumps(payload))])
+
+    filler = ("Neutral administrative boilerplate sentence. " * 40) + "\n\n"
+    rich = ("Conflict fragility displacement grievance safeguard risk security driver. " * 25) + "\n\n"
+    # 18 chunks (~21k each? Use smaller target in test by calling helper + >24k trigger)
+    large_doc = (filler * 12) + "\n\n" + (rich * 8) + "\n\n" + (filler * 12)
+    doc_parts = [{
+        "label": "CONTEXT DOCUMENT",
+        "name": "Huge_RRA.pdf",
+        "raw_text": large_doc,
+        "page_count": 320,
+        "char_limit": 30_000,
+    }]
+    client = CountingClient()
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        events = list(fcv_distillation.distill_doc_parts_stream(doc_parts, client, executor))
+
+    assert len(client.calls) >= 2
+    assert "Reduced subnational conflict driver" in doc_parts[0]["raw_text"]
+
+    # Also test partial_read truncation at MAX_CHUNKS_PER_DOC
+    chunks = [f"Section {i} " + ("filler " * 100) for i in range(20)]
+    chunks[18] = "Section 18 conflict fragility displacement security risk grievance"
+    selected, total = fcv_distillation._select_relevant_chunks(chunks, max_chunks=4)
+    assert total == 20
+    assert len(selected) == 4
+    assert selected[0].startswith("Section 0")
+    assert any("Section 18" in c for c in selected)
+    assert any("partial_reads" in p.get("preprocessing", {}) for p in _parse_events(events))
+
+
+class _SlowChunkMessages:
+    """First two chunk calls answer at once; the rest outlast the soft deadline."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.calls = 0
+
+    def create(self, **kwargs):
+        with self.lock:
+            self.calls += 1
+            n = self.calls
+        if n > 2:
+            time.sleep(3)
+        return SimpleNamespace(content=[SimpleNamespace(text=json.dumps({
+            "detected_type": "rra",
+            "confidence": 0.9,
+            "drivers": [f"Driver from call {n}"],
+        }))])
+
+
+def test_soft_deadline_keeps_finished_chunks(monkeypatch):
+    monkeypatch.setattr(fcv_distillation, "DISTILL_SOFT_DEADLINE_SECONDS", 1)
+    monkeypatch.setattr(fcv_distillation, "DISTILL_TIMEOUT_SECONDS", 2)
+    monkeypatch.setattr(fcv_distillation, "DISTILL_MAX_WORKERS", 2)
+    client = SimpleNamespace(messages=_SlowChunkMessages())
+    paragraph = "Conflict drivers and violence in the region. " * 60
+    dp = {
+        "label": "CONTEXT DOCUMENT",
+        "name": "Big RRA.docx",
+        "raw_text": "\n\n".join([paragraph] * 120),
+    }
+    started = time.monotonic()
+    result = fcv_distillation._distill_one(dp, client)
+    elapsed = time.monotonic() - started
+    assert result["failed"] is False
+    assert "Driver from call" in result["card"]
+    assert result["partial_read"]["chunks_read"] < result["partial_read"]["chunks_total"]
+    assert elapsed < 3, "slow chunks must not hold the document past the soft deadline"
+
+
+def test_no_retry_client_uses_with_options():
+    seen = {}
+
+    class _Client:
+        def with_options(self, **kwargs):
+            seen.update(kwargs)
+            return "copy"
+
+    assert fcv_distillation._no_retry_client(_Client()) == "copy"
+    assert seen == {"max_retries": 0}
+    plain = object()
+    assert fcv_distillation._no_retry_client(plain) is plain

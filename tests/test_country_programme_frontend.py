@@ -11,8 +11,8 @@ READOUT_JS = ROOT / "static" / "fcv_readout.js"
 
 def test_index_wires_programme_context_toggle_and_state():
     source = INDEX.read_text(encoding="utf-8")
-    assert 'id="programme-context-opt" class="programme-context-opt" hidden' in source
-    assert 'id="include-programme-context" checked' in source
+    assert 'id="programme-context-opt"' not in source
+    assert 'id="include-programme-context"' not in source
     assert "d.internal_context_enabled===true" in source
     assert "includeProgrammeContextEnabled()" in source
     assert source.count("include_programme_context") >= 2
@@ -52,7 +52,7 @@ const normalWith = api.renderNormal({{
   programmeContext: ctx,
 }});
 assert.ok(normalWith.includes('Country strategy basis: Somalia CPF FY24-28 [FY24-28] (2024-01-31).'));
-assert.ok(normalWith.includes('Background research and sources'));
+assert.ok(normalWith.includes('World Bank country programme &amp; portfolio context'));
 assert.ok(normalWith.includes('https://documents.worldbank.org/curated/en/123'));
 assert.ok(normalWith.includes('Peer FCV lesson (illustrative only)'));
 
@@ -66,7 +66,7 @@ const normalWithout = api.renderNormal({{
   programmeContext: null,
 }});
 assert.ok(!normalWithout.includes('Country strategy basis:'));
-assert.ok(!normalWithout.includes('Background research and sources'));
+assert.ok(!normalWithout.includes('World Bank country programme'));
 
 const climateWith = api.renderClimate({{
   assessment_status: 'complete',
@@ -76,7 +76,10 @@ const climateWith = api.renderClimate({{
   priorities: [],
 }}, {{ fileNames: ['PAD.pdf'], researchBrief: '', programmeContext: ctx }});
 assert.ok(climateWith.includes('Country strategy basis: Somalia CPF FY24-28 [FY24-28] (2024-01-31).'));
-assert.ok(climateWith.includes('Background research and sources'));
+assert.ok(climateWith.includes('Guidance and sources'));
+assert.ok(climateWith.includes('World Bank country programme &amp; portfolio context'));
+assert.ok(climateWith.includes('https://documents.worldbank.org/curated/en/123'));
+assert.ok(climateWith.includes('Peer FCV lesson (illustrative only)'));
 console.log('country programme frontend ok');
 """
     res = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=False)

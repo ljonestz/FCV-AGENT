@@ -98,13 +98,17 @@ _REPLACEMENTS: dict[str, list[tuple[str, str]]] = {
         (
             "For advisory_proposal, make new roles, decision rules and timing visibly proposed\n"
             "in the prose using conditional language, subject to the team's agreement.",
+            # 2026-12-04 (readout restructure, defect 4): the PAD's own voice, with no proposal framing.
             "Write every block in the project document's own voice, as text the team could\n"
-            "paste into the named section, never as advice to the team: do not write 'the team\n"
-            "could', 'we recommend', 'consider' or 'it may be useful'. For advisory_proposal,\n"
-            "keep new roles, decision rules, methods and timing visibly proposed within that\n"
-            "voice: use 'The project proposes to', 'would' and 'to be agreed during preparation',\n"
-            "never 'will' for anything not already in the document. End every block with a full\n"
-            "sentence.",
+            "paste into the named section, the way the document itself states an arrangement\n"
+            "('The Project Operations Manual criteria for site selection will also cover...',\n"
+            "'Each allocation plan will record...'). Never write advice to the team or describe\n"
+            "the text as a proposal: do not write 'the team could', 'we recommend', 'consider',\n"
+            "'it may be useful', 'The project proposes to' or 'It is proposed that'. For\n"
+            "advisory_proposal, keep actors, decision rights and timing that the evidence does\n"
+            "not show provisional within that voice ('may adjust', 'to be agreed during\n"
+            "preparation'), and never assert that a body will decide or complete something by a\n"
+            "date the documents do not give. End every block with a full sentence.",
         ),
     ],
 }

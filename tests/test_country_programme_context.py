@@ -541,3 +541,56 @@ def test_route_gating_and_stage1_injection(monkeypatch):
     joined_prompt = json.dumps(captured_messages)
     assert "WORLD BANK COUNTRY PROGRAMME & PORTFOLIO CONTEXT" in joined_prompt
     assert "Somalia CPF FY24-28" in joined_prompt
+
+
+def test_expired_wds_cen_promotes_newer_mai_cpf_and_normalizes_hex_titles():
+    assert cpc.extract_fy_range("COUNTRY PARTNERSHIP FRAMEWORK FOR THE REPUBLIC OF CHAD FY26 FY31") == (
+        "FY26-FY31",
+        2031,
+    )
+    assert (
+        cpc.normalize_programme_source_title(
+            "496D706C656D656E746174696F6E205265706F7274",
+            "https://documents.worldbank.org/curated/en/999",
+        )
+        == "Implementation Report"
+    )
+    assert cpc.programme_source_kind_label("cpf_summary") == "Country strategy (web)"
+
+    def fake_wds_get(_url: str, params: dict) -> dict:
+        if "Country Partnership Framework" in params.get("docty_exact", ""):
+            return _wds_payload([
+                {
+                    "id": "cen-old",
+                    "display_title": "Chad - Country Engagement Note FY23-FY24",
+                    "docty": "Country Engagement Note",
+                    "docdt": "2022-11-29T00:00:00Z",
+                    "url": "https://documents.worldbank.org/curated/en/cen-old",
+                },
+            ])
+        return _wds_payload([])
+
+    mai_search = _FakeMaiSearch({
+        "Country Partnership Framework": [
+            SimpleNamespace(
+                url="https://www.worldbank.org/en/country/chad/overview",
+                title="Country Partnership Framework for the Republic of Chad FY26 FY31",
+                snippet="Supports resilience and inclusion across FY26 FY31.",
+                page_age="2025-10-01",
+            )
+        ],
+    })
+    bundle = cpc.fetch_country_programme_context(
+        countries=["Chad"],
+        sector="Health",
+        assessment_id="chad-test",
+        wds_get=fake_wds_get,
+        mai_search_client=mai_search,
+        today=date(2026, 12, 6),
+        use_cache=False,
+    )
+    assert bundle is not None
+    assert "FY26 FY31" in bundle.cpf_basis
+    assert "(per web search, verify)" in bundle.cpf_basis
+    assert bundle.cpf_url == "https://www.worldbank.org/en/country/chad/overview"
+    assert bundle.cpf_is_stale is False

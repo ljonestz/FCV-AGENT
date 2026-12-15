@@ -51,7 +51,7 @@ def test_no_example_text_from_owner_notes_in_prompt(monkeypatch):
 
 
 def test_stage3_output_budget_and_model():
-    assert app._stage_output_budget(3) == 48000
+    assert app._stage_output_budget(3) == 64000
     assert app._stage_output_budget(2) == app.STAGE_MAX_TOKENS[2]
     assert app._stage_model(3) == app.MODEL_REASONING
 

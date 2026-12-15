@@ -61,7 +61,7 @@
 
   function cleanContext(ctx) {
     var out = {};
-    ['mode', 'stage', 'doc_type', 'instrument', 'run_id'].forEach(function (k) {
+    ['mode', 'stage', 'doc_type', 'instrument', 'run_id', 'model_fallback'].forEach(function (k) {
       if (ctx && ctx[k] !== undefined && ctx[k] !== null && String(ctx[k]) !== '') out[k] = String(ctx[k]).slice(0, 120);
     });
     return out;

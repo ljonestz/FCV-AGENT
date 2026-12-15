@@ -58,7 +58,9 @@ ENVIRONMENT = {
 }
 RUNTIME_SETTINGS = {
     "min_processes": 1,
-    "max_processes": 1,
+    "max_processes": 4,
+    "max_conns_per_process": 2,
+    "load_factor": 0.5,
     "read_timeout": 1200,
     "connection_timeout": 1200,
     "idle_timeout": 1800,
@@ -315,9 +317,9 @@ def deploy(
     if matches:
         guid = matches[0]["guid"]
         access = matches[0].get("access_type")
-        if access != "logged_in":
+        if access not in ("logged_in", "all"):
             raise DeployError(
-                f"existing '{CONTENT_NAME}' has access_type={access!r}, expected 'logged_in'; "
+                f"existing '{CONTENT_NAME}' has access_type={access!r}, expected 'logged_in' or 'all'; "
                 "change it deliberately in the Connect dashboard, this script will not"
             )
         if feedback_archive is not None:

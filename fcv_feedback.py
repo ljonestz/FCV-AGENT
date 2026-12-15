@@ -23,7 +23,7 @@ PROBLEM_TYPES: tuple[str, ...] = (
 KINDS = ("problem", "rating")
 SOURCES = ("button", "results_strip")
 PAGES = ("home", "output")
-RUN_CONTEXT_KEYS = ("mode", "stage", "doc_type", "instrument", "run_id")
+RUN_CONTEXT_KEYS = ("mode", "stage", "doc_type", "instrument", "run_id", "model_fallback")
 TEXT_LIMIT = 2000
 CONTEXT_VALUE_LIMIT = 120
 

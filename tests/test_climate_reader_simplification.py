@@ -41,9 +41,9 @@ def test_generation_requests_fluent_context_and_priority_paragraphs():
 
 
 def test_priority_sections_preserve_all_paragraphs_and_legacy_actions():
-    sections = _priority_sections({'narrative': 'The gap matters.\n\nThe team can act.\n\nThe result can be checked.'})
-    assert sections == [('Why this matters', ['The gap matters.']),
-                        ('What the team could do', ['The team can act.', 'The result can be checked.'])]
+    sections = _priority_sections({'narrative': 'The gap matters.\n\nThis matters because communities depend on it.\n\nThe team should act.\n\nThe result can be checked.'})
+    assert sections == [('Why this matters', ['The gap matters.', 'This matters because communities depend on it.']),
+                        ('What the team could do', ['The team should act.', 'The result can be checked.'])]
     sections = _priority_sections({'limitation': 'The scope is unclear.', 'minimum_action': 'Clarify the scope.'})
     assert sections[0][1] == ['The scope is unclear.']
     assert sections[1][1] == ['Clarify the scope.']

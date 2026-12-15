@@ -56,7 +56,7 @@ def test_policy_currency_strings_are_updated():
     ])
 
     assert "WBG FCV Strategy 2026-2030" in combined
-    assert "OPS5.02-POL.120" in combined
+    assert "OPS5.02-POL.121" in combined  # POL.120 retired 13 July 2026
     assert "DFI2.01-DIR.108" in combined
     assert "Low / Moderate / Substantial / High" in combined
     assert "OP/BP 8.60" not in combined
@@ -71,7 +71,7 @@ def test_render_source_provider_returns_verified_and_fallback_entries():
 
     dpf = provider.get_policy("dpf_policy")
     assert dpf.key == "dpf_policy"
-    assert dpf.catalogue_id == "OPS5.02-POL.120"
+    assert dpf.catalogue_id == "OPS5.02-POL.121"  # POL.120 retired 13 July 2026
     assert dpf.needs_verification is False
 
     fallback = provider.get_policy("missing-policy-key")

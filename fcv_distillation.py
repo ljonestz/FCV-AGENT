@@ -8,8 +8,12 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
+import logging
+import re
 import time
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 
 CARD_CHARS_2A = 2_800
@@ -20,10 +24,26 @@ SECONDARY_CARD_BUDGET_CHARS = 32_000
 CONTEXT_RESERVE_CHARS = 7_000
 
 DISTILL_MAX_TOKENS = 900
-DISTILL_TIMEOUT_SECONDS = 22
+DISTILL_TIMEOUT_SECONDS = 120
+# Per-document soft deadline: collect whatever chunks finished by then and
+# merge them, rather than letting the hard timeout discard the whole document.
+DISTILL_SOFT_DEADLINE_SECONDS = 95
+# An LLM reduce call is only attempted when this much time is left.
+REDUCE_MIN_REMAINING_SECONDS = 30
 DISTILL_MAX_WORKERS = 4
 DISTILL_POLL_SECONDS = 2
 CONFIDENCE_FLOOR = 0.65
+CHUNK_TARGET_CHARS = 20_000
+CHUNK_REDUCE_THRESHOLD_CHARS = 24_000
+MAX_CHUNKS_PER_DOC = 12
+
+_RELEVANCE_TERMS = (
+    "conflict", "fragil", "violence", "security", "displac", "refugee", "idp",
+    "grievance", "grm", "stakeholder", "safeguard", "escp", "esrs", "sort",
+    "dli", "prior action", "policy matrix", "governance", "exclusion", "livelihood",
+    "resilience", "climate", "risk", "rra", "cpf", "conflit", "fragilit",
+    "securite", "sécurité", "deplace", "déplacé", "plaintes", "gouvernance",
+)
 
 HAIKU_MODEL = "claude-haiku-5-5"
 
@@ -94,7 +114,9 @@ def _schema_instructions(role: str) -> str:
     return (
         "You are distilling ONE supporting document for an FCV screening tool. "
         "Do not assess the document. Extract only what is present in the text. "
-        "Do not invent, infer beyond the text, or use outside knowledge.\n\n"
+        "Do not invent, infer beyond the text, or use outside knowledge. "
+        "Write all extracted output fields in English, even if the source document "
+        "is in French or another language.\n\n"
         f"First classify `detected_type` as one of: {allowed}. "
         "Also return `confidence` from 0.0 to 1.0 for that classification.\n\n"
         f"{schema}\n"
@@ -197,25 +219,245 @@ def _parse_json_response(raw: str) -> dict[str, Any]:
     return json.loads(raw[start:end + 1])
 
 
-def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
-    role = _role_for(dp)
-    name = dp.get("name", "document")
-    snippet = (dp.get("raw_text") or "")[:24_000]
+def _split_into_chunks(text: str, target_chars: int = CHUNK_TARGET_CHARS) -> list[str]:
+    """Split text along paragraph/heading boundaries into bounded chunks."""
+    source = str(text or "").strip()
+    if not source:
+        return []
+    if len(source) <= target_chars:
+        return [source]
+    paragraphs = re.split(r"\n{2,}|(?=\n#{1,4}\s)", source)
+    chunks: list[str] = []
+    current: list[str] = []
+    cur_len = 0
+    for para in paragraphs:
+        para = para.strip()
+        if not para:
+            continue
+        if len(para) > target_chars:
+            if current:
+                chunks.append("\n\n".join(current))
+                current, cur_len = [], 0
+            for start in range(0, len(para), target_chars):
+                chunks.append(para[start:start + target_chars])
+            continue
+        added_len = len(para) + (2 if current else 0)
+        if current and cur_len + added_len > target_chars:
+            chunks.append("\n\n".join(current))
+            current = [para]
+            cur_len = len(para)
+        else:
+            current.append(para)
+            cur_len += added_len
+    if current:
+        chunks.append("\n\n".join(current))
+    return chunks or [source[:target_chars]]
+
+
+def _select_relevant_chunks(
+    chunks: list[str],
+    max_chunks: int = MAX_CHUNKS_PER_DOC,
+) -> tuple[list[str], int]:
+    """Keep chunk 0 (intro/TOC) plus highest-scoring FCV chunks in document order."""
+    total = len(chunks)
+    if total <= max_chunks:
+        return chunks, total
+    scored: list[tuple[int, int]] = []
+    for idx in range(1, total):
+        lower = chunks[idx].casefold()
+        score = sum(lower.count(term) for term in _RELEVANCE_TERMS)
+        scored.append((score, idx))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    chosen_indices = sorted([0, *(idx for _, idx in scored[:max_chunks - 1])])
+    return [chunks[i] for i in chosen_indices], total
+
+
+def _extract_response_text(response: Any) -> str:
+    """Extract concatenated text from Anthropic/mAI response blocks safely."""
+    blocks = getattr(response, "content", None)
+    if not isinstance(blocks, (list, tuple)):
+        text_val = getattr(response, "text", None)
+        return text_val.strip() if isinstance(text_val, str) else ""
+    parts: list[str] = []
+    for block in blocks:
+        text_val = (
+            block.get("text")
+            if isinstance(block, dict)
+            else getattr(block, "text", None)
+        )
+        if isinstance(text_val, str) and text_val.strip():
+            parts.append(text_val.strip())
+    return "\n".join(parts).strip()
+
+
+def _distill_chunk_text(snippet: str, role: str, api_client: Any, *, chunk_label: str = "") -> dict[str, Any]:
+    prefix = f"--- {chunk_label} ---\n" if chunk_label else "--- DOCUMENT START ---\n"
+    response = api_client.messages.create(
+        model=HAIKU_MODEL,
+        max_tokens=DISTILL_MAX_TOKENS,
+        messages=[{
+            "role": "user",
+            "content": _schema_instructions(role) + "\n\n" + prefix + snippet,
+        }],
+    )
+    raw = _extract_response_text(response)
+    return _parse_json_response(raw)
+
+
+def _merge_chunk_results_deterministically(chunk_dicts: list[dict[str, Any]], role: str) -> dict[str, Any]:
+    merged: dict[str, Any] = {}
+    type_scores: dict[str, float] = {}
+    list_keys = (
+        "drivers", "at_risk", "pillars", "items", "ratings", "notes",
+        "commitments", "sea_sh", "grm", "inclusion", "access",
+        "indicators", "key_facts",
+    )
+    for item in chunk_dicts:
+        dtype = str(item.get("detected_type", "") or "").strip().lower()
+        try:
+            conf = float(item.get("confidence", 0.0))
+        except (TypeError, ValueError):
+            conf = 0.0
+        if dtype:
+            type_scores[dtype] = type_scores.get(dtype, 0.0) + max(0.1, conf)
+        for key in list_keys:
+            values = _coerce_list(item.get(key))
+            if not values:
+                continue
+            bucket = merged.setdefault(key, [])
+            seen = set(bucket)
+            for v in values:
+                if v not in seen:
+                    bucket.append(v)
+                    seen.add(v)
+    best_type = max(type_scores, key=type_scores.get) if type_scores else (
+        "other_context" if role == "context" else "package_other"
+    )
+    confs = []
+    for item in chunk_dicts:
+        try:
+            confs.append(float(item.get("confidence", 0.0)))
+        except (TypeError, ValueError):
+            pass
+    merged["detected_type"] = best_type
+    merged["confidence"] = max(confs) if confs else 0.7
+    return merged
+
+
+def _reduce_chunk_results(
+    chunk_dicts: list[dict[str, Any]],
+    role: str,
+    name: str,
+    api_client: Any,
+) -> dict[str, Any]:
+    fallback = _merge_chunk_results_deterministically(chunk_dicts, role)
     try:
+        payload = json.dumps(chunk_dicts, ensure_ascii=False)[:CHUNK_TARGET_CHARS]
         response = api_client.messages.create(
             model=HAIKU_MODEL,
             max_tokens=DISTILL_MAX_TOKENS,
             messages=[{
                 "role": "user",
                 "content": (
-                    _schema_instructions(role) +
-                    "\n\n--- DOCUMENT START ---\n" +
-                    snippet
+                    _schema_instructions(role)
+                    + "\n\nSynthesize these parallel chunk extractions from a single document "
+                    "(deduplicate and keep the strongest facts; output in English):\n"
+                    + payload
                 ),
             }],
         )
-        raw = response.content[0].text.strip()
-        data = _parse_json_response(raw)
+        reduced = _parse_json_response(_extract_response_text(response))
+        if isinstance(reduced, dict) and any(reduced.get(k) for k in reduced if k not in {"detected_type", "confidence"}):
+            return reduced
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Chunk reduce fallback for %s (%s)", name, type(exc).__name__)
+    return fallback
+
+
+def _no_retry_client(api_client: Any) -> Any:
+    """Chunk calls run under a deadline; SDK retries would only push them past it."""
+    with_options = getattr(api_client, "with_options", None)
+    if callable(with_options):
+        try:
+            return with_options(max_retries=0)
+        except Exception:  # noqa: BLE001 - fall back to the shared client.
+            return api_client
+    return api_client
+
+
+def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
+    role = _role_for(dp)
+    name = dp.get("name", "document")
+    raw_text = dp.get("raw_text") or ""
+    partial_read = None
+    started = time.monotonic()
+    try:
+        if len(raw_text) <= CHUNK_REDUCE_THRESHOLD_CHARS:
+            data = _distill_chunk_text(raw_text, role, api_client)
+        else:
+            chunks = _split_into_chunks(raw_text, CHUNK_TARGET_CHARS)
+            selected, total_chunks = _select_relevant_chunks(chunks, MAX_CHUNKS_PER_DOC)
+            if total_chunks > len(selected):
+                partial_read = {
+                    "name": name,
+                    "chunks_read": len(selected),
+                    "chunks_total": total_chunks,
+                }
+            chunk_dicts: list[dict[str, Any]] = []
+            max_workers = max(1, min(DISTILL_MAX_WORKERS, len(selected)))
+            chunk_client = _no_retry_client(api_client)
+            chunk_pool = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+            try:
+                futures = [
+                    chunk_pool.submit(
+                        _distill_chunk_text,
+                        chunk,
+                        role,
+                        chunk_client,
+                        chunk_label=f"CHUNK {idx + 1} OF {len(selected)}",
+                    )
+                    for idx, chunk in enumerate(selected)
+                ]
+                remaining = DISTILL_SOFT_DEADLINE_SECONDS - (time.monotonic() - started)
+                done, not_done = concurrent.futures.wait(futures, timeout=max(1.0, remaining))
+                for future in futures:
+                    if future not in done:
+                        continue
+                    try:
+                        parsed = future.result()
+                        if isinstance(parsed, dict) and parsed:
+                            chunk_dicts.append(parsed)
+                    except Exception as chunk_exc:  # noqa: BLE001
+                        detail = getattr(chunk_exc, "name", "") or str(chunk_exc)[:80]
+                        logger.warning(
+                            "Distillation chunk failed for %s (%s: %s)",
+                            name,
+                            type(chunk_exc).__name__,
+                            detail,
+                        )
+                if not_done:
+                    logger.warning(
+                        "Distillation soft deadline for %s: %d of %d chunks finished",
+                        name, len(done), len(futures),
+                    )
+            finally:
+                # Do not wait for slow chunks: their results would be discarded anyway.
+                chunk_pool.shutdown(wait=False, cancel_futures=True)
+            if not chunk_dicts:
+                raise RuntimeError("all chunks failed to distill")
+            finished = len(chunk_dicts)
+            if finished < len(selected):
+                partial_read = {
+                    "name": name,
+                    "chunks_read": finished,
+                    "chunks_total": total_chunks,
+                }
+            if len(chunk_dicts) == 1:
+                data = chunk_dicts[0]
+            elif DISTILL_TIMEOUT_SECONDS - (time.monotonic() - started) >= REDUCE_MIN_REMAINING_SECONDS:
+                data = _reduce_chunk_results(chunk_dicts, role, name, chunk_client)
+            else:
+                data = _merge_chunk_results_deterministically(chunk_dicts, role)
         try:
             confidence = float(data.get("confidence", 0.0))
         except (TypeError, ValueError):
@@ -234,9 +476,11 @@ def _distill_one(dp: dict[str, Any], api_client: Any) -> dict[str, Any]:
             "card": card,
             "chars": len(card),
             "failed": False,
+            "partial_read": partial_read,
         }
     except Exception as exc:  # noqa: BLE001 - one failed doc must not sink Stage 1.
-        return _failure_result(dp, str(exc)[:200])
+        logger.warning("Distillation failed for %s (%s)", name, type(exc).__name__)
+        return _failure_result(dp, type(exc).__name__)
 
 
 def _failure_result(dp: dict[str, Any], error: str) -> dict[str, Any]:
@@ -297,6 +541,10 @@ def _mark_result_on_doc_part(result: dict[str, Any], dp: dict[str, Any]) -> dict
     dp["distilled"] = True
     dp["char_limit"] = _card_cap_for_tier(result["tier"])
     dp["overflow_reason"] = reason
+    if result.get("partial_read"):
+        dp["partial_read"] = result["partial_read"]
+    else:
+        dp.pop("partial_read", None)
     if reason == "distillation_failed":
         dp["raw_text"] = (
             "[Could not distill this document automatically - "
@@ -322,7 +570,10 @@ def _iter_distillation_events(
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
     try:
         future_to_dp = {pool.submit(_distill_one, dp, api_client): dp for dp in dps}
-        start_times = {future: time.monotonic() for future in future_to_dp}
+        # A queued document's clock starts when it begins running, not when it
+        # was submitted, so documents beyond the worker count are not timed out
+        # while they wait their turn.
+        start_times: dict[Any, float] = {}
         pending = set(future_to_dp)
         while pending:
             done, _ = concurrent.futures.wait(
@@ -344,6 +595,10 @@ def _iter_distillation_events(
 
             now = time.monotonic()
             for future in list(pending):
+                if future not in start_times:
+                    if future.running():
+                        start_times[future] = now
+                    continue
                 if now - start_times[future] >= DISTILL_TIMEOUT_SECONDS:
                     dp = future_to_dp[future]
                     future.cancel()
@@ -418,10 +673,13 @@ def distill_doc_parts_stream(secondary_dps: list[dict[str, Any]], api_client: An
 
     _apply_budget(results)
     overflow = []
+    partial_reads = []
     for result in results:
         overflow_item = _mark_result_on_doc_part(result, result["_dp"])
         if overflow_item:
             overflow.append(overflow_item)
+        if result.get("partial_read") and not result.get("overflow_reason"):
+            partial_reads.append(result["partial_read"])
 
     yield _sse({
         "status": "preprocessing",
@@ -429,5 +687,6 @@ def distill_doc_parts_stream(secondary_dps: list[dict[str, Any]], api_client: An
             "phase": "complete",
             "distilled": sum(1 for result in results if not result.get("overflow_reason")),
             "overflow": overflow,
+            "partial_reads": partial_reads,
         },
     })

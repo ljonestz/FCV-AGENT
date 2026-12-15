@@ -396,10 +396,29 @@ def normalize_optional_enhancement(
     )
 
 
+_LABEL_BEFORE_NUM_RE = re.compile(
+    r"\b(Subcomponent|Component|Annex|Section|Paragraph|Table|Figure)\s+([0-9]+(?:\.[0-9]+)*)\b",
+    re.IGNORECASE,
+)
+
+
 def _without_numeric_tokens(text: str, unsupported: set[str]) -> str:
+    def _replace_labeled_num(match: re.Match[str]) -> str:
+        label, token = match.group(1), match.group(2)
+        if token in unsupported:
+            return f"the relevant {label.lower()}"
+        return match.group(0)
+
+    cleaned = _LABEL_BEFORE_NUM_RE.sub(_replace_labeled_num, text)
     cleaned = NUMERIC_TOKEN_PATTERN.sub(
         lambda match: "" if match.group(0) in unsupported else match.group(0),
-        text,
+        cleaned,
+    )
+    cleaned = re.sub(
+        r"\b(?:the\s+relevant\s+){2,}",
+        "the relevant ",
+        cleaned,
+        flags=re.IGNORECASE,
     )
     cleaned = re.sub(
         r"[ ]+([,.;:])",
@@ -457,8 +476,15 @@ def normalize_unsupported_core_precision(
 
 def normalize_unsupported_drafting_precision(
     candidate: CandidateRecommendation,
+    *,
+    drafting_context: DraftingValidationContext | None = None,
 ) -> tuple[CandidateRecommendation, tuple[str, ...]]:
     """Remove unsupported digits from drafting while preserving useful prose."""
+
+    supported = set(candidate.supported_numeric_tokens)
+    if drafting_context is not None:
+        for fact_text in drafting_context.project_fact_text.values():
+            supported.update(numeric_tokens_in_text(fact_text))
 
     changed = False
     for field_name in (
@@ -468,9 +494,7 @@ def normalize_unsupported_drafting_precision(
         block = getattr(candidate, field_name)
         if block is None:
             continue
-        unsupported = set(numeric_tokens_in_text(block.text)) - set(
-            candidate.supported_numeric_tokens
-        )
+        unsupported = set(numeric_tokens_in_text(block.text)) - supported
         if not unsupported:
             continue
         cleaned = _without_numeric_tokens(block.text, unsupported)
@@ -486,36 +510,64 @@ def normalize_unsupported_drafting_precision(
     return candidate, ("DRAFTING_UNSUPPORTED_PRECISION_REMOVED",)
 
 
+_COORD_UNIT_PHRASE_RE = re.compile(
+    r"(?:(?P<art>\b(?:the|a)\s+)?(?P<mod>(?:\b(?:ministry|project|central|national|regional|local|implementing|executing)\s+){1,2})\bcoordination unit\b|"
+    r"\bcoordination unit\b)",
+    re.IGNORECASE,
+)
+
+
+def _actor_supported(phrase: str, fact_text_lower: str) -> bool:
+    if phrase in fact_text_lower:
+        return True
+    if phrase == "coordination unit" and re.search(r"\bpcu\b", fact_text_lower):
+        return True
+    return False
+
+
+def _replace_actor_phrases(text: str, fact_text_lower: str) -> tuple[str, bool]:
+    changed = False
+    for phrase in ("focal point", "steering committee", "coordination unit"):
+        if phrase not in text.casefold() or _actor_supported(phrase, fact_text_lower):
+            continue
+        if phrase == "coordination unit":
+            def _coord_repl(match: re.Match[str]) -> str:
+                raw = match.group(0)
+                mod = match.group("mod")
+                art = (match.group("art") or "").strip().lower()
+                if mod:
+                    if art == "a":
+                        return "A responsible unit" if raw[0].isupper() else "a responsible unit"
+                    return "The responsible unit" if (raw[0].isupper() and (match.start() == 0 or art == "the")) else "the responsible unit"
+                value = "responsible project function"
+                return value.capitalize() if raw[0].isupper() else value
+
+            new_text = _COORD_UNIT_PHRASE_RE.sub(_coord_repl, text)
+        else:
+            def _replacement(match: re.Match[str]) -> str:
+                value = "responsible project function"
+                return value.capitalize() if match.group(0)[0].isupper() else value
+
+            new_text = re.sub(
+                rf"\b{re.escape(phrase)}\b",
+                _replacement,
+                text,
+                flags=re.IGNORECASE,
+            )
+        if new_text != text:
+            text = new_text
+            changed = True
+    return text, changed
+
+
 def normalize_unverified_completion_actor(
     candidate: CandidateRecommendation,
     drafting_context: DraftingValidationContext,
 ) -> tuple[CandidateRecommendation, tuple[str, ...]]:
     """Generalize an unsupported actor only in completion-evidence prose."""
 
-    linked_ids = set(candidate.project_anchor_ids) | set(
-        candidate.instrument_claim_ids
-    )
-    linked_text = " ".join(
-        drafting_context.project_fact_text.get(identifier, "")
-        for identifier in linked_ids
-    ).casefold()
-    completion = candidate.completion_evidence
-    changed = False
-    for phrase in ("focal point", "steering committee", "coordination unit"):
-        if phrase not in completion.casefold() or phrase in linked_text:
-            continue
-
-        def _replacement(match: re.Match[str]) -> str:
-            value = "responsible project function"
-            return value.capitalize() if match.group(0)[0].isupper() else value
-
-        completion = re.sub(
-            rf"\b{re.escape(phrase)}\b",
-            _replacement,
-            completion,
-            flags=re.IGNORECASE,
-        )
-        changed = True
+    all_fact_text = " ".join(drafting_context.project_fact_text.values()).casefold()
+    completion, changed = _replace_actor_phrases(candidate.completion_evidence, all_fact_text)
     if not changed:
         return candidate, ()
     return (
@@ -529,44 +581,14 @@ def normalize_unverified_drafting_actor(
     drafting_context: DraftingValidationContext,
 ) -> tuple[CandidateRecommendation, tuple[str, ...]]:
     """Generalize an unsupported operational actor across drafting text and
-    action prose, mirroring the completion-evidence repair.
+    action prose, mirroring the completion-evidence repair."""
 
-    The DRAFTING_ACTOR_UNVERIFIED check scans the action fields and drafting
-    block text as well as completion evidence, so an invented "focal point",
-    "steering committee", or "coordination unit" in any of those fields would
-    otherwise suppress an otherwise-grounded recommendation. A phrase that is
-    genuinely supported by a linked project fact is preserved unchanged."""
-
-    linked_ids = set(candidate.project_anchor_ids) | set(
-        candidate.instrument_claim_ids
-    )
-    linked_text = " ".join(
-        drafting_context.project_fact_text.get(identifier, "")
-        for identifier in linked_ids
-    ).casefold()
+    all_fact_text = " ".join(drafting_context.project_fact_text.values()).casefold()
 
     def _generalize(text: str | None) -> tuple[str | None, bool]:
         if not text:
             return text, False
-        changed = False
-        for phrase in ("focal point", "steering committee", "coordination unit"):
-            if phrase not in text.casefold() or phrase in linked_text:
-                continue
-
-            def _replacement(match: re.Match[str]) -> str:
-                value = "responsible project function"
-                return value.capitalize() if match.group(0)[0].isupper() else value
-
-            new_text = re.sub(
-                rf"\b{re.escape(phrase)}\b",
-                _replacement,
-                text,
-                flags=re.IGNORECASE,
-            )
-            if new_text != text:
-                text = new_text
-                changed = True
-        return text, changed
+        return _replace_actor_phrases(text, all_fact_text)
 
     updates: dict[str, object] = {}
     for field_name in (
@@ -866,13 +888,14 @@ def validate_recommendation(
                     blocking=False,
                 )
             )
-        if (
-            re.search(r"\b(?:focal point|steering committee|coordination unit)\b", operational_text)
-            and not re.search(
-                r"\b(?:focal point|steering committee|coordination unit)\b",
-                linked_fact_text,
-            )
-        ):
+        all_fact_text_lower = " ".join(
+            drafting_context.project_fact_text.values()
+        ).casefold()
+        actor_match = re.search(
+            r"\b(?:focal point|steering committee|coordination unit)\b",
+            operational_text,
+        )
+        if actor_match and not _actor_supported(actor_match.group(0), all_fact_text_lower):
             issues.append(
                 _issue(
                     "DRAFTING_ACTOR_UNVERIFIED",

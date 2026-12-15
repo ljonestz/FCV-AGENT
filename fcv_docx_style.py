@@ -17,6 +17,16 @@ from docx.oxml.ns import qn
 from docx.shared import Pt, Inches, RGBColor
 import os, re
 
+_XML_ILLEGAL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+
+
+def strip_xml_illegal(value) -> str:
+    """Normalize line breaks and strip XML-illegal control characters."""
+    text = str(value or "")
+    if "\r" in text:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return _XML_ILLEGAL_RE.sub("", text)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # --------------------------------------------------------------------------- low-level helpers
@@ -187,6 +197,10 @@ def p_shade(p, hexcol):
 
 
 def add_run(p, text, size=None, bold=None, italic=None, color=None, font=None, caps=False, spacing=None, shade=None):
+    if isinstance(text, str):
+        text = strip_xml_illegal(text)
+        if "\u2014" in text:
+            text = em_dash_to_hyphen(text)
     r = p.add_run(text)
     f = r.font
     if size: f.size = Pt(size)
@@ -244,7 +258,7 @@ PILL = {  # (background, text)
 FONT = "Arial"
 
 # Standard advisory disclaimer shown under the banner on every readout
-BE_AWARE = ['Be aware: LLMs are not magic, and neither is the FCV Project Screener. It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.', 'Assess findings against project objectives, scope and delivery constraints. Responsiveness is not expected for every project; contributing to it often means going above and beyond. Select recommendations that are relevant and feasible.']
+BE_AWARE = ['Be aware: LLMs are not magic, and neither is the FCV Project Screener. This note is an AI-assisted first pass for the task team and FCV reviewers, not a review or clearance. It gives advice based only on the documents and guidance it has been given, and it can be wrong. Treat everything here as advisory. Do not assume any finding, rating, or suggestion is definitive, including references to WBG policies, instruments, or procedures, which should be verified with OPCS. You are strongly advised to seek corroboration from relevant FCV and OPCS human experts.', 'Assess findings against project objectives, scope and delivery constraints. Responsiveness is not expected for every project; contributing to it often means going above and beyond. Select recommendations that are relevant and feasible.']
 
 BODY_SIZE = 10
 PAGE_W, PAGE_H, MARGIN = 8.5, 11.0, 0.9
@@ -260,14 +274,71 @@ def logo_path(white=True):
     return os.path.join(HERE, "logo", f"fcv_screener_mark_{'white' if white else 'color'}.png")
 
 
-VERIFY_RE = re.compile(r"(\[Verify before sharing:.*?\])")
-_ID_TOKEN_RE = re.compile(r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]+|\bPF-\d+|\bB-[0-9a-f]{8,}|\b[0-9a-f]{12,}\b")
+VERIFY_RE = re.compile(r"(\[Verify before sharing:.*?\])")  # kept for callers; split_verify_parts is linear
+
+
+def em_dash_to_hyphen(text):
+    """Replace each em dash and its surrounding whitespace with " - " (linear; no regex on user text)."""
+    text = str(text)
+    if "\u2014" not in text:
+        return text
+    parts = text.split("\u2014")
+    out = [parts[0].rstrip()]
+    for part in parts[1:-1]:
+        out.append(part.strip())
+    out.append(parts[-1].lstrip())
+    return " - ".join(out)
+
+
+def split_verify_parts(text):
+    """Split text into plain and "[Verify before sharing: ...]" parts, in order (linear scan)."""
+    text = str(text or "")
+    parts, pos = [], 0
+    while True:
+        start = text.find(_VERIFY_OPEN_MARK, pos)
+        if start < 0:
+            break
+        end = text.find("]", start + len(_VERIFY_OPEN_MARK))
+        if end < 0:
+            break
+        parts.append((text[pos:start], False))
+        parts.append((text[start:end + 1], True))
+        pos = end + 1
+    parts.append((text[pos:], False))
+    return parts
+
+
+_VERIFY_OPEN_MARK = "[Verify before sharing:"
+
+
+def _drop_orphan_slashes(t):
+    """Remove a "/" (and the spaces around it) that sits before the end or before , . ; : )."""
+    out, i, n = [], 0, len(t)
+    while i < n:
+        ch = t[i]
+        if ch == "/":
+            j = i + 1
+            while j < n and t[j].isspace():
+                j += 1
+            if j >= n or t[j] in ",.;:)":
+                while out and out[-1].isspace():
+                    out.pop()
+                i = j
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+_ID_TOKEN_RE = re.compile(
+    r"\bDOC(?= blocks?\b)|\bDOC-[A-Za-z0-9-]*(?:\.\.\.|\u2026)?"
+    r"|\b(?:PF|RG|CE|ER|EV)-\d+(?:\s*[/,]\s*(?:(?:PF|RG|CE|ER|EV)-)?\d+)*"
+    r"|\bB-[0-9a-f]{8,}|\b[0-9a-f]{12,}\b"
+)
 _INTERNAL_ID_HINT_RE = re.compile(r"\bPF-\d|\bDOC-|\bB-[0-9a-f]{8}|\b[0-9a-f]{12}")
-_PAREN_ID_RE = re.compile(r"\((?:PF|RG|CE|ER|EV)-\d+(?:(?:, |; | and |,|;)(?:PF|RG|CE|ER|EV)-\d+)*\)")
+_PAREN_ID_RE = re.compile(r"\((?:PF|RG|CE|ER|EV)-\d+(?:(?:, |; | and |,|;|/)(?:(?:PF|RG|CE|ER|EV)-)?\d+)*\)")
 _VERIFY_PREFIX = "[Verify before sharing:"
 _LEADS = {"check", "see", "compare", "confirm"}
-_JOINERS = {"and", ","}
-_CLOSERS = {":", ")", ",", "and", ".", ";"}
+_JOINERS = {"and", ",", "/"}
+_CLOSERS = {":", ")", ",", "and", ".", ";", "/"}
 _PREPS = {"in", "against", "of", "from", "with", "to"}
 
 
@@ -301,7 +372,7 @@ def _tidy_tokens(tokens):
         if low in _JOINERS and (prev is None or prev in _LEADS or after_joiner or prev == "("
                                 or prev in _PREPS or closes):
             continue
-        if low in _PREPS and nxt == ":":
+        if low in _PREPS and (nxt == ":" or (prev in _LEADS and (nxt in _CLOSERS or nxt in {"that", "whether", "if"} or nxt is None))):
             continue
         if tok == ")" and prev == "(":
             out.pop()
@@ -319,7 +390,7 @@ def clean_verify_note(note):
     Mirrors cleanVerifyNote in static/fcv_readout.js so Word and the browser agree.
     Linear token passes only (no backtracking-prone regexes)."""
     t = _ID_TOKEN_RE.sub(" ", str(note or ""))
-    t = t.replace("(", " ( ").replace(")", " ) ").replace(", ", " , ").replace(": ", " : ")
+    t = t.replace("(", " ( ").replace(")", " ) ").replace(", ", " , ").replace(": ", " : ").replace("/", " / ")
     if t.endswith(":") or t.endswith(","):
         t = t[:-1] + " " + t[-1]
     tokens = t.split()
@@ -331,6 +402,7 @@ def clean_verify_note(note):
     t = " ".join(tokens)
     for a, b in (("( ", "("), (" )", ")"), (" ,", ","), (" :", ":"), (" .", "."), (" ;", ";")):
         t = t.replace(a, b)
+    t = _drop_orphan_slashes(t)
     t = t.strip()
     return t[:1].upper() + t[1:] if t else ""
 
@@ -382,6 +454,14 @@ RESPONSIVENESS_INTRO = (
 
 
 _VERIFY_OPEN = "[Verify before sharing:"
+_WITHHELD_OPEN = "[Sentence withheld. Verify before sharing:"
+
+
+def normalize_verify_markers(text):
+    """Rewrite the climate reviewer's "[Sentence withheld. Verify before sharing: X]" marker as
+    "[Verify before sharing: Sentence withheld. X]" so every extractor handles one form.
+    Display-only: the verified reader keeps its original marker."""
+    return str(text or "").replace(_WITHHELD_OPEN, _VERIFY_OPEN + " Sentence withheld.")
 
 
 def split_verify_notes(text):
@@ -389,7 +469,7 @@ def split_verify_notes(text):
 
     A note is "[Verify before sharing: ...]"; an unterminated marker is left in the text.
     Linear on purpose (no backtracking regex on user text; CodeQL polynomial-redos)."""
-    text = str(text or "")
+    text = normalize_verify_markers(text)
     kept, notes, pos = [], [], 0
     while True:
         start = text.find(_VERIFY_OPEN, pos)
@@ -593,10 +673,10 @@ class Report:
     # ================================================================ text primitives
     def _runs_with_verify(self, p, text, size=None, color=None, italic=None, bold=None):
         """Body text; '[Verify before sharing: ...]' notes are highlighted so reviewers can't miss them."""
-        for part in VERIFY_RE.split(text):
+        for part, is_note in split_verify_parts(normalize_verify_markers(text)):
             if not part:
                 continue
-            if VERIFY_RE.fullmatch(part):
+            if is_note:
                 part = clean_verify_marker(part)
                 if part:
                     add_run(p, part, (size or BODY_SIZE) - 1, True, italic, color=AMBER_TXT, shade=VERIFY_BG)
@@ -704,6 +784,29 @@ class Report:
                 q.paragraph_format.keep_with_next = True
         self.spacer(6, keep=keep)
 
+    def snapshot_box(self, paras, label="Snapshot"):
+        """Tinted Snapshot callout box (both Executive Summary and Detailed Note 01 Overall Assessment)."""
+        if isinstance(paras, str):
+            items = [p.strip() for p in re.split(r"\n\s*\n+", paras) if p.strip()]
+        else:
+            items = [str(p or "").strip() for p in (paras or []) if str(p or "").strip()]
+        if not items:
+            return
+        t, c = self._box(TINT, edge=BLUE, edge_sz=24, pad=(0.1, 0.12, 0.16, 0.16), outline=GREY_LIGHT)
+        p = first_para(c)
+        pfmt(p, after=3)
+        add_run(p, str(label or "Snapshot").upper(), 7.5, True, color=GREY_TXT, spacing=0.8)
+        for idx, text in enumerate(items):
+            p = c.add_paragraph()
+            pfmt(p, after=5 if idx < len(items) - 1 else 0)
+            p.paragraph_format.line_spacing = 1.2
+            lead, rest = take_sentences(text, 1)
+            self._runs_with_verify(p, lead or text, 10, NAVY, bold=True)
+            if rest:
+                self._runs_with_verify(p, " " + rest, 10, NAVY)
+        row_no_split(t.rows[0])
+        self.spacer(8)
+
     def drafting_box(self, text, for_text="", label="Suggested drafting", note="ready to adapt into the project document"):
         t, c = self._box(TINT, edge=BLUE, edge_sz=24, pad=(0.09, 0.11, 0.16, 0.16), indent=0.25)
         p = first_para(c); pfmt(p, after=3)
@@ -726,7 +829,9 @@ class Report:
         for x in paras:
             p = c.add_paragraph(); pfmt(p, after=3)
             if isinstance(x, tuple):
-                add_run(p, x[0] + " ", BODY_SIZE - 0.5, True, color=NAVY)
+                lead = str(x[0] or "").strip()
+                if lead and lead.casefold().rstrip(":") != str(label or "").strip().casefold().rstrip(":"):
+                    add_run(p, lead + " ", BODY_SIZE - 0.5, True, color=NAVY)
                 self._runs_with_verify(p, x[1], size=BODY_SIZE - 0.5)
             else:
                 self._runs_with_verify(p, x, size=BODY_SIZE - 0.5)
@@ -873,7 +978,8 @@ class Report:
             add_run(q, intro, 9, italic=True, color=GREY_TXT)
         for m in meaning:
             q = self.doc.add_paragraph(); pfmt(q, after=3, keep_next=True)
-            add_run(q, m, 9.5, True, color=NAVY)
+            is_multi = bool(take_sentences(m, 1)[1])
+            add_run(q, m, 9.5, is_multi, color=NAVY)
         for w_ in why:
             self.body(w_, after=4)
         for nt in notes:
@@ -965,7 +1071,11 @@ class Report:
         # header part). Relating to self.doc.part would create an r:id that does
         # not resolve when the hyperlink sits in a header, which Word flags as a
         # repair. p.part resolves correctly for both locations.
-        rid = p.part.relate_to(url, RT.HYPERLINK, is_external=True)
+        safe_url = strip_xml_illegal(url).strip()
+        if not re.match(r"^https?://[^\s]+$", safe_url, re.IGNORECASE):
+            add_run(p, text, size, bold, color=color)
+            return
+        rid = p.part.relate_to(safe_url, RT.HYPERLINK, is_external=True)
         h = OxmlElement("w:hyperlink"); h.set(qn("r:id"), rid)
         r = add_run(p, text, size, bold, color=color)
         r.font.underline = True
@@ -1107,6 +1217,45 @@ class Report:
         add_run(p, "•  ", BODY_SIZE, True, color=BLUE)
         self._runs_with_verify(p, text, size=BODY_SIZE)
         return p
+
+    def priority_points_annex(self, focus, title="Annex D. Responses to Your Priority Points"):
+        """Render user priority-point responses as a styled Annex matching house typography."""
+        if isinstance(focus, dict):
+            responses = focus.get("responses") or []
+            overview = str(focus.get("overview") or "").strip()
+        elif isinstance(focus, list):
+            responses = focus
+            overview = ""
+        else:
+            return
+        items = [r for r in responses if isinstance(r, dict) and (r.get("question") or r.get("direct_answer"))]
+        if not items:
+            return
+        self.doc.add_page_break()
+        self.h1(title, numbered=False)
+        if overview:
+            self.body(overview, after=8, size=9.5, color=GREY_TXT, italic=True, bold_lead=False)
+        for i, item in enumerate(items):
+            question = str(item.get("question") or "").strip()
+            self.h2_question(f"{i + 1}. {question}" if question else f"Point {i + 1}")
+            answer = str(item.get("direct_answer") or "").strip()
+            for para in re.split(r"\n\s*\n+", answer):
+                cleaned = para.strip()
+                if cleaned:
+                    self.body(cleaned, after=4, size=9.5, bold_lead=bool(take_sentences(cleaned, 1)[1]))
+            linked = item.get("linked_priorities") or []
+            if linked:
+                joined = "; ".join(str(x).strip() for x in linked if str(x).strip()) if isinstance(linked, list) else str(linked).strip()
+                if joined:
+                    p = self.doc.add_paragraph()
+                    pfmt(p, before=1, after=3)
+                    add_run(p, "Linked recommendations: ", 8.5, True, color=NAVY)
+                    add_run(p, f"insights above connect to {joined}", 8.5, color=GREY_TXT)
+            gap_note = str(item.get("confidence_gap_note") or "").strip()
+            if gap_note:
+                p = self.doc.add_paragraph()
+                pfmt(p, before=0, after=5)
+                add_run(p, f"Note: {gap_note}", 8.5, italic=True, color=GREY_TXT)
 
     def save(self, path):
         self.doc.save(path)

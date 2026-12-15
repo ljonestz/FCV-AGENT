@@ -5,6 +5,19 @@ Run with: python -m pytest tests/test_classification.py -v
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _restore_secondary_knowledge():
+    """Several tests below overwrite SECONDARY_KNOWLEDGE content and "reset" it to ''. Restore the real
+    text afterwards so later test files (for example test_opcs_currency.py) see the knowledge base."""
+    from background_docs import SECONDARY_KNOWLEDGE
+    saved = {sid: snippet.get('content') for sid, snippet in SECONDARY_KNOWLEDGE.items()}
+    yield
+    for sid, content in saved.items():
+        SECONDARY_KNOWLEDGE[sid]['content'] = content
+
 
 class TestFoundationConstants:
 
@@ -263,6 +276,9 @@ class TestSelectSecondaryKnowledge:
 
     def test_empty_content_snippets_excluded(self):
         from app import select_secondary_knowledge
+        from background_docs import SECONDARY_KNOWLEDGE
+        # Blank every snippet (the autouse fixture restores them); empty content must never be selected.
+        for sid in SECONDARY_KNOWLEDGE:
+            SECONDARY_KNOWLEDGE[sid]['content'] = ''
         result = select_secondary_knowledge('In Crisis', 'IPF', 'PAD', 'water', {})
-        # All contents are '' in scaffold — should return empty list
         assert result == []

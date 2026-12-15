@@ -786,3 +786,55 @@ def test_reader_failure_preserves_paid_result_only_as_diagnostics(monkeypatch):
     assert payload["diagnostic_only"] is True
     assert payload["assessment"]["executive_readout"] == "UNAPPROVED_RAW_MARKER"
     assert "EXECUTIVE_LENGTH_INVALID" in payload["reason_codes"]
+
+
+def test_glossary_acronyms_do_not_trigger_instrument_route_ambiguous():
+    prepared = prepare_verified_sources([{
+        "label": "PROJECT DOCUMENT",
+        "name": "Nigeria_ACReSAL_PAD.pdf",
+        "raw_text": (
+            "Abbreviations and Acronyms\n"
+            "IPF    Investment Project Financing\n"
+            "PforR  Program-for-Results\n"
+            "DPF    Development Policy Financing\n\n"
+            "I. STRATEGIC CONTEXT\n"
+            "This Investment Project Financing (IPF) operation supports watershed restoration."
+        ),
+    }], maximum_chars=12000)
+    context = resolve_verified_operation_context(prepared)
+    assert context.instrument_type == "IPF"
+    assert "INSTRUMENT_ROUTE_AMBIGUOUS" not in context.warning_codes
+
+
+def test_french_document_and_instrument_markers_resolve():
+    prepared = prepare_verified_sources([{
+        "label": "PROJECT DOCUMENT",
+        "name": "Tchad_Document_Projet.pdf",
+        "raw_text": (
+            "Document d'évaluation de projet\n"
+            "Instrument de financement: Financement de projets d'investissement\n"
+            "I. CONTEXTE STRATÉGIQUE\n"
+            "Ce financement de projets d'investissement appuie la résilience rurale au Tchad."
+        ),
+    }], maximum_chars=12000)
+    context = resolve_verified_operation_context(prepared)
+    assert context.document_type == "PAD"
+    assert context.instrument_type == "IPF"
+
+
+def test_pdf_datasheet_grid_resolves_ipf_past_8000_chars():
+    prepared = prepare_verified_sources([{
+        "label": "PROJECT DOCUMENT",
+        "name": "ENRM_Nigeria_ACReSAL_P175237_PAD_2021.pdf",
+        "raw_text": (
+            ("Abbreviations and Acronyms\nIPF Investment Project Financing\nPforR Program for Results\n")
+            + ("Background filler sentence. " * 400) + "\n\n"
+            + "Project ID Financing Instrument Environmental and Social Risk Classification \n"
+            + "P175237 Investment Project \nFinancing High \n\n"
+            + ("Climate risk resilience hazard adaptation mitigation flood drought. " * 120)
+            + "Later narrative mentioning SFTAS Program for Results (PforR) and DPF.\n"
+        ),
+    }], maximum_chars=4000)
+    context = resolve_verified_operation_context(prepared)
+    assert context.instrument_type == "IPF"
+    assert "INSTRUMENT_ROUTE_UNRESOLVED" not in context.warning_codes

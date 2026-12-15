@@ -26,7 +26,7 @@
   }
 
   function noticeText() {
-    return state.notice || NOTICE_PUBLIC;
+    return state.allowInternal ? state.notice : (state.notice || NOTICE_PUBLIC);
   }
 
   function record(name, level, override) {

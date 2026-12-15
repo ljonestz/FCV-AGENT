@@ -135,7 +135,7 @@ h1 strong{font-weight:600;color:var(--blue)}
       WBG FCV Analytics Unit
     </div>
     <h1>FCV Sensitivity Project Screener<br><strong>Architecture Overview</strong></h1>
-    <p class="hdr-sub">How the tool processes project documents through a four-stage LLM-assisted FCV analysis pipeline to produce a Recommendations Note for Task Team Leaders.</p>
+    <p class="hdr-sub">How the tool processes project documents through a three-stage LLM-assisted FCV analysis pipeline to produce a Recommendations Note for Task Team Leaders.</p>
   </div>
   <div class="hdr-right">
     <strong>Internal · Pilot Version</strong>
@@ -234,8 +234,8 @@ h1 strong{font-weight:600;color:var(--blue)}
   </div>
 </div>
 
-<!-- ══ 3. FOUR STAGES ══ -->
-<div class="section-label">3 · Four-Stage Analysis Pipeline</div>
+<!-- ══ 3. THREE STAGES ══ -->
+<div class="section-label">3 · Three-Stage Analysis Pipeline</div>
 <div class="stages-row">
 
   <!-- Stage 1 -->
@@ -276,7 +276,7 @@ h1 strong{font-weight:600;color:var(--blue)}
       <div class="stage-name">Recommendations Note</div>
     </div>
     <div class="stage-body">
-      <div class="stage-what">Generates a collegial peer-review memo for the TTL with strategic priorities, PAD language, and implementation guidance. Includes a Go Deeper section for each priority.</div>
+      <div class="stage-what">Writes a collegial note for the TTL: an executive summary, then a detailed note with ranked priority actions, suggested text for the project document, a due-diligence checklist and a supervision watch list.</div>
       <div class="stage-draws">Draws on</div>
       <div class="stage-source"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Stages 1 and 2 outputs</div>
       <div class="stage-source"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> WBG Playbook and FCV Refresh framework</div>
@@ -340,7 +340,7 @@ h1 strong{font-weight:600;color:var(--blue)}
   </div>
   <div>
     <div class="output-title">FCV Recommendations Note for the Task Team Leader</div>
-    <div class="output-desc">A structured peer-review memo (~3,500 words) with: an executive summary and opening assessment; identified strengths and gaps; operational context; 4–5 strategic priorities for preparation; and a technical annex with thematic risk pillars and options to consider. Produced as streaming text, copyable to Word.</div>
+    <div class="output-desc">Two views of one note. The executive summary gives the overall assessment and the priority actions in brief. The detailed note covers the operational context, strengths and potential gaps, FCV risk exposure, sensitivity and responsiveness, up to five ranked priority actions with suggested text, and annexes (due-diligence checklist, supervision watch list, guidance and sources). Download as Word or HTML, or copy.</div>
     <div class="output-tags">
       <span class="output-tag tag-warning">AI-generated — for expert review</span>
       <span class="output-tag tag-warning">Disclaimer prepended automatically</span>
@@ -359,7 +359,7 @@ h1 strong{font-weight:600;color:var(--blue)}
   <div class="legend-item"><div class="legend-dash" style="background:var(--border)"></div> Data flow</div>
   <div class="legend-item" style="margin-left:auto;font-size:11px">
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-    &nbsp;Deployed on Render · Backend: Flask + Python · Frontend: Single-page HTML/JS
+    &nbsp;Hosted on WBG Posit Connect · Backend: Flask + Python · Frontend: Single-page HTML/JS
   </div>
 </div>
 

@@ -61,7 +61,8 @@ def test_drafting_voice(monkeypatch):
 
 def test_drafting_keeps_proposals_visibly_proposed(monkeypatch):
     p = _prompt("drafting_compiler", monkeypatch, "analytical")
-    assert "'The project proposes to'" in p and "never 'will' for anything not already in the document" in p
+    # 2026-12-04: PAD voice; proposal framing is banned and unevidenced actors and timing stay provisional.
+    assert "document's own voice" in p and "'The project proposes to'" in p and "do not give" in p
 
 
 def test_trailing_review_marker_does_not_make_a_draft_incomplete():

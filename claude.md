@@ -27,6 +27,9 @@ a structured recommendations note. Stage 3 renders one Word-aligned browser read
 (`static/fcv_readout.js`) that the Copy control and Share .html export reuse; the
 toolbar offers a single Download report menu (Word / HTML). Management-brief and
 review-packet helpers remain in code but have no toolbar buttons (approved 2026-10-28).
+Since the readout restructure (2026-12-04, `docs/20261204_readout-editorial-rules.md`), each
+route shows an Executive summary tab (copy only) and a Detailed note tab, which is the Word
+download (01 to 04 plus the basis line; Annex A checklist, B watch list, C guidance and sources).
 
 ## Commands
 
@@ -42,6 +45,11 @@ C:/WBG/Python313/python.exe -m flask --app app run
 ```
 
 ## Deployment
+
+> **Default target (owner, 2026-12-04): Posit Connect is the default for all tests and deploys.**
+> Deploy a branch under test with `scripts/20261202_deploy_posit.py --deploy` and validate there.
+> Render (`fcv-agent.onrender.com`, test service `fcv-agent-1`) is kept as a legacy test only;
+> use it only when the owner asks for a legacy check.
 
 - **Service:** `fcv-agent.onrender.com` (Render).
 - **Auto-deploy is OFF** on main after the 2026-10-18 climate incident. Production
@@ -122,7 +130,9 @@ C:/WBG/Python313/python.exe -m flask --app app run
 
 ## Word output conventions
 
-Arial throughout, bold opening sentence per body paragraph, no em dashes,
+Arial throughout, bold opening sentence per body paragraph of two or more sentences
+(one-sentence paragraphs, list items, suggested text and the basis line are not bolded;
+editorial rules 2026-12-04), no em dashes,
 editable headings. Strengths use green accents, potential gaps use light orange.
 Full-width navy running banner is a single header paragraph (shading, negative
 horizontal indents, zero header distance, 42.5 pt exact line height, white text,
@@ -131,6 +141,13 @@ teal border). Default header only — do not create a separate even-page header.
 ## Standing authorisations (given by the project owner, 2026-11-18)
 
 Act on these without asking again; report what was done.
+
+- **Posit Connect (default since 2026-12-04; deploy approval given 2026-12-04):** deploy to the
+  `fcv-screener` content on the owner's behalf with `scripts/20261202_deploy_posit.py --deploy`,
+  without asking each time, for any branch under test or merged work, and run validation
+  there. Report the bundle, build hash and `/health`; roll back by activating an earlier bundle. The owner signs in to Posit (WBG SSO) in the browser; never enter credentials.
+  Keep the run-count discipline (a stated count or cap, one record per run, no reused slot).
+  The Render items below are now legacy and apply only when the owner asks for a Render check.
 
 - **GitHub (`ljonestz/FCV-AGENT` only):** push feature branches, open and edit PRs,
   mark them ready, and merge a PR into `main` (merge commit) once its checks pass and
@@ -178,8 +195,14 @@ Real project documents for offline replay, parser checks and paid validation bat
   required", reader-review or "Preparation route" preambles in browser or Word;
   specific notices (incomplete/partial, smoke, preview evidence, unresolved-route
   drafting gate) stay. Drafting labels are "Suggested Text" / "Suggested Text for an
-  operational instrument"; the optional-priorities advisory sentence accompanies
-  the priorities on every route.
+  operational instrument". Since the readout restructure (2026-12-04, editorial rules), the
+  optional-priorities advisory sentence sits at the top of the detailed note with the caution
+  box, on every route, rather than inside the priorities section.
+- **Climate readout fields travel alongside the reader (2026-12-04).** The executive summary,
+  short titles, "Where in the PAD" and the before-review close come from the climate checklist
+  call (`climate_readout` done field). Never write them into the verified reader: export checks
+  it byte-for-byte against its canonical rebuild (`READER_SNAPSHOT_MISMATCH`). Wording fixes for
+  reader text that points at removed sections are display-only for the same reason.
 - **Climate country bank.** The app pins the qualified 146-country bank (pin
   recorded in the latest journal entry). Approval is permission to use, not
   certification; search results never update the bank.

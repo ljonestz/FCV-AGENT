@@ -53,6 +53,30 @@ def priority_advisory_text(
     )
 
 
+def _replace_em_dashes(text: str) -> str:
+    """Each em dash and the spaces or tabs around it become " - " (linear; CodeQL py/polynomial-redos)."""
+    parts = text.split("\u2014")
+    last = len(parts) - 1
+    for i in range(len(parts)):
+        if i < last:
+            parts[i] = parts[i].rstrip(" \t")
+        if i > 0:
+            parts[i] = parts[i].lstrip(" \t")
+    return " - ".join(parts)
+
+
+def _trailing_abbreviation_token(text: str) -> str:
+    """Leftmost match of [A-Za-z][A-Za-z.]*\\.$ in text, by linear scan, or ''."""
+    if not text.endswith("."):
+        return ""
+    i = len(text)
+    while i > 0 and (text[i - 1].isascii() and (text[i - 1].isalpha() or text[i - 1] == ".")):
+        i -= 1
+    while i < len(text) and text[i] == ".":
+        i += 1
+    return text[i:] if i < len(text) else ""
+
+
 def normalize_display_text(value: Any) -> str:
     """Replace visible em dashes while preserving URLs and code spans."""
     text = str(value)
@@ -63,7 +87,7 @@ def normalize_display_text(value: Any) -> str:
         return f"__FCV_PROTECTED_{len(protected) - 1}__"
 
     text = _PROTECTED_RE.sub(protect, text)
-    text = re.sub(r"[ \t]*\u2014[ \t]*", " - ", text)
+    text = _replace_em_dashes(text)
     for index, original in enumerate(protected):
         text = text.replace(f"__FCV_PROTECTED_{index}__", original)
     return text
@@ -78,10 +102,10 @@ def _inside_protected(index: int, spans: list[tuple[int, int]]) -> bool:
 
 
 def _is_abbreviation(text: str, end: int) -> bool:
-    token_match = re.search(r'[A-Za-z][A-Za-z.]*\.$', text[: end + 1])
-    if not token_match:
+    token = _trailing_abbreviation_token(text[: end + 1])
+    if not token:
         return False
-    token = token_match.group(0).lower()
+    token = token.lower()
     return token in _ABBREVIATIONS or bool(_ABBREVIATION_RE.fullmatch(token))
 
 

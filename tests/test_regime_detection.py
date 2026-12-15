@@ -89,3 +89,22 @@ def test_stage1_prompt_requests_regime_block():
     assert "18 April 2026" in p or "2026-04-18" in p
     assert "1 October 2018" in p or "2018-10-01" in p
     assert "Published" in p and "Public" in p
+    assert "Project Paper" in p and "Program Paper" in p
+    assert "processing_route:" in p
+    assert "td_review_held:" in p and "ir_review_held:" in p
+
+
+def test_extract_regime_context_parses_processing_route_and_gates():
+    block = (
+        "%%%REGIME_CONTEXT_START%%%\n"
+        "ois_creation_date: 2026-05-10\n"
+        "processing_route: two_step\n"
+        "td_review_held: true\n"
+        "ir_review_held: false\n"
+        "%%%REGIME_CONTEXT_END%%%\n"
+    )
+    ctx = app_module.extract_regime_context(block)
+    assert ctx["preparation_regime"] == "new_model"
+    assert ctx["processing_model"] == "two_step"
+    assert ctx["td_review_held"] == "true"
+    assert ctx["ir_review_held"] == "false"

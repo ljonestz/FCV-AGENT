@@ -233,3 +233,15 @@ def test_report_components_keep_brand_advisory_scorecard_links_and_qualification
                 color = run_properties.find(qn("w:color")) if run_properties is not None else None
                 highlighted_runs.append(color.get(qn("w:val")) if color is not None else None)
         assert highlighted_runs == [AMBER_TXT]
+
+
+def test_one_sentence_rating_meaning_is_not_bold_while_two_sentences_is_bold():
+    from fcv_docx_style import Report
+    rep = Report("climate", {"title": "t", "project_line": "p", "running_label": "r", "date": "d",
+                             "classification": "c", "generator": "g", "disclaimer": "x"})
+    rep.rating_segment("FCV Sensitivity", "", meaning=["One sentence description."], first=True)
+    rep.rating_segment("FCV Sensitivity", "", meaning=["First sentence. Second sentence."], first=False)
+    one_runs = [r for p in rep.doc.paragraphs if "One sentence description." in p.text for r in p.runs]
+    two_runs = [r for p in rep.doc.paragraphs if "First sentence." in p.text for r in p.runs]
+    assert one_runs and one_runs[0].bold is False
+    assert two_runs and two_runs[0].bold is True

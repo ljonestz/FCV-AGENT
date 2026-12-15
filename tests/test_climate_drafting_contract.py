@@ -699,3 +699,38 @@ def test_hybrid_ipf_terms_need_component_scope_and_matching_evidence():
     assert "INSTRUMENT_TERMINOLOGY_MISMATCH" in codes(replace(candidate, decision="Apply the ESCP to the whole program."), ctx)
     assert "INSTRUMENT_TERMINOLOGY_MISMATCH" in codes(replace(candidate, decision="Update the IPF component ESCP. Apply ESS1 to the program."), ctx)
     assert "INSTRUMENT_TERMINOLOGY_MISMATCH" in codes(candidate, replace(ctx, instrument_type="DPF"))
+
+
+def test_pcu_fact_preserves_project_coordination_unit_and_modifier_phrase_is_grammatical():
+    pcu_ctx = replace(_context(), project_fact_text={"PF-099": "The central PCU in Damascus coordinates implementation."})
+    cand = replace(
+        _candidate(),
+        current_document_drafting=_draft(text="The Project Coordination Unit will monitor delivery. " * 12),
+    )
+    normalized, repairs = normalize_unverified_drafting_actor(cand, pcu_ctx)
+    assert repairs == ()
+    assert "Project Coordination Unit" in normalized.current_document_drafting.text
+
+    no_pcu_ctx = _context()
+    cand_unbacked = replace(
+        _candidate(),
+        narrative="Ministry project coordination unit oversees sites.",
+        current_document_drafting=_draft(text="The Project Coordination Unit will monitor delivery. " * 12),
+    )
+    norm_unbacked, repairs_unbacked = normalize_unverified_drafting_actor(cand_unbacked, no_pcu_ctx)
+    assert repairs_unbacked == ("DRAFTING_ACTOR_GENERALIZED",)
+    assert "Project Responsible" not in norm_unbacked.current_document_drafting.text
+    assert "Ministry responsible" not in norm_unbacked.narrative
+    assert "the responsible unit" in norm_unbacked.current_document_drafting.text.lower()
+
+
+def test_unsupported_subcomponent_number_replaces_whole_label_cleanly():
+    text = (
+        "Carry out safeguards screening under Subcomponent 3.2 across all target districts "
+        "to protect local communities and maintain fair access during construction. " * 3
+    )
+    cand = replace(_candidate(), current_document_drafting=_draft(text=text), supported_numeric_tokens=())
+    normalized, repairs = normalize_unsupported_drafting_precision(cand)
+    assert repairs == ("DRAFTING_UNSUPPORTED_PRECISION_REMOVED",)
+    assert "under Subcomponent across" not in normalized.current_document_drafting.text
+    assert "under the relevant subcomponent" in normalized.current_document_drafting.text

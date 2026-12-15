@@ -74,8 +74,33 @@ _SUMMARY_ENTITY_RE = re.compile(
     r"\b(?:[A-Z][a-z]+(?:[-'][A-Za-z]+)?(?:\s+[A-Z][a-z]+(?:[-'][A-Za-z]+)?)+)\b"
 )
 _SUMMARY_MARKUP_RE = re.compile(
-    r"<[^>]+>|`|\*\*|__|~~|\[[^\]]+\]\([^)]+\)|(?:^|\n)[#>*-]\s+[^\n]*|(?:^|\n)\d+\.\s|(?:^|\s)_[^_]+_|(?:^|\s)\*[^*]+\*"
+    r"`|\*\*|__|~~|(?:^|\n)[#>*-]\s|(?:^|\n)\d+\.\s|(?:^|\s)_[^_]+_|(?:^|\s)\*[^*]+\*"
 )
+
+
+def _has_summary_markup(text: str) -> bool:
+    """Markup test: _SUMMARY_MARKUP_RE plus an HTML tag (<...>) or a Markdown link ([...](...)).
+
+    The tag and link parts were regex alternatives <[^>]+> and \\[[^\\]]+\\]\\([^)]+\\); they are scanned
+    here in linear time (CodeQL py/polynomial-redos) with the same result."""
+    if _SUMMARY_MARKUP_RE.search(text):
+        return True
+    n = len(text)
+    # nxt[c][i]: index of the first character c at or after i (n if none).
+    nxt = {c: [n] * (n + 1) for c in ">])"}
+    for i in range(n - 1, -1, -1):
+        for c, arr in nxt.items():
+            arr[i] = i if text[i] == c else arr[i + 1]
+    for i, ch in enumerate(text):
+        if ch == "<" and nxt[">"][i + 1] < n and nxt[">"][i + 1] >= i + 2:
+            return True
+        if ch == "[":
+            close = nxt["]"][i + 1]
+            if close < n and close >= i + 2 and close + 1 < n and text[close + 1] == "(":
+                paren = nxt[")"][close + 2]
+                if paren < n and paren >= close + 3:
+                    return True
+    return False
 
 
 def _summary_strings(value: object):
@@ -150,7 +175,7 @@ def validate_summary_overview(
         return reject("SUMMARY_PARAGRAPH_COUNT")
     if any(not isinstance(item, str) or not item.strip() for item in raw):
         return reject("SUMMARY_PARAGRAPH_EMPTY_OR_TYPE")
-    if any(_SUMMARY_MARKUP_RE.search(item) for item in raw):
+    if any(_has_summary_markup(item) for item in raw):
         return reject("SUMMARY_MARKUP")
     paragraphs = [_summary_normalize(item) for item in raw]
     # Native prose uses editorial targets, with a separate runaway-output ceiling.
@@ -159,7 +184,7 @@ def validate_summary_overview(
     minimum_words, maximum_words = (1, 700) if semantic_review_required else (100, 230)
     if not minimum_words <= sum(len(item.split()) for item in paragraphs) <= maximum_words:
         return reject("SUMMARY_WORD_COUNT")
-    if any(_SUMMARY_MARKUP_RE.search(item) for item in paragraphs):
+    if any(_has_summary_markup(item) for item in paragraphs):
         return reject("SUMMARY_MARKUP")
     combined = " ".join(paragraphs).casefold()
     if not semantic_review_required and not any(
@@ -239,7 +264,7 @@ def validate_summary_fragment(
 
     if not isinstance(text, str) or not text.strip():
         return reject("SUMMARY_FRAGMENT_EMPTY")
-    if _SUMMARY_MARKUP_RE.search(text):
+    if _has_summary_markup(text):
         return reject("SUMMARY_MARKUP")
     fragment = _summary_normalize(text)
     if not _summary_sentences(fragment):

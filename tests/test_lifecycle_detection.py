@@ -53,4 +53,23 @@ def test_extract_temporal_context_missing_block_defaults_lifecycle_status_unknow
 
     ctx = extract_temporal_context("no delimiter block here")
     assert ctx["lifecycle_status"] == "Unknown"
+    assert ctx["approval_date_status"] == "unknown"
     assert ctx["error"] is True
+
+
+def test_extract_temporal_context_parses_approval_date_status():
+    from app import extract_temporal_context
+
+    text = (
+        "%%%TEMPORAL_CONTEXT_START%%%\n"
+        "approval_date: 2025-11\n"
+        "approval_date_status: planned\n"
+        "closing_date: 2030-06\n"
+        "safeguards_framework: ESF\n"
+        "other_temporal_markers: None identified\n"
+        "lifecycle_status: active\n"
+        "%%%TEMPORAL_CONTEXT_END%%%\n"
+    )
+    ctx = extract_temporal_context(text)
+    assert ctx["approval_date_status"] == "planned"
+    assert "isFinalizedPAD()" in open("index.html", encoding="utf-8").read()

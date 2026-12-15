@@ -10,6 +10,7 @@ import ipaddress
 import re
 import unicodedata
 from collections.abc import Iterable
+from datetime import datetime, timezone
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
@@ -81,6 +82,20 @@ TRUSTED_HOSTS: dict[str, tuple[str, ...]] = {
 _GOVERNMENT_RE = re.compile(r"\.(?:gov|gouv|go|gob|gv)(?:\.[a-z]{2})?$")
 _ACADEMIC_RE = re.compile(r"\.(?:edu(?:\.[a-z]{2})?|ac\.[a-z]{2})$")
 _RELATIVE_DATE_RE = re.compile(r"\b(?:hours?|days?|weeks?|months?|years?)\s+ago\b", re.IGNORECASE)
+_NON_PUBLIC_SUFFIXES: tuple[str, ...] = (
+    ".local", ".internal", ".localhost", ".localdomain",
+    ".corp", ".lan", ".home", ".home.arpa", ".intranet", ".private",
+)
+_CDN_ASSET_SUFFIXES: tuple[str, ...] = (
+    "cloudfront.net", "akamaihd.net", "akamaized.net", "fastly.net",
+    "fastlylb.net", "edgecastcdn.net", "azureedge.net", "edgesuite.net",
+    "edgekey.net",
+)
+_CDN_EXACT_HOSTS = frozenset({"storage.googleapis.com"})
+_YEAR_PREFIX_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
+_RECOVER_DATE_RE = re.compile(
+    r"(?:^|[^\d])((?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])(?:[-/](?:0?[1-9]|[12]\d|3[01]))?)(?:$|[^\d])"
+)
 
 
 def _value(item: Any, name: str, default: Any = None) -> Any:
@@ -113,8 +128,10 @@ def safe_public_url(value: Any) -> str:
         return ""
     if parsed.username or parsed.password:
         return ""
+    if "%" in hostname or "%" in (parsed.netloc or ""):
+        return ""
     if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(
-        (".local", ".internal", ".localhost")
+        _NON_PUBLIC_SUFFIXES
     ):
         return ""
     try:
@@ -131,12 +148,33 @@ def safe_public_url(value: Any) -> str:
     return url
 
 
+def _valid_pub_year(text: str) -> bool:
+    match = _YEAR_PREFIX_RE.search(text)
+    if not match:
+        return True
+    year = int(match.group(1))
+    max_year = datetime.now(timezone.utc).year + 1
+    return 1990 <= year <= max_year
+
+
 def publication_date(item: Any) -> str:
-    """Return the first absolute date field; relative ages are skipped."""
+    """Return the first bounded absolute date field, or recover one from url/title."""
     for name in ("publication_date", "published_date", "date", "page_age"):
         value = _string(_value(item, name), 80)
-        if value and not _RELATIVE_DATE_RE.search(value):
+        if value and not _RELATIVE_DATE_RE.search(value) and _valid_pub_year(value):
             return value
+    for name in ("url", "title"):
+        candidate_src = _string(_value(item, name), 400)
+        if not candidate_src:
+            continue
+        m = _RECOVER_DATE_RE.search(candidate_src)
+        if m:
+            candidate = m.group(1).replace("/", "-")
+            if _valid_pub_year(candidate):
+                return candidate
+        ym = _YEAR_PREFIX_RE.search(candidate_src)
+        if ym and _valid_pub_year(ym.group(1)):
+            return ym.group(1)
     return ""
 
 
@@ -148,6 +186,124 @@ _OFFICIAL_PREFIX_RE = re.compile(
 )
 _SUDAN_RE = r"(?<![a-z0-9-])(?<!south )sudan(?![a-z0-9-])"
 _SOUTH_SUDAN_RE = r"south[\s-]+sudan"
+
+# Adjective and people forms by country key (2026-12-04, after the CPF Screener research audit): a passage
+# about "Ethiopian forces" is about Ethiopia even when it never writes "Ethiopia". The plural "s" is added
+# by the pattern. Ambiguous forms are left out on purpose: "Congolese" (both Congos), "Indian", "Central
+# African", "Dominican". Neighbour guards stay in _country_regex (Guinean / Bissau-Guinean, Nigerian /
+# Nigerien, Sudanese / South Sudanese).
+COUNTRY_DEMONYMS: dict[str, tuple[str, ...]] = {
+    "afghanistan": ("afghan", "afghani"),
+    "albania": ("albanian",),
+    "algeria": ("algerian",),
+    "angola": ("angolan",),
+    "armenia": ("armenian",),
+    "azerbaijan": ("azerbaijani",),
+    "bangladesh": ("bangladeshi",),
+    "benin": ("beninese", "beninois", "beninoise"),
+    "bolivia": ("bolivian",),
+    "bosnia and herzegovina": ("bosnian", "herzegovinian"),
+    "burkina faso": ("burkinabe",),
+    "burundi": ("burundian", "burundais", "burundaise"),
+    "cambodia": ("cambodian",),
+    "cameroon": ("cameroonian", "camerounais", "camerounaise"),
+    "central african republic": ("centrafricain", "centrafricaine"),
+    "chad": ("chadian", "tchadien", "tchadienne"),
+    "colombia": ("colombian",),
+    "comoros": ("comorian", "comorien", "comorienne"),
+    "cote d'ivoire": ("ivorian", "ivoirien", "ivoirienne"),
+    "djibouti": ("djiboutian", "djiboutien", "djiboutienne"),
+    "ecuador": ("ecuadorian",),
+    "egypt": ("egyptian",),
+    "el salvador": ("salvadoran", "salvadorean"),
+    "eritrea": ("eritrean",),
+    "ethiopia": ("ethiopian",),
+    "gambia": ("gambian",),
+    "the gambia": ("gambian",),
+    "georgia": ("georgian",),
+    "ghana": ("ghanaian",),
+    "guatemala": ("guatemalan",),
+    "haiti": ("haitian", "haitien", "haitienne"),
+    "honduras": ("honduran",),
+    "indonesia": ("indonesian",),
+    "iran": ("iranian",),
+    "iraq": ("iraqi",),
+    "jordan": ("jordanian",),
+    "kenya": ("kenyan",),
+    "kosovo": ("kosovar", "kosovan"),
+    "kyrgyz republic": ("kyrgyz", "kyrgyzstani"),
+    "kyrgyzstan": ("kyrgyz", "kyrgyzstani"),
+    "lao pdr": ("lao", "laotian"),
+    "lao people's democratic republic": ("lao", "laotian"),
+    "laos": ("lao", "laotian"),
+    "lebanon": ("lebanese", "libanais", "libanaise"),
+    "liberia": ("liberian",),
+    "libya": ("libyan",),
+    "madagascar": ("malagasy", "malgache"),
+    "malawi": ("malawian",),
+    "mali": ("malian", "malien", "malienne"),
+    "mauritania": ("mauritanian", "mauritanien", "mauritanienne"),
+    "mexico": ("mexican",),
+    "moldova": ("moldovan",),
+    "morocco": ("moroccan", "marocain", "marocaine"),
+    "mozambique": ("mozambican",),
+    "myanmar": ("burmese",),
+    "namibia": ("namibian",),
+    "nepal": ("nepali", "nepalese"),
+    "nicaragua": ("nicaraguan",),
+    "pakistan": ("pakistani",),
+    "papua new guinea": ("papua new guinean",),
+    "peru": ("peruvian",),
+    "philippines": ("filipino", "philippine"),
+    "rwanda": ("rwandan",),
+    "senegal": ("senegalese", "senegalais", "senegalaise"),
+    "sierra leone": ("sierra leonean",),
+    "solomon islands": ("solomon islander",),
+    "somalia": ("somali",),
+    "sri lanka": ("sri lankan",),
+    "syria": ("syrian",),
+    "syrian arab republic": ("syrian",),
+    "tajikistan": ("tajik", "tajikistani"),
+    "tanzania": ("tanzanian",),
+    "timor-leste": ("timorese",),
+    "timor leste": ("timorese",),
+    "togo": ("togolese", "togolais", "togolaise"),
+    "tunisia": ("tunisian", "tunisien", "tunisienne"),
+    "turkiye": ("turkish",),
+    "turkey": ("turkish",),
+    "uganda": ("ugandan",),
+    "ukraine": ("ukrainian",),
+    "uzbekistan": ("uzbek", "uzbekistani"),
+    "venezuela": ("venezuelan",),
+    "west bank and gaza": ("palestinian",),
+    "yemen": ("yemeni",),
+    "zambia": ("zambian",),
+    "zimbabwe": ("zimbabwean",),
+}
+# Phrases that use a demonym for a place in another country; removed before the target is matched.
+_DEMONYM_EXCLUDE: dict[str, tuple[str, ...]] = {
+    "somalia": (r"somali[\s-]+region(?:al)?(?:[\s-]+state)?",),
+}
+
+
+def _form_pattern(form: str) -> str:
+    """Whole-word pattern for one adjective or people form, with an optional plural "s"."""
+    escaped = r"[\s-]+".join(re.escape(part) for part in form.split())
+    return rf"(?<![a-z0-9-]){escaped}s?(?![a-z0-9-])"
+
+
+def _demonym_patterns(key: str) -> list[str]:
+    return [_form_pattern(form) for form in COUNTRY_DEMONYMS.get(key, ())]
+
+
+# "Somali refugees in Dadaab, Kenya" is about the host country: a demonym naming displaced or diaspora
+# people is removed before the target is matched (2026-12-04 review). The country name still counts.
+_DISPLACED_NOUNS = r"(?:refugees?|asylum[\s-]+seekers?|diaspora|migrants?|exiles?|nationals)"
+
+
+def _displaced_phrases(key: str) -> list[str]:
+    return [_form_pattern(form)[:-len("(?![a-z0-9-])")] + r"[\s-]+" + _DISPLACED_NOUNS
+            for form in COUNTRY_DEMONYMS.get(key, ())]
 
 
 def _country_key(country: str) -> str:
@@ -171,48 +327,89 @@ def _country_key(country: str) -> str:
 
 def _country_regex(country: str) -> tuple[list[str], list[str]]:
     key = _country_key(country)
-    if key in {"guinea", "republic of guinea", "guinea conakry"}:
-        return [r"(?<![a-z0-9-])guinea(?![a-z0-9-])"], [
+    if key in {"guinea", "republic of guinea", "guinea conakry", "guinee"}:
+        return [
+            r"(?<![a-z0-9-])guinea(?![a-z0-9-])",
+            _form_pattern("guinean"),
+            r"(?<![a-z0-9-])guinee(?![a-z0-9-])",
+            _form_pattern("guineen"),
+            _form_pattern("guineenne"),
+        ], [
             r"guinea[\s-]+bissau",
+            r"guinee[\s-]+bissau",
             r"equatorial[\s-]+guinea",
+            r"guinee[\s-]+equatoriale",
             r"papua[\s-]+new[\s-]+guinea",
+            r"papouasie[\s-]+nouvelle[\s-]+guinee",
+            r"bissau[\s-]+guinean",
+            r"bissau[\s-]+guineen",
+            r"bissau[\s-]+guineenne",
         ]
     if key in {"nigeria", "federal republic of nigeria"}:
-        return [r"(?<![a-z0-9-])nigeria(?![a-z0-9-])"], [r"(?<![a-z0-9-])niger(?![a-z0-9-])"]
-    if key in {"guinea bissau", "republic of guinea bissau"}:
-        return [r"guinea[\s-]+bissau", r"bissau"], []
+        return [r"(?<![a-z0-9-])nigeria(?![a-z0-9-])", _form_pattern("nigerian")], [
+            r"(?<![a-z0-9-])niger(?![a-z0-9-])", _form_pattern("nigerien"), _form_pattern("nigerienne")]
+    if key in {"guinea bissau", "republic of guinea bissau", "guinee bissau"}:
+        return [r"guinea[\s-]+bissau", r"guinee[\s-]+bissau", r"bissau"], []  # "bissau" also covers "Bissau-Guinean"
     if key in {"niger", "republic of niger"}:
-        return [r"(?<![a-z0-9-])niger(?![a-z0-9-])"], [r"nigeria"]
+        return [
+            r"(?<![a-z0-9-])niger(?![a-z0-9-])",
+            _form_pattern("nigerien"),
+            _form_pattern("nigerienne"),
+        ], [r"nigeria"]
     if key in {
         "democratic republic of the congo", "democratic republic of congo",
         "drc", "dr congo", "congo kinshasa",
+        "republique democratique du congo", "rdc", "rd congo",
     }:
         return [
             r"democratic[\s-]+republic[\s-]+(?:of[\s-]+(?:the[\s-]+)?)?congo",
-            r"(?<![a-z0-9-])drc(?![a-z0-9-])", r"dr[\s-]+congo",
+            r"republique[\s-]+democratique[\s-]+du[\s-]+congo",
+            r"(?<![a-z0-9-])(?:drc|rdc)(?![a-z0-9-])",
+            r"(?:dr|rd)[\s-]+congo",
             r"congo[\s-]+kinshasa",
         ], [
             r"republic[\s-]+of[\s-]+the[\s-]+congo",
+            r"republique[\s-]+du[\s-]+congo",
             r"congo[\s-]+brazzaville", r"brazzaville",
         ]
-    if key in {"republic of the congo", "republic of congo", "congo brazzaville", "congo"}:
+    if key in {"republic of the congo", "republic of congo", "congo brazzaville", "congo", "republique du congo"}:
         return [
             r"republic[\s-]+of[\s-]+the[\s-]+congo",
-            r"republic[\s-]+of[\s-]+congo", r"congo[\s-]+brazzaville",
+            r"republic[\s-]+of[\s-]+congo",
+            r"republique[\s-]+du[\s-]+congo",
+            r"congo[\s-]+brazzaville",
             r"(?<![a-z0-9-])brazzaville(?![a-z0-9-])",
         ], [
             r"democratic[\s-]+republic[\s-]+(?:of[\s-]+(?:the[\s-]+)?)?congo",
-            r"(?<![a-z0-9-])drc(?![a-z0-9-])", r"congo[\s-]+kinshasa",
+            r"republique[\s-]+democratique[\s-]+du[\s-]+congo",
+            r"(?<![a-z0-9-])(?:drc|rdc)(?![a-z0-9-])", r"congo[\s-]+kinshasa",
             r"kinshasa",
         ]
     if key in {"sudan", "the sudan", "republic of sudan", "republic of the sudan"}:
-        return [_SUDAN_RE], [_SOUTH_SUDAN_RE]
-    if key in {"south sudan", "republic of south sudan"}:
-        return [_SOUTH_SUDAN_RE], [_SUDAN_RE]
+        return [
+            _SUDAN_RE, r"(?<![a-z0-9-])soudan(?![a-z0-9-])",
+            r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])",
+        ], [_SOUTH_SUDAN_RE, r"soudan[\s-]+du[\s-]+sud"]
+    if key in {"south sudan", "republic of south sudan", "soudan du sud"}:
+        return [_SOUTH_SUDAN_RE, r"soudan[\s-]+du[\s-]+sud"], [
+            _SUDAN_RE, r"(?<![a-z0-9-])(?<!south )(?<!south-)sudanese(?![a-z0-9-])"]
     # Official long forms ("Republic of Yemen") are matched by their short name.
     key = _OFFICIAL_PREFIX_RE.sub("", key) or key
     escaped = r"[\s-]+".join(re.escape(part) for part in key.split())
-    return [rf"(?<![a-z0-9-]){escaped}(?![a-z0-9-])"], []
+    extra = {
+        "chad": [r"(?<![a-z0-9-])tchad(?![a-z0-9-])"],
+        "cameroon": [r"(?<![a-z0-9-])cameroun(?![a-z0-9-])"],
+        "central african republic": [
+            r"republique[\s-]+centrafricaine",
+            r"(?<![a-z0-9-])centrafrique(?![a-z0-9-])",
+        ],
+        "mauritania": [r"(?<![a-z0-9-])mauritanie(?![a-z0-9-])"],
+        "comoros": [r"(?<![a-z0-9-])comores(?![a-z0-9-])"],
+        "morocco": [r"(?<![a-z0-9-])maroc(?![a-z0-9-])"],
+        "tunisia": [r"(?<![a-z0-9-])tunisie(?![a-z0-9-])"],
+        "lebanon": [r"(?<![a-z0-9-])liban(?![a-z0-9-])"],
+    }.get(key, [])
+    return [rf"(?<![a-z0-9-]){escaped}(?![a-z0-9-])", *extra, *_demonym_patterns(key)], []
 
 
 def _mentions(text: str, patterns: list[str]) -> bool:
@@ -243,6 +440,9 @@ def _target_mentions(
         )
         for pattern in drc_patterns:
             folded = re.sub(pattern, " ", folded)
+    short = _OFFICIAL_PREFIX_RE.sub("", key) or key
+    for pattern in (*_DEMONYM_EXCLUDE.get(short, ()), *_displaced_phrases(short)):
+        folded = re.sub(pattern, " ", folded)
     return any(re.search(pattern, folded) for pattern in target_patterns)
 
 
@@ -282,7 +482,12 @@ def is_denied(url: str) -> bool:
     # Any blogspot.<tld> variant (blogspot.co.uk, x.blogspot.fr): a 'blogspot'
     # label followed by at least one more label. Label split, no regex (ReDoS).
     labels = host.split(".")
-    return _host_matches(host, DENIED_HOST_SUFFIXES) or "blogspot" in labels[:-1]
+    return (
+        _host_matches(host, DENIED_HOST_SUFFIXES)
+        or _host_matches(host, _CDN_ASSET_SUFFIXES)
+        or host in _CDN_EXACT_HOSTS
+        or "blogspot" in labels[:-1]
+    )
 
 
 def source_type(url: str) -> str:

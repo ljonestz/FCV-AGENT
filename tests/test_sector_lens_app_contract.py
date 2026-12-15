@@ -2502,9 +2502,11 @@ def test_verified_climate_ui_contract_is_ranked_and_multidimensional():
     assert "climate_sensitivity_rating" in module
     assert "judgments" in module
     assert "Does the project address interacting climate and FCV risks" in module
-    assert "Priority Actions for the Task Team" in module
-    assert "Smaller Points to Check During Preparation" in module
-    assert "No operational priorities were identified in this assessment. Review the assessment findings and points to check below." in module
+    # Editorial rules 2026-12-04: 04 is "Ranked Operational Priorities" and the Smaller Points section is gone.
+    assert "Ranked Operational Priorities" in module
+    assert "Smaller Points to Check During Preparation" not in module
+    assert "No operational priorities were identified in this assessment." in module
+    assert "Review the assessment findings and points to check below." not in module
     assert "priority_summary" in module and "Number(a.rank)" in module
     assert "High priority" not in module
     assert "current_document_drafting" in module
@@ -2512,10 +2514,11 @@ def test_verified_climate_ui_contract_is_ranked_and_multidimensional():
     assert "'Suggested Text'" in module
     assert "Suggested Text for an operational instrument" in module
     assert "Suggested drafting" not in module
-    assert "Practical considerations" in module
+    assert "Implementation note" in module and "Practical considerations" not in module
     assert "Evidence key" not in module and "Run diagnostics" not in module and "Evidence status:" not in module
     assert "drafting_language" not in module and "recommendation_reason_codes" not in module
-    assert "Limitations" in module
+    # The Limitations section is replaced by the grey basis line at the end of the note.
+    assert "fr-basis" in module and 'class="fr-section fr-limits-sec' not in module
     assert ".fr-pc-hdr{" in html and "@media(max-width:760px)" in html
 
 
@@ -2633,11 +2636,12 @@ def test_verified_climate_docx_route_uses_canonical_reader():
     document = Document(io.BytesIO(response.data))
     text = _docx_text(document)
     assert not _docx_contains(text, "Core climate-FCV questions")
-    assert _docx_contains(text, "Assessment findings")
+    assert _docx_contains(text, "Overall Assessment")  # 02 Assessment Findings is omitted when the reader has none
     assert _docx_contains(text, "Candidate country evidence: preview; not approved.")
     assert _docx_contains(text, "Smoke test: validates workflow completion only")
-    assert _docx_contains(text, "Relevant WBG guidance for this project")
-    assert _docx_contains(text, "Limitations")
+    assert _docx_contains(text, "Annex C. Guidance and sources")
+    assert not _docx_contains(text, "Relevant WBG guidance for this project")
+    assert not _docx_contains(text, "Limitations")
     assert "FORGED" not in text
 
 

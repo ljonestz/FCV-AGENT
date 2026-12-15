@@ -11,6 +11,7 @@ from typing import Any
 from docx import Document
 from docx.shared import Mm, Pt, RGBColor
 
+from fcv_docx_style import strip_xml_illegal
 from fcv_presentation import normalize_display_text, split_first_sentence
 from fcv_word_style import style_fcv_word_document
 
@@ -33,7 +34,7 @@ DETAIL_NOTE = (
 def _text(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("A complete validated management brief is required.")
-    return normalize_display_text(value.strip())
+    return strip_xml_illegal(normalize_display_text(value.strip()))
 
 
 def _html_body(text: str, *, label: str = "") -> str:
@@ -135,9 +136,9 @@ def render_management_brief_html(readout: dict, priorities: list) -> str:
 def _paragraph(document, text: str, *, label: str = "", style=None):
     """Add an editable paragraph with a bold first sentence and plain remainder."""
     paragraph = document.add_paragraph(style=style)
-    first, remainder = split_first_sentence(normalize_display_text(text))
+    first, remainder = split_first_sentence(strip_xml_illegal(normalize_display_text(text)))
     if label:
-        paragraph.add_run(normalize_display_text(label) + " ").bold = True
+        paragraph.add_run(strip_xml_illegal(normalize_display_text(label)) + " ").bold = True
     if first:
         paragraph.add_run(first).bold = True
     if remainder:
@@ -186,7 +187,7 @@ def render_management_brief_docx(readout: dict, priorities: list) -> bytes:
         gap_paragraph.paragraph_format.keep_together = True
     document.add_heading("Suggested priorities", level=1)
     for number, card in enumerate(brief["priorities"], 1):
-        document.add_heading(f'{number}. {card["title"]}', level=2)
+        document.add_heading(f'{number}. {strip_xml_illegal(card["title"])}', level=2)
         action = _paragraph(
             document,
             card["action"],

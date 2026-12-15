@@ -123,7 +123,7 @@ def test_get_dpf_slice_injects_prior_action_guidance():
 
     slice_dpf = get_dpf_slice("DPO")
     assert "prior action" in slice_dpf.lower()
-    assert "OPS5.02-POL.120" in slice_dpf
+    assert "OPS5.02-POL.121" in slice_dpf  # POL.120 retired 13 July 2026
 
 
 def test_dpf_guides_and_prompts_are_present():
@@ -132,7 +132,7 @@ def test_dpf_guides_and_prompts_are_present():
 
     guide = background_docs.DPF_MODULE_GUIDE
     assert "prior action" in guide.lower()
-    assert "OPS5.02-POL.120" in guide
+    assert "OPS5.02-POL.121" in guide  # POL.120 retired 13 July 2026
     assert "OP 2.30" in guide
     assert "PSIA" in guide
     assert "macroeconomic" in guide.lower()

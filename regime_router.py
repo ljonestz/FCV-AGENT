@@ -130,6 +130,7 @@ def classify_es_regime(
     af_exclusively_cost_overrun_or_gap: bool = False,
     preparation_regime: Optional[str] = None,
     ois_creation_date: Optional[dt.date] = None,
+    phase_instrument: str | None = None,
 ) -> str:
     """E&S regime router [OPS5.03-DIR.123 §III.A ¶1; ESF Policy ¶7/fn12/¶63/fn1].
 
@@ -145,7 +146,19 @@ def classify_es_regime(
     """
     inst = _norm(instrument)
     if inst == "mpa":
-        return "UNRESOLVED"
+        # Each MPA phase is itself an IPF, PforR or DPF, and the ESF risk classification applies
+        # to a Project under an MPA Program (OPS5.03-POL.130 para 24): route on the phase's own
+        # instrument when it is known, otherwise stay UNRESOLVED (2026-12-07 OPCS cross-check).
+        phase = _norm(phase_instrument)
+        if not phase or phase in {"mpa", "unknown"}:
+            return "UNRESOLVED"
+        return classify_es_regime(
+            phase, concept_decision_date,
+            op_bp_4_03_applies=op_bp_4_03_applies, is_af=is_af,
+            parent_under_safeguard_policies=parent_under_safeguard_policies,
+            af_exclusively_cost_overrun_or_gap=af_exclusively_cost_overrun_or_gap,
+            preparation_regime=preparation_regime, ois_creation_date=ois_creation_date,
+        )
     # (A) non-IPF -> route to the instrument's own E&S provisions.
     if inst not in {"ipf", "ipf-ddo", "ta", ""}:
         return "INSTRUMENT_SPECIFIC"
@@ -215,17 +228,48 @@ _TIMING_REMAP_TO_NEW = {
 }
 
 
-def resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str) -> str:
+_ONE_STEP_MODELS = {"one_step", "one_review"}
+_TWO_STEP_ONLY = {"before-TD-review", "at-TD-review", "between-TD-and-IR", "before-IR", "at-IR"}
+
+
+_TD_PASSED_REMAP = {"before-TD-review": "before-IR", "at-TD-review": "before-IR"}
+
+
+def resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str,
+                          processing_model: str = "unknown", td_review_held: str = "unknown") -> str:
+    """See _resolve_action_timing; once the Technical Design Review has been held (two-step), a
+    TD-review deadline has passed, so it moves to the Implementation Readiness Review (Chad live
+    run, 2026-12-08)."""
+    value = _resolve_action_timing(raw_timing, preparation_regime, instrument, processing_model)
+    if (_norm(preparation_regime) == "new_model" and _norm(td_review_held) == "true"
+            and _norm(processing_model) not in _ONE_STEP_MODELS):
+        return _TD_PASSED_REMAP.get(value, value)
+    return value
+
+
+def _resolve_action_timing(raw_timing: str, preparation_regime: str, instrument: str,
+                           processing_model: str = "unknown") -> str:
     """Validate/normalise a timing string against the regime vocabulary.
 
     - new-model: if raw is already valid, keep it; else remap a known legacy value;
-      else fall back to 'shortly-after-OIS' (never 'before appraisal').
+      else fall back to 'shortly-after-OIS' (never 'before appraisal'). A one-step operation has
+      no TD or IR review, so the design deadline is the One Review and two-step values are mapped
+      to it; a DPF keeps 'next-series' (its follow-up is the next operation in the series).
     - legacy: keep valid legacy values; unknown -> 'flag-for-preparation'.
     """
     raw = str(raw_timing or "").strip()
+    if _norm(preparation_regime) == "new_model":
+        one_step = _norm(processing_model) in _ONE_STEP_MODELS
+        if raw == "next-series" and _norm(instrument) in {"dpf", "dpo"}:
+            return raw
+        if raw in _NEW_IPF_TIMING:
+            if one_step and raw in _TWO_STEP_ONLY:
+                return "before-One-Review"
+            return raw
+        if raw == "required-before-appraisal" and one_step:
+            return "before-One-Review"
+        return _TIMING_REMAP_TO_NEW.get(raw, "shortly-after-OIS")
     vocab = action_timing_vocab(preparation_regime, instrument)
     if raw in vocab:
         return raw
-    if _norm(preparation_regime) == "new_model":
-        return _TIMING_REMAP_TO_NEW.get(raw, "shortly-after-OIS")
     return raw if raw in _LEGACY_TIMING else "flag-for-preparation"
