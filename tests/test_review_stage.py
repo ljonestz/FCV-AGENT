@@ -109,7 +109,7 @@ def test_checklist_prompt_lists_column_ids_and_forbids_labels():
     for element, _ in rs.CHECKLIST_ELEMENTS:
         assert f'"{element}_ir"' in prompt
     assert "_td\"" not in prompt
-    assert "Use status words only in read." in prompt
+    assert "Do not echo badge status phrases inside note." in prompt
     assert '"read": "largely" | "partly" | "not_evident" | "not_material"' in prompt
     assert "exactly 7 objects" in prompt
     # Stage 2 gets the framing but never the checklist instruction.
@@ -156,7 +156,7 @@ def test_readout_renders_collapsed_checklist_without_labels():
 const html = frApi().renderNormal({{stage3Markdown:'', sensitivitySummary:'S.', responsivenessSummary:'R.',
   priorities:[], riskExposure:{{}}, ddChecklist:{state}}});
 if (!html.includes('Due-Diligence Checklist')) throw new Error('section missing');
-if (!html.match(/<details class="fr-disc" open>/)) throw new Error('checklist should open by default');
+if (!html.includes('<details class="fr-disc">') || html.match(/<details class="fr-disc" open>/)) throw new Error('checklist should be collapsed by default');
 if (!html.includes('Have teams validated the FCV analysis')) throw new Error('question missing');
 if (!html.includes('see Section II')) throw new Error('note missing');
 if (html.includes('Partial:')) throw new Error('status label leaked');

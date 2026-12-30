@@ -604,9 +604,20 @@ class Report:
 
     def _setup_styles(self):
         st = self.doc.styles
+        for base_name in ("Normal", "List Bullet"):
+            if base_name in st:
+                bs = st[base_name]
+                bs.font.name = FONT
+                rf = bs.element.get_or_add_rPr().find(qn("w:rFonts"))
+                if rf is None:
+                    rf = _el("w:rFonts")
+                    bs.element.get_or_add_rPr().insert(0, rf)
+                for a in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+                    rf.set(qn(a), FONT)
+                for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+                    if rf.get(qn(a)) is not None:
+                        del rf.attrib[qn(a)]
         n = st["Normal"]
-        n.font.name = FONT
-        n.element.rPr.rFonts.set(qn("w:eastAsia"), FONT)
         n.font.size = Pt(BODY_SIZE)
         n.font.color.rgb = rgb(BODY_TXT)
         n.paragraph_format.space_after = Pt(6)
