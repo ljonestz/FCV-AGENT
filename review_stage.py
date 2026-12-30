@@ -645,23 +645,26 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
                 "the assessment. Do not frame FCV responsiveness as a mandatory policy requirement." + nl
             )
     note_field_rule = (
-        '"note": "<one flowing prose paragraph of 2 to 3 plain sentences, about 50 to 80 words, '
-        'directly answering the question by weaving in what the documents show (naming the section '
-        'or component), what was not found in the documents supplied, and what the FCV reviewer '
-        'could check, with related priorities in brackets, e.g. (Priorities 1 and 3)>"}'
+        '"note": "<2 or 3 short, separate plain sentences, 50 to 80 words total, directly '
+        'answering the question with related priorities in brackets, e.g. (Priorities 1 and 3)>"}'
         if has_priorities
-        else '"note": "<one flowing prose paragraph of 2 to 3 plain sentences, about 50 to 80 words, '
-        'directly answering the question by weaving in what the documents show (naming the section '
-        'or component), what was not found in the documents supplied, and what the FCV reviewer '
-        'could check; do NOT cite priority numbers because no ranked priorities were produced>"}'
+        else '"note": "<2 or 3 short, separate plain sentences, 50 to 80 words total, directly '
+        'answering the question; do NOT cite priority numbers because no ranked priorities were produced>"}'
     )
     return (
         nl + nl + "DUE-DILIGENCE CHECKLIST (one extra top-level field in the same JSON block)" + nl
         + f'Add "dd_checklist": {count_rule}. Each object is {{"question_id": "<id below>", '
         + '"read": "largely" | "partly" | "not_evident" | "not_material", ' + note_field_rule + "." + nl
-        + "Write note as a single clear, natural prose paragraph that reads smoothly on its own and "
-        + "answers the question directly. Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, "
-        + "headings, or bullet points inside note." + nl
+        + "STYLE FOR note: Write exactly 2 or 3 short, separate sentences (50 to 80 words total). "
+        + "Keep each sentence under about 25 words with at most one or two ideas. Never pack "
+        + "everything into a single long sentence strung together with commas. "
+        + "Open directly with what the project documents show (naming the section or component). "
+        + "Where a gap exists, state plainly what was not found in the documents supplied. "
+        + "Close with a short final sentence naming what the FCV reviewer could confirm next. "
+        + "Write naturally about the operation and its documents (e.g. 'The PID maps...' or "
+        + "'The design reuses...'), not self-referential filler like 'The assessment notes...' or "
+        + "'The Operational Context section says...'. "
+        + "Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, headings, bullet points, or em dashes." + nl
         + stage_rule
         + climate_rule
         + "READS (an indicative first pass for the FCV reviewer to confirm, correct or override; not a "
@@ -670,13 +673,13 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "not_evident); not_evident = nothing on this question was found in the documents supplied; "
         + "not_material = the question does not apply to this operation (say why plainly in note). "
         + "Use not_material rarely." + nl
-        + "RULES: Point to the analysis (a section of this note, a priority, or a named section of the "
-        + "project document) rather than restating it. Frame missing elements as not found in the "
-        + "documents supplied, not as fact about the project. On implementation feasibility, ask "
-        + "whether the Procurement/HEIS, FM and ESF flexibilities for FCV settings have been considered; "
-        + "do not assert that they are absent unless the documents say so. Name political economy "
-        + "analysis under country context or security and elite actors where it matters. Use status "
-        + "words only in read. Do not copy the question text; the interface shows it." + nl
+        + "RULES: Point to the analysis (a priority or a named section of the project document) rather "
+        + "than restating it. Frame missing elements as not found in the documents supplied, not as "
+        + "fact about the project. On implementation feasibility, the final sentence MUST ask whether "
+        + "the Procurement/HEIS, FM and ESF flexibilities for FCV settings have been considered; do not "
+        + "assert that they are absent unless the documents say so. Name political economy analysis "
+        + "under country context or security and elite actors where it matters. Use status words only "
+        + "in read. Do not copy the question text; the interface shows it." + nl
         + "Questions:" + nl + nl.join(rows) + nl
     )
 
