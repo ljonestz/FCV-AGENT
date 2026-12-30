@@ -645,26 +645,32 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
                 "the assessment. Do not frame FCV responsiveness as a mandatory policy requirement." + nl
             )
     note_field_rule = (
-        '"note": "<2 or 3 short, separate plain sentences, 50 to 80 words total, directly '
-        'answering the question with related priorities in brackets, e.g. (Priorities 1 and 3)>"}'
+        '"note": "<2 or 3 crisp plain sentences, 45 to 75 words total, opening with a natural '
+        'indicative verdict and citing relevant priorities in brackets, e.g. (Priorities 1 and 3)>"}'
         if has_priorities
-        else '"note": "<2 or 3 short, separate plain sentences, 50 to 80 words total, directly '
-        'answering the question; do NOT cite priority numbers because no ranked priorities were produced>"}'
+        else '"note": "<2 or 3 crisp plain sentences, 45 to 75 words total, opening with a natural '
+        'indicative verdict; do NOT cite priority numbers because no ranked priorities were produced>"}'
     )
     return (
         nl + nl + "DUE-DILIGENCE CHECKLIST (one extra top-level field in the same JSON block)" + nl
         + f'Add "dd_checklist": {count_rule}. Each object is {{"question_id": "<id below>", '
         + '"read": "largely" | "partly" | "not_evident" | "not_material", ' + note_field_rule + "." + nl
-        + "STYLE FOR note: Write exactly 2 or 3 short, separate sentences (50 to 80 words total). "
-        + "Keep each sentence under about 25 words with at most one or two ideas. Never pack "
-        + "everything into a single long sentence strung together with commas. "
-        + "Open directly with what the project documents show (naming the section or component). "
-        + "Where a gap exists, state plainly what was not found in the documents supplied. "
-        + "Close with a short final sentence naming what the FCV reviewer could confirm next. "
-        + "Write naturally about the operation and its documents (e.g. 'The PID maps...' or "
-        + "'The design reuses...'), not self-referential filler like 'The assessment notes...' or "
-        + "'The Operational Context section says...'. "
-        + "Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, headings, bullet points, or em dashes." + nl
+        + "STYLE FOR note: Write 2 or 3 crisp, separate plain sentences (45 to 75 words total, "
+        + "each under 24 words). Select the 1 or 2 most material points for this question instead "
+        + "of cataloging every risk, group, or safeguard. Limit each sentence to 1 or 2 commas "
+        + "(excluding commas inside priority brackets) and avoid lists of 3 or more items, "
+        + "trailing -ing riders (such as 'leaving...', 'giving...', 'naming...'), and passive "
+        + "chains. Open each note with a clear, natural indicative verdict tailored to this "
+        + "element (what holds up, what lags, or what is missing from view). Never repeat the "
+        + "read badge wording ('largely addressed', 'partly addressed', 'not evident', 'not "
+        + "material'). Vary openings across the 7 rows: lead with the aspect, risk, or gap "
+        + "rather than starting rows with 'The PID', 'The PAD', 'The PDO', or 'The design', and "
+        + "never repeat the same opening verb. Do not use self-referential filler ('The "
+        + "assessment notes...'). Where a material gap appears, scope it to what is visible in "
+        + "this draft or the text without repeating 'not found in the documents supplied' word "
+        + "for word in every row. End with one short reviewer check where it helps, naming what "
+        + "to confirm next. Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, headings, "
+        + "bullet points, or em dashes." + nl
         + stage_rule
         + climate_rule
         + "READS (an indicative first pass for the FCV reviewer to confirm, correct or override; not a "
@@ -673,13 +679,14 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "not_evident); not_evident = nothing on this question was found in the documents supplied; "
         + "not_material = the question does not apply to this operation (say why plainly in note). "
         + "Use not_material rarely." + nl
-        + "RULES: Point to the analysis (a priority or a named section of the project document) rather "
-        + "than restating it. Frame missing elements as not found in the documents supplied, not as "
-        + "fact about the project. On implementation feasibility, the final sentence MUST ask whether "
-        + "the Procurement/HEIS, FM and ESF flexibilities for FCV settings have been considered; do not "
-        + "assert that they are absent unless the documents say so. Name political economy analysis "
-        + "under country context or security and elite actors where it matters. Use status words only "
-        + "in read. Do not copy the question text; the interface shows it." + nl
+        + "RULES: Point to a priority or named section rather than restating the analysis. "
+        + "Frame unverified gaps as not visible in the documents reviewed, not as established "
+        + "project facts. On implementation feasibility, include one short sentence asking "
+        + "whether Procurement/HEIS, FM, and ESF flexibilities for FCV settings have been "
+        + "considered; do not assert they are absent unless the text says so. Name political "
+        + "economy analysis under country context or security and elite actors where it "
+        + "matters. Do not echo badge status phrases inside note. Do not copy the question "
+        + "text; the interface shows it." + nl
         + "Questions:" + nl + nl.join(rows) + nl
     )
 

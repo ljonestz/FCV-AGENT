@@ -109,7 +109,7 @@ def test_checklist_prompt_lists_column_ids_and_forbids_labels():
     for element, _ in rs.CHECKLIST_ELEMENTS:
         assert f'"{element}_ir"' in prompt
     assert "_td\"" not in prompt
-    assert "Use status words only in read." in prompt
+    assert "Do not echo badge status phrases inside note." in prompt
     assert '"read": "largely" | "partly" | "not_evident" | "not_material"' in prompt
     assert "exactly 7 objects" in prompt
     # Stage 2 gets the framing but never the checklist instruction.
