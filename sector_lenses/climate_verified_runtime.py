@@ -644,8 +644,9 @@ def resolve_verified_operation_context(
     country_scope = (
         "multi"
         if len(prepared.beneficiary_countries) > 1 or _context_matches(
-            r"\bmulti(?:-| )country\b|\bregional (?:project|program|programme|operation)\b|"
-            r"\bparticipating countries\b",
+            r"\bmulti(?:-| )country\b|\bregional (?:project|program|programme|operation|mpa)\b|"
+            r"\bparticipating countries\b|\bcomesa\b|\becowas\b|\bsadc\b|"
+            r"\beastern and southern africa\b|\bwest and central africa\b",
             filenames,
             source_head,
         )

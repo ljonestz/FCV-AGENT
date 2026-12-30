@@ -361,7 +361,7 @@
       const list = (Array.isArray(paras) ? paras : splitParagraphs(paras)).map(t => String(t || '').trim()).filter(Boolean);
       if (!list.length) return '';
       const body = list.map(t => {
-        const x = takeSentences(t, 1);
+        const x = takeSentences(stripBold(t), 1);
         return `<p class="fr-sc-ov-text" dir="auto">${esc(x.head)}${x.rest ? ` <span class="fr-sc-ov-rest">${esc(x.rest)}</span>` : ''}</p>`;
       }).join('');
       return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(label || 'Snapshot')}</div>${body}</div>`;
@@ -530,15 +530,15 @@
     // An `overview` tile (normal route, 2026-11-27) carries the Opening assessment in one coloured box.
     function scoreTile(t) {
       if (Array.isArray(t.paras)) {
-        const body = t.paras.map(x => `<p class="fr-sc-ov-text" dir="auto">${esc(x.head)}${x.rest ? ` <span class="fr-sc-ov-rest">${esc(x.rest)}</span>` : ''}</p>`).join('');
+        const body = t.paras.map(x => `<p class="fr-sc-ov-text" dir="auto">${esc(stripBold(x.head))}${x.rest ? ` <span class="fr-sc-ov-rest">${esc(stripBold(x.rest))}</span>` : ''}</p>`).join('');
         return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(t.label || 'Summary')}</div>${body}</div>`;
       }
       if (t.overview !== undefined) {
-        const rest = t.overviewRest ? ` <span class="fr-sc-ov-rest">${esc(t.overviewRest)}</span>` : '';
-        return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(t.label || 'Snapshot')}</div><p class="fr-sc-ov-text" dir="auto">${esc(t.overview)}${rest}</p></div>`;
+        const rest = t.overviewRest ? ` <span class="fr-sc-ov-rest">${esc(stripBold(t.overviewRest))}</span>` : '';
+        return `<div class="fr-sc-overview" data-fr-rating="overview"><div class="fr-sc-label">${esc(t.label || 'Snapshot')}</div><p class="fr-sc-ov-text" dir="auto">${esc(stripBold(t.overview))}${rest}</p></div>`;
       }
       if (t.summary !== undefined) {
-        const body = String(t.summary || '').trim();
+        const body = stripBold(String(t.summary || '')).trim();
         return `<div class="fr-sc-tile fr-sc-tile-summary" data-fr-rating="${esc(t.key)}"><div class="fr-sc-label">${esc(t.label)}</div>${body ? `<p class="fr-sc-summary" dir="auto"><strong>Snapshot:</strong> ${esc(body)}</p>` : ''}<div class="fr-sc-def">${esc(t.def)}</div></div>`;
       }
       return `<div class="fr-sc-tile" data-fr-rating="${esc(t.key)}"><div class="fr-sc-label">${esc(t.label)}</div><div class="fr-sc-value">${esc(t.value || 'Not available')}</div>${meter(t.steps, t.level)}${t.level ? `<div class="fr-sc-scale" data-copy-skip><span>${esc(t.lo)}</span><span class="fr-sc-of">${t.level} of ${t.steps}</span><span>${esc(t.hi)}</span></div>` : ''}<div class="fr-sc-def">${esc(t.def)}</div></div>`;
@@ -663,8 +663,9 @@
     return labels.filter(l => counts[l.key]).map(l => ({ text: `${prefix || ''}${counts[l.key]} ${l.text}`, cls: l.cls }));
   }
 
-  // Due-diligence checklist (2026-11-29; 2026-12-04 restructure): all seven questions, open by default. Structured
-  // rows show a muted indicative read and Shows / Missing / To check; saved sessions with a single note still render.
+  // Due-diligence checklist (2026-11-29; 2026-12-30 update): all seven questions, collapsed by default and
+  // placed last. New rows show a muted indicative read and one flowing prose paragraph; older saved sessions
+  // with Shows / Missing / To check still render.
   function ddChecklistSection(k, dd, h) {
     if (!dd || typeof dd !== 'object') return '';
     const rows = (Array.isArray(dd.dd_checklist) ? dd.dd_checklist : [])
@@ -687,30 +688,59 @@
       ? `<p class="fr-intro">${k.esc(introText)}${defs ? ` <span class="fr-dd-defs">${k.esc(defs)}</span>` : ''}</p>`
       : `<p class="fr-intro">These questions follow the FCV due-diligence review${colLabel ? ` (${k.esc(colLabel)})` : ''}. The notes say what the package shows on each question and where to look; they are not ratings.</p>`;
     const heading = typeof h === 'function' ? h('Due-Diligence Checklist') : '';
-    return k.section('fr-dd', heading + k.disclosure(summaryLabel, intro + items, rows.length, true));
+    return k.section('fr-dd', heading + k.disclosure(summaryLabel, intro + items, rows.length, false));
   }
 
-  // Sector content (design v3, readout option C): one grey provenance line, plus a closed panel of at most two
-  // considerations that did not fold into a priority. Nothing renders when the fields are absent (flag off).
-  function sectorChecksHtml(k, d) {
+  function sectorItemsHtml(k, d) {
+    const extra = (Array.isArray(d.sectorAdditional) ? d.sectorAdditional : []).filter(a => a && a.text).slice(0, 2);
+    if (!extra.length) return { count: 0, html: '' };
+    const fmtRef = r => {
+      const s = String(r || '').trim();
+      if (!s) return '';
+      return /^(?:p{1,2}\.|page\b|para\b|pad\b|section\b|annex\b)/i.test(s) ? s : `p.${s}`;
+    };
+    const items = extra.map(a => {
+      const src = Array.isArray(a.sources) && a.sources.length ? `<span class="fr-sector-src">Guidance: ${k.esc(a.sources[0])}</span>` : '';
+      const ref = fmtRef(a.page_ref);
+      return `<li dir="auto">${k.esc(a.text)}${ref ? ` <span class="fr-sector-ref">(${k.esc(ref)})</span>` : ''}${src}</li>`;
+    }).join('');
+    return { count: extra.length, html: `<ul class="fr-sector-list">${items}</ul>` };
+  }
+
+  // Merged collapsed section combining additional sector considerations (when present) and automated
+  // document consistency checks ("Points to check in the document"). Nothing renders when both are empty.
+  function additionalChecksSection(k, d, h) {
+    const provLine = String(d.sectorProvenance || '').trim();
+    const sector = provLine ? sectorItemsHtml(k, d) : { count: 0, html: '' };
+    const rawDocs = Array.isArray(d.docChecks) ? d.docChecks : (Array.isArray(d.documentChecks) ? d.documentChecks : []);
+    const docs = rawDocs.filter(dc => dc && typeof dc === 'object' && String(dc.finding || '').trim());
+    const total = sector.count + docs.length;
+    if (!total) return '';
+    let inner = '';
+    if (sector.count) {
+      inner += k.sub('Additional sector considerations')
+        + `<p class="fr-note fr-sector-line" dir="auto">${k.esc(provLine)}</p>`
+        + sector.html;
+    }
+    if (docs.length) {
+      inner += k.sub('Points to check in the document')
+        + `<p class="fr-intro">A light automated check of the uploaded document for things worth confirming - placeholders, empty fields, or values that do not match. This is not the main analysis, just a checklist.</p>`
+        + docs.map(dc => {
+          const why = String(dc.why_it_matters || dc.whyItMatters || '').trim();
+          const where = String(dc.where || '').trim();
+          return `<div class="fr-doc-check" style="margin:0 0 11px"><p dir="auto" style="font-weight:700;color:#002244;margin:0 0 3px">${k.esc(String(dc.finding || '').trim())}</p>${why ? `<p dir="auto" style="margin:0 0 3px">${k.esc(why)}</p>` : ''}${where ? `<p dir="auto" style="margin:0;color:#6b7280;font-size:12px">Where: ${k.esc(where)}</p>` : ''}</div>`;
+        }).join('');
+    }
+    const heading = typeof h === 'function' ? h('Additional Checks and Considerations') : '';
+    return k.section('fr-additional-checks', heading + k.disclosure('Additional checks and considerations', inner, total, false));
+  }
+
+  // Quiet single provenance line kept inside Priority Actions when sector lens ran without extra items.
+  function sectorProvenanceOnlyHtml(k, d) {
     const line = String(d.sectorProvenance || '').trim();
     if (!line) return '';
-    const extra = (Array.isArray(d.sectorAdditional) ? d.sectorAdditional : []).filter(a => a && a.text).slice(0, 2);
-    let out = `<p class="fr-note fr-sector-line" dir="auto">${k.esc(line)}</p>`;
-    if (extra.length) {
-      const fmtRef = r => {
-        const s = String(r || '').trim();
-        if (!s) return '';
-        return /^(?:p{1,2}\.|page\b|para\b|pad\b|section\b|annex\b)/i.test(s) ? s : `p.${s}`;
-      };
-      const items = extra.map(a => {
-        const src = Array.isArray(a.sources) && a.sources.length ? `<span class="fr-sector-src">Guidance: ${k.esc(a.sources[0])}</span>` : '';
-        const ref = fmtRef(a.page_ref);
-        return `<li dir="auto">${k.esc(a.text)}${ref ? ` <span class="fr-sector-ref">(${k.esc(ref)})</span>` : ''}${src}</li>`;
-      }).join('');
-      out += k.disclosure('Additional sector considerations', `<ul class="fr-sector-list">${items}</ul>`, extra.length);
-    }
-    return out;
+    const extra = (Array.isArray(d.sectorAdditional) ? d.sectorAdditional : []).filter(a => a && a.text);
+    return extra.length ? '' : `<p class="fr-note fr-sector-line" dir="auto">${k.esc(line)}</p>`;
   }
 
   // Executive summary and Detailed note views (readout restructure, editorial rules 2026-12-04). The tab
@@ -878,10 +908,8 @@
       const close = (Array.isArray(cr.review_close) ? cr.review_close : []).map(t => String(t || '').trim()).filter(Boolean);
       const closeHtml = close.length ? `<div class="fr-review-close">${k.sub(`Before the ${beforeReviewLabel(dd)}`)}${k.paragraphs(close)}</div>` : '';
       html += k.section('fr-cards-sec', h('Priority Actions for the Task Team') + (lead ? k.intro(lead) : '')
-        + prioritySummaryTable(k, ordered) + k.cards(cards, n) + sectorChecksHtml(k, d) + closeHtml);
+        + prioritySummaryTable(k, ordered) + k.cards(cards, n) + sectorProvenanceOnlyHtml(k, d) + closeHtml);
     }
-
-    html += ddChecklistSection(k, dd, h);
 
     if (d.watchHtml) {
       // One collapsed disclosure; the item count comes from the rendered paragraphs or list items.
@@ -889,6 +917,8 @@
       html += k.section('fr-watch', h('Watch List for Supervision')
         + k.disclosure('Points to follow during supervision', d.watchHtml, watchCount || undefined));
     }
+    html += additionalChecksSection(k, d, h);
+    html += ddChecklistSection(k, dd, h);
     html += d.tailHtml || '';
 
     // A failed web search leaves only a one-line notice as the brief; say so plainly instead of showing it as sources.
@@ -1166,14 +1196,15 @@
       html += k.section('fr-cards-sec', h('Ranked Operational Priorities') + `<p class="fr-p">${k.esc(withoutRemovedSections(r.recommendation_message) || 'No operational priorities were identified in this assessment.')}</p>`);
     }
 
-    // 05 Due-Diligence Checklist and 06 Watch List for Supervision.
-    html += ddChecklistSection(k, dd, h);
+    // 05 Watch List for Supervision, optional Additional Checks, then Due-Diligence Checklist last (collapsed).
     const climateWatch = (dd && Array.isArray(dd.watch_list) ? dd.watch_list : []).filter(w => w && w.label && w.text).slice(0, 3);
     if (climateWatch.length) {
       const items = climateWatch.map(w => `<p dir="auto"><strong>${k.esc(w.label)}.</strong> ${k.esc(w.text)}</p>`).join('');
       html += k.section('fr-watch', h('Watch List for Supervision')
         + k.disclosure('Points to follow during supervision', `<div class="normal-fcv-watch-narrative">${items}</div>`, climateWatch.length));
     }
+    html += additionalChecksSection(k, o, h);
+    html += ddChecklistSection(k, dd, h);
 
     // Basis line: provenance, withheld-content notes in the run's own words, evidence limits, standard sentences.
     const withheldNotes = [

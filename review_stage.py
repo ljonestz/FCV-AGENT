@@ -191,11 +191,12 @@ LEGACY_CHECKLIST_NOTE = (
     "and this operation follows the legacy preparation process."
 )
 
-# 2026-12-04 readout restructure: every review shows all seven questions, each with an
-# indicative read and Shows / Missing / To check notes (docs/20261204_readout-editorial-rules.md).
+# 2026-12-30 readout update: every review shows all seven questions, collapsed by default and
+# placed last, each with an indicative read and one flowing prose paragraph (legacy saved sessions
+# with Shows / Missing / To check fields still render).
 CHECKLIST_MIN_ROWS = 7
 CHECKLIST_MAX_ROWS = 7
-_NOTE_MAX_CHARS = 420
+_NOTE_MAX_CHARS = 650
 _FIELD_MAX_CHARS = 360
 
 READS: dict[str, str] = {
@@ -211,10 +212,11 @@ READ_DEFINITIONS = (
     "Not material for this operation: the question does not apply, and the row says why."
 )
 CHECKLIST_INTRO = (
-    "One row for each of the seven due-diligence questions: what the documents show, what is missing, "
-    "and what the FCV reviewer could check, with the related priority in brackets. The indicative read "
-    "is the tool's first pass for the reviewer to confirm, correct or override; it is not a rating of "
-    "the project."
+    "One row for each of the seven due-diligence questions: an indicative read and a short note "
+    "answering the question directly, covering what the documents show, what was not found, and "
+    "what the FCV reviewer could check, with related priorities in brackets. The indicative read "
+    "is the tool's first pass for the reviewer to confirm, correct or override; it is not a rating "
+    "of the project."
 )
 
 _REVIEW_FOCUS = {
@@ -586,7 +588,7 @@ def question_text(qid: str) -> tuple[str, str]:
     return "", ""
 
 
-def checklist_prompt_block(column, is_climate: bool = False) -> str:
+def checklist_prompt_block(column, is_climate: bool = False, has_priorities: bool = True) -> str:
     """Stage 3 instruction asking for the ``dd_checklist`` JSON field, calibrated by stage."""
     if not column:
         return ""
@@ -642,29 +644,39 @@ def checklist_prompt_block(column, is_climate: bool = False) -> str:
                 "resilience indicators, and CERC/Rapid Response Option coordination where present in "
                 "the assessment. Do not frame FCV responsiveness as a mandatory policy requirement." + nl
             )
+    note_field_rule = (
+        '"note": "<one flowing prose paragraph of 2 to 3 plain sentences, about 50 to 80 words, '
+        'directly answering the question by weaving in what the documents show (naming the section '
+        'or component), what was not found in the documents supplied, and what the FCV reviewer '
+        'could check, with related priorities in brackets, e.g. (Priorities 1 and 3)>"}'
+        if has_priorities
+        else '"note": "<one flowing prose paragraph of 2 to 3 plain sentences, about 50 to 80 words, '
+        'directly answering the question by weaving in what the documents show (naming the section '
+        'or component), what was not found in the documents supplied, and what the FCV reviewer '
+        'could check; do NOT cite priority numbers because no ranked priorities were produced>"}'
+    )
     return (
         nl + nl + "DUE-DILIGENCE CHECKLIST (one extra top-level field in the same JSON block)" + nl
         + f'Add "dd_checklist": {count_rule}. Each object is {{"question_id": "<id below>", '
-        + '"read": "largely" | "partly" | "not_evident" | "not_material", "shows": "<what the documents '
-        + 'show, with the section or component>", "missing": "<what was not found in the documents '
-        + 'supplied>", "check": "<what the FCV reviewer could verify, with related priorities in '
-        + 'brackets, e.g. (Priorities 1 and 3)>"}. Each of shows, missing and check is one or two plain '
-        + "sentences, about 50 to 80 words per row in total." + nl
+        + '"read": "largely" | "partly" | "not_evident" | "not_material", ' + note_field_rule + "." + nl
+        + "Write note as a single clear, natural prose paragraph that reads smoothly on its own and "
+        + "answers the question directly. Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, "
+        + "headings, or bullet points inside note." + nl
         + stage_rule
         + climate_rule
         + "READS (an indicative first pass for the FCV reviewer to confirm, correct or override; not a "
         + "rating of the project): largely = the documents cover the question, with minor gaps; partly = "
         + "some elements are in place and material gaps remain (a partial safeguard is partly, not "
         + "not_evident); not_evident = nothing on this question was found in the documents supplied; "
-        + "not_material = the question does not apply to this operation (say why in shows and leave "
-        + "missing and check empty). Use not_material rarely." + nl
+        + "not_material = the question does not apply to this operation (say why plainly in note). "
+        + "Use not_material rarely." + nl
         + "RULES: Point to the analysis (a section of this note, a priority, or a named section of the "
-        + "project document) rather than restating it. Frame missing as not found in the documents "
-        + "supplied, not as fact about the project. On implementation feasibility, ask in check whether "
-        + "the Procurement/HEIS, FM and ESF flexibilities for FCV settings have been considered; do not "
-        + "assert that they are absent unless the documents say so. Name political economy analysis under "
-        + "country context or security and elite actors where it matters. Use status words only in read. "
-        + "Do not copy the question text; the interface shows it." + nl
+        + "project document) rather than restating it. Frame missing elements as not found in the "
+        + "documents supplied, not as fact about the project. On implementation feasibility, ask "
+        + "whether the Procurement/HEIS, FM and ESF flexibilities for FCV settings have been considered; "
+        + "do not assert that they are absent unless the documents say so. Name political economy "
+        + "analysis under country context or security and elite actors where it matters. Use status "
+        + "words only in read. Do not copy the question text; the interface shows it." + nl
         + "Questions:" + nl + nl.join(rows) + nl
     )
 
@@ -756,7 +768,7 @@ def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: st
                                          review_mode=review_mode, instrument=instrument))
 
 
-def climate_checklist_prompt(column, reader, readout_block: str = "") -> str:
+def climate_checklist_prompt(column, reader, readout_block: str = "", has_priorities: bool = True) -> str:
     """Single-call prompt for the Climate-FCV route's due-diligence checklist.
 
     The verified climate pipeline has no free-form Stage 3 JSON block, so the checklist is
@@ -771,8 +783,8 @@ def climate_checklist_prompt(column, reader, readout_block: str = "") -> str:
         [('"readout": {"summary": [...], "priorities": [...], "before_review": {"for_review": "...", '
           '"after_approval": "..."}, "review_close": [...]}')] if readout_block else [])
     checklist = (
-        checklist_prompt_block(column, is_climate=True)
-        + nl + "In shows and check, cite ONLY visible section headings and labels: "
+        checklist_prompt_block(column, is_climate=True, has_priorities=has_priorities)
+        + nl + "In note, cite ONLY visible section headings and labels: "
         "01 Overall Assessment (Strengths, Potential gaps, Operational context), "
         "02 Assessment Findings (by guiding question text), Priority N title, or Annex B. "
         "NEVER cite internal field names or internal finding titles such as "
@@ -847,7 +859,19 @@ def _clean_checklist_text(value: object, limit: int) -> str:
     return text
 
 
-def normalize_dd_checklist(raw, column=None) -> list[dict]:
+_PHANTOM_PRIORITY_REF = re.compile(
+    r"\s*\(\s*priorit(?:y|ies)\s+\d+(?:\s*(?:,|and|&|to|-|\u2013)\s*\d+)*\s*\)",
+    re.IGNORECASE,
+)
+
+
+def _strip_priority_refs(text: str) -> str:
+    cleaned = _PHANTOM_PRIORITY_REF.sub("", text)
+    cleaned = re.sub(r"\s+([.,;:])", r"\1", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
+def normalize_dd_checklist(raw, column=None, priority_count: int | None = None) -> list[dict]:
     """Validate the model's ``dd_checklist`` rows.
 
     Keeps only known question ids (the column's ids when ``column`` is given), drops
@@ -875,6 +899,10 @@ def normalize_dd_checklist(raw, column=None) -> list[dict]:
         shows = _clean_checklist_text(item.get("shows"), _FIELD_MAX_CHARS)
         missing = _clean_checklist_text(item.get("missing"), _FIELD_MAX_CHARS)
         check = _clean_checklist_text(item.get("check"), _FIELD_MAX_CHARS)
+        if priority_count == 0:
+            shows = _strip_priority_refs(shows)
+            missing = _strip_priority_refs(missing)
+            check = _strip_priority_refs(check)
         structured = bool(shows or missing or check)
         if structured:
             note = " ".join(part for part in (
@@ -884,6 +912,8 @@ def normalize_dd_checklist(raw, column=None) -> list[dict]:
             ) if part)
         else:
             note = _clean_checklist_text(item.get("note"), _NOTE_MAX_CHARS)
+            if priority_count == 0:
+                note = _strip_priority_refs(note)
         if not note:
             continue
         seen.add(qid)

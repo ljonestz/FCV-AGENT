@@ -4656,10 +4656,10 @@ def append_review_stage_blocks(stage_prompt, stage, review_stage, regime_context
     return stage_prompt
 
 
-def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, doc_type=""):
+def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, doc_type="", priority_count=None):
     """Stage 3 done-event fields for the review stage and checklist."""
     column, note = review_stage_mod.checklist_column(review_stage, regime_context, review_mode, doc_type=doc_type)
-    rows = (review_stage_mod.normalize_dd_checklist((parsed or {}).get('dd_checklist'), column)
+    rows = (review_stage_mod.normalize_dd_checklist((parsed or {}).get('dd_checklist'), column, priority_count=priority_count)
             if column else [])
     stage = review_stage_mod.normalize_review_stage(review_stage)
     return {
@@ -4855,7 +4855,7 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
                     messages=[{'role': 'user', 'content': prompt}],
                 )
                 return ''.join(getattr(block, 'text', '') for block in response.content)
-        text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block)) or ''
+        text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block, has_priorities=bool(ranks))) or ''
         match = re.search(r'\{[\s\S]*\}', text)
         if not match:
             app.logger.warning(
@@ -4869,7 +4869,7 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
         app.logger.warning('Climate due-diligence checklist omitted: %s', type(error).__name__)
         parsed = {}
     parsed = parsed if isinstance(parsed, dict) else {}
-    fields = review_stage_done_fields(parsed, review_stage, regime, review_mode)
+    fields = review_stage_done_fields(parsed, review_stage, regime, review_mode, priority_count=len(ranks))
     fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
     fields['protection_notes'] = climate_protection_notes(reader, fields['climate_readout'])
     if column or readout_block:
@@ -7400,6 +7400,17 @@ def _clean_concise_string(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+_INLINE_BOLD_RE = re.compile(r"\*\*(.+?)\*\*|__(.+?)__", re.DOTALL)
+
+
+def _strip_inline_bold(text: str) -> str:
+    """Remove Markdown bold wrappers (``**...**`` / ``__...__``) and stray ``**`` tokens."""
+    if not text:
+        return ""
+    cleaned = _INLINE_BOLD_RE.sub(lambda m: (m.group(1) if m.group(1) is not None else m.group(2)), text)
+    return cleaned.replace("**", "").strip()
+
+
 _CONCISE_PRIORITY_TITLE_PREFIX = re.compile(
     r"^\s*priority\s+\d+\s*[-:.\u00b7\u2013\u2014\u2022]\s*",
     re.IGNORECASE,
@@ -7431,6 +7442,13 @@ def _normalize_concise_readout(
     strengths_transition = _clean_concise_string(value.get("strengths_transition"))
     priorities_transition = _clean_concise_string(value.get("priorities_transition"))
     closing = _clean_concise_string(value.get("closing"))
+    if allow_standard:
+        if not strengths_transition:
+            strengths_transition = "These strengths provide a foundation for the actions below."
+        if not priorities_transition:
+            priorities_transition = "The priority actions below target the main gaps in design and delivery."
+        if not closing:
+            closing = "Addressing these items before the next review gate can strengthen FCV readiness."
     overview_valid = (
         40 <= len(overview_words) <= 200
         if allow_standard
@@ -7488,9 +7506,9 @@ def _normalize_concise_readout(
 
 
 def _clean_concise_paragraphs(value: Any, limit: int) -> list[str]:
-    """Return up to ``limit`` non-empty cleaned paragraph strings from a list (or one string)."""
+    """Return up to ``limit`` non-empty cleaned plain-text paragraph strings."""
     items = value if isinstance(value, list) else [value] if isinstance(value, str) else []
-    paragraphs = [_clean_concise_string(item) for item in items if isinstance(item, str)]
+    paragraphs = [_strip_inline_bold(_clean_concise_string(item)) for item in items if isinstance(item, str)]
     return [para for para in paragraphs if para][:limit]
 
 
@@ -8081,6 +8099,22 @@ def extract_priorities(
             priority["concise"] = item
         concise_readout = readout
     else:
+        reasons = []
+        if not raw_priorities_are_objects:
+            reasons.append("raw_priorities_not_objects")
+        if not priorities:
+            reasons.append("no_priorities")
+        elif len(priorities) != len(priorities_raw):
+            reasons.append("priority_count_mismatch")
+        if not all(isinstance(p.get("project_cycle"), dict) for p in priorities):
+            reasons.append("missing_project_cycle")
+        if readout is None:
+            reasons.append("readout_invalid_or_missing")
+        if not ratings_ok:
+            reasons.append("missing_ratings")
+        if canonical_priorities_ok and readout is not None and ratings_ok:
+            reasons.append("priority_concise_item_failed")
+        app.logger.warning("concise_readout discarded (concise_reject_reason=%s)", ",".join(reasons) or "unknown")
         concise_readout = None
         for priority in priorities:
             priority.pop("concise", None)
@@ -13153,6 +13187,14 @@ def run_express():
                         'climate_grounding': climate_grounding_envelope(climate_grounding),
                         'doc_type': doc_type,
                         'instrument_type': instrument_type,
+                        'country_scope': (
+                            verified_operation_context.country_scope
+                            if verified_operation_context else 'single'
+                        ),
+                        'is_mpa': bool(
+                            verified_operation_context.is_mpa
+                            if verified_operation_context else False
+                        ),
                         'operation_context': (
                             verified_operation_context.as_record()
                             if verified_operation_context else {}
@@ -15582,13 +15624,15 @@ def download_report():
     WB_LGRAY = RGBColor(0x88, 0x88, 0x88)
     AMBER = RGBColor(0x92, 0x40, 0x00)
 
+    _concept_doc = str(meta.get('doc_type') or data.get('doc_type') or '').strip().upper() in ('PID', 'PCN')
+    _appraisal_timing_label = 'Address before Appraisal' if _concept_doc else 'Address before Decision Review (DM/ROC)'
     timing_map = {
         'flag-for-preparation': 'Consider during preparation',
-        'required-before-appraisal': 'Address before Decision Review (DM/ROC)',
+        'required-before-appraisal': _appraisal_timing_label,
         'required-before-board': 'Address before Board',
         'next-series': 'Consider for next series',
         'supervision': 'Consider during supervision',
-        'pre-appraisal': 'Address before Decision Review (DM/ROC)',
+        'pre-appraisal': _appraisal_timing_label,
         # New-model (OPS5.03-PROC.281/282) preparation-gate timings
         'shortly-after-OIS': 'Shortly after OIS decision',
         'before-TD-review': 'Before Technical Design review',

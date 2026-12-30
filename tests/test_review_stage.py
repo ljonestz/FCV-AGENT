@@ -156,7 +156,7 @@ def test_readout_renders_collapsed_checklist_without_labels():
 const html = frApi().renderNormal({{stage3Markdown:'', sensitivitySummary:'S.', responsivenessSummary:'R.',
   priorities:[], riskExposure:{{}}, ddChecklist:{state}}});
 if (!html.includes('Due-Diligence Checklist')) throw new Error('section missing');
-if (!html.match(/<details class="fr-disc" open>/)) throw new Error('checklist should open by default');
+if (!html.includes('<details class="fr-disc">') || html.match(/<details class="fr-disc" open>/)) throw new Error('checklist should be collapsed by default');
 if (!html.includes('Have teams validated the FCV analysis')) throw new Error('question missing');
 if (!html.includes('see Section II')) throw new Error('note missing');
 if (html.includes('Partial:')) throw new Error('status label leaked');
