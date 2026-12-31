@@ -681,7 +681,11 @@
     }).join('');
     const colLabel = String(dd.dd_checklist_column || '').trim();
     const structured = rows.some(r => r.read_label || r.shows || r.missing || r.check);
-    const summaryLabel = colLabel ? `FCV due-diligence questions · ${colLabel}` : 'FCV due-diligence questions';
+    const readOrder = [['largely', 'largely'], ['partly', 'partly'], ['not_evident', 'not evident'], ['not_material', 'not material']];
+    const readCounts = {};
+    rows.forEach(r => { if (r.read) readCounts[r.read] = (readCounts[r.read] || 0) + 1; });
+    const verdictSummary = readOrder.filter(([key]) => readCounts[key]).map(([key, lbl]) => `${readCounts[key]} ${lbl}`).join(' \u00b7 ');
+    const summaryLabel = ['FCV due-diligence questions', colLabel, verdictSummary].filter(Boolean).join(' \u00b7 ');
     const introText = String(dd.dd_checklist_intro || '').trim();
     const defs = String(dd.dd_checklist_read_definitions || '').trim();
     const intro = structured && introText
@@ -731,8 +735,13 @@
           return `<div class="fr-doc-check" style="margin:0 0 11px"><p dir="auto" style="font-weight:700;color:#002244;margin:0 0 3px">${k.esc(String(dc.finding || '').trim())}</p>${why ? `<p dir="auto" style="margin:0 0 3px">${k.esc(why)}</p>` : ''}${where ? `<p dir="auto" style="margin:0;color:#6b7280;font-size:12px">Where: ${k.esc(where)}</p>` : ''}</div>`;
         }).join('');
     }
+    const parts = [
+      sector.count ? `${sector.count} sector` : '',
+      docs.length ? `${docs.length} document` : '',
+    ].filter(Boolean).join(' \u00b7 ');
+    const discLabel = parts ? `Additional checks and considerations \u00b7 ${parts}` : 'Additional checks and considerations';
     const heading = typeof h === 'function' ? h('Additional Checks and Considerations') : '';
-    return k.section('fr-additional-checks', heading + k.disclosure('Additional checks and considerations', inner, total, false));
+    return k.section('fr-additional-checks', heading + k.disclosure(discLabel, inner, total, false));
   }
 
   // Quiet single provenance line kept inside Priority Actions when sector lens ran without extra items.

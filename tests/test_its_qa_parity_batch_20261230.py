@@ -122,6 +122,27 @@ def test_regional_mpa_country_scope_detects_comesa_and_esa():
     assert "MULTI_COUNTRY_BANK_WITHHELD" in op_ctx.warning_codes
 
 
+def test_single_country_africa_pad_not_flagged_as_multi_country():
+    text = (
+        "PROJECT APPRAISAL DOCUMENT FOR A PROPOSED CREDIT TO THE REPUBLIC OF KENYA. "
+        "Region: Eastern and Southern Africa. The country participates in COMESA trade dialogues."
+    )
+    parts = [{"name": "Kenya_Transport_PAD.pdf", "label": "PROJECT DOCUMENT", "raw_text": text}]
+    prepared = climate_verified_runtime.prepare_verified_sources(parts)
+    op_ctx = climate_verified_runtime.resolve_verified_operation_context(prepared)
+    assert op_ctx.is_mpa is False
+    assert op_ctx.country_scope == "single"
+    assert "MULTI_COUNTRY_BANK_WITHHELD" not in op_ctx.warning_codes
+
+
+def test_dd_prompt_includes_fcv_glossary_badge_alignment_and_td_trigger_guard():
+    td_prompt = review_stage.checklist_prompt_block("td", is_climate=False, has_priorities=True)
+    assert "RRA = Risk and Resilience Assessment" in td_prompt
+    assert "SORT = Systematic Operations Risk-Rating Tool" in td_prompt
+    assert "phase-transition triggers" in td_prompt
+    assert "do not use read='largely'" in td_prompt
+
+
 def test_fcv_docx_style_sets_arial_on_normal_and_list_bullet():
     from docx import Document
     from docx.oxml.ns import qn
@@ -235,12 +256,15 @@ if (ddSec.includes('<details class="fr-disc" open')) {
 if (ddSec.includes('<strong>Shows:</strong>')) {
   throw new Error('Prose DD row should not render Shows: label');
 }
+if (!ddSec.includes('1 partly')) {
+  throw new Error('Normal DD checklist collapsed header missing verdict count summary');
+}
 const addSec = normal.slice(normal.indexOf('class="fr-section fr-additional-checks"'), normal.indexOf('class="fr-section fr-dd"'));
 if (addSec.includes('<details class="fr-disc" open')) {
   throw new Error('Merged Additional Checks should be collapsed by default');
 }
-if (!addSec.includes('Additional checks and considerations (2)') || !addSec.includes('Check route extortion.') || !addSec.includes('Beneficiary count differs.')) {
-  throw new Error('Merged Additional Checks missing items or count');
+if (!addSec.includes('Additional checks and considerations · 1 sector · 1 document (2)') || !addSec.includes('Check route extortion.') || !addSec.includes('Beneficiary count differs.')) {
+  throw new Error('Merged Additional Checks missing items, breakdown, or count');
 }
 const climate = k.renderClimate({
   reader_contract: 'final-reader-v1',
