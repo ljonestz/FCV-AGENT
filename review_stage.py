@@ -555,6 +555,12 @@ def before_review_prompt_block(review_stage, regime_context=None, doc_type: str 
         + f"- An item can wait only if {_DEFERRAL_HOLDERS[family]}, or a later review already holds it; "
         + "otherwise the documents under review should "
         + "commit to it now. Say which of these holds each deferred item." + nl
+        + f"- ONE MILESTONE: wherever this JSON names the next review (summary, snapshot, priorities, "
+        + f"checklist notes, timing labels), call it the {label}. Do not name a different gate (such "
+        + "as appraisal, approval, negotiations or the Decision Review) as the next one; a later gate "
+        + f"may appear only as later, after the {label}." + nl
+        + "- Keep deferrals consistent: an item the summary calls the decisive or main gap cannot be "
+        + "treated here as safely deferred; if a deferral is acceptable, say so in both places." + nl
         + "- before_review.for_review: one or two plain sentences, 35 to 70 words, saying what the "
         + "documents under review need to commit to, naming the document for each item. Tie it to the "
         + "summary's main message. No housekeeping and no pointer to the detailed note." + nl
@@ -690,7 +696,9 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "whether Procurement/HEIS, FM, and ESF flexibilities for FCV settings have been "
         + "considered; do not assert they are absent unless the text says so. Name political "
         + "economy analysis under country context or security and elite actors where it "
-        + "matters. Fixed WBG/FCV acronyms (never invent other expansions): RRA = Risk and "
+        + "matters. Where humanitarian or peacebuilding actors work in the project area, say in "
+        + "the implementation or stakeholder row whether coordination with them is visible in "
+        + "the document (humanitarian-development-peace coordination). Fixed WBG/FCV acronyms (never invent other expansions): RRA = Risk and "
         + "Resilience Assessment, SORT = Systematic Operations Risk-Rating Tool, ESCP = "
         + "Environmental and Social Commitment Plan, HEIS = Hands-on Expanded Implementation "
         + "Support, TPMA = Third-Party Monitoring Agent. Do not echo badge status phrases inside "

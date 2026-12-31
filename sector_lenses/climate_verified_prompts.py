@@ -293,6 +293,12 @@ For FCV-to-climate pathways, identify the specific climate pressure or climate
 adaptation/mitigation outcome affected. Generic protection, inclusion or adaptive
 capacity language and shared location alone do not establish that connection.
 Keep wider FCV issues as context unless that climate mechanism is evidenced.
+Name, do not euphemise: where verified project facts or context evidence name an
+armed or non-state group, or clan, ethnic or other identity divisions, that affect
+access, delivery, siting or who benefits, name them in the relevant pathway, gap
+or evidence limitation in the source's own words, not only as "insecurity" or
+"fragmented governance". Do not predict their behaviour or add actors the
+evidence does not name.
 An IPF CERC does not establish eligibility or activation for conflict or insecurity
 alone. Preserve the documented eligible-emergency conditions and borrower activation
 process; do not invent triggers. A zero initial allocation is not itself a funding gap.

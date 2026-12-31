@@ -124,3 +124,69 @@ def test_prompt_requires_actionable_varied_checks():
     prompt = rs.checklist_prompt_block("td")
     assert "End every note (except not_material)" in prompt
     assert "no more than two of the 7" in prompt
+
+
+# --- Prompt rules: milestones, DPF vocabulary, Snapshot bans, conditional text, named actors ---
+
+def test_before_review_block_enforces_one_milestone_and_consistent_deferrals():
+    block = rs.before_review_prompt_block("td", {}, "PID")
+    assert "ONE MILESTONE" in block and "Keep deferrals consistent" in block
+
+
+def test_dpf_overlay_and_watch_vehicles_drop_ipf_vocabulary():
+    import app
+
+    source = open(app.__file__, encoding="utf-8").read()
+    assert 'call the document the Program Document, never "PAD"' in source
+    assert source.count("For a DPF/DPO, which has no Mid-Term Review or restructuring") == 2
+
+
+def test_suggested_text_is_conditional_for_other_institutions():
+    import app
+
+    source = open(app.__file__, encoding="utf-8").read()
+    assert source.count("option to agree with that institution") == 2
+    assert "states the decisive operational gap" not in source
+
+
+def test_snapshot_rules_ban_praise_comparison_and_decisive():
+    import fcv_snapshot_rules
+
+    text = open(fcv_snapshot_rules.__file__, encoding="utf-8").read()
+    assert text.count('never use "decisive" in any phrasing') == 3
+    assert text.count('"better than most"') == 3 and text.count('"careful work"') == 3
+
+
+def test_climate_analysis_prompt_names_armed_actors_without_predicting():
+    from sector_lenses import climate_verified_prompts
+
+    text = open(climate_verified_prompts.__file__, encoding="utf-8").read()
+    assert "Name, do not euphemise" in text and "Do not predict their behaviour" in text
+
+
+# --- Small fixes: Word defaults, neutral bridges, HDP coordination ---
+
+def test_word_doc_defaults_are_arial_without_theme_fonts():
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    import fcv_docx_style
+
+    report = fcv_docx_style.Report(Document(), {"title": "T", "running_label": "T", "classification": "Public"})
+    rpr = report.doc.styles.element.find(qn("w:docDefaults") + "/" + qn("w:rPrDefault") + "/" + qn("w:rPr"))
+    rf = rpr.find(qn("w:rFonts"))
+    assert rf.get(qn("w:ascii")) == "Arial" and rf.get(qn("w:asciiTheme")) is None
+
+
+def test_default_bridges_are_neutral_with_zero_priorities():
+    import app
+
+    overview = " ".join(["word"] * 60)
+    out = app._normalize_concise_readout(
+        {"headline": "Head", "overview": overview, "strengths": []}, allow_standard=True)
+    assert out and "priority actions" not in out["priorities_transition"].lower()
+    assert "review gate" not in out["closing"].lower() and "strengths" not in out["strengths_transition"].lower()
+
+
+def test_checklist_asks_about_hdp_coordination():
+    assert "humanitarian-development-peace coordination" in rs.checklist_prompt_block("key")
