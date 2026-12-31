@@ -348,7 +348,7 @@ def test_structured_rows_render_read_and_fields_in_browser_and_word():
     script = _readout_harness() + f"""
 const html = frApi().renderNormal({{stage3Markdown:'', priorities:[], riskExposure:{{}}, ddChecklist:{json.dumps(state)}}});
 for (const want of ['Indicative read: Partly addressed', '<strong>Shows:</strong>', '<strong>To check:</strong>',
-  'FCV due-diligence questions · Appraisal / Decision Review (7)', 'Not evident in the documents reviewed:']) {{
+  'FCV due-diligence questions · Appraisal / Decision Review · ', '1 not material (7)', 'Not evident in the documents reviewed:']) {{
   if (!html.includes(want)) throw new Error('missing ' + want);
 }}
 if ((html.match(/fr-dd-row/g) || []).length !== 7) throw new Error('expected seven rows');

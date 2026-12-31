@@ -645,10 +645,17 @@ def resolve_verified_operation_context(
         "multi"
         if len(prepared.beneficiary_countries) > 1 or _context_matches(
             r"\bmulti(?:-| )country\b|\bregional (?:project|program|programme|operation|mpa)\b|"
-            r"\bparticipating countries\b|\bcomesa\b|\becowas\b|\bsadc\b|"
-            r"\beastern and southern africa\b|\bwest and central africa\b",
+            r"\bparticipating countries\b",
             filenames,
             source_head,
+        ) or (
+            is_mpa and _context_matches(
+                r"\b(?:for|to|with)\s+(?:a\s+proposed\s+(?:grant|credit|loan)\s+to\s+)?"
+                r"(?:the\s+)?(?:common market for eastern and southern africa|comesa|ecowas|"
+                r"sadc|igad|eac|waemu|cemac)\b|\bregional\b",
+                filenames,
+                source_head,
+            )
         )
         else "single"
     )

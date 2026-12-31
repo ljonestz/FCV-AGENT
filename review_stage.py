@@ -605,7 +605,7 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
             "beneficiary and geographic targeting/exclusion logic, draft E&S (ESRS/ESCP/SEP) and "
             "PPSD signals, preliminary implementation arrangements, and PDO indicators. Do NOT "
             "fault the document for lacking a finished Project Operations Manual (POM), full economic "
-            "analysis, detailed operational triggers, TPM or UN agency contracts, or M&E baselines "
+            "analysis, detailed operational triggers or phase-transition triggers, TPM or UN agency contracts, or M&E baselines "
             "and targets that are not expected until IR/Appraisal." + nl
         )
     elif column in ("ir", "key"):
@@ -678,6 +678,7 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "some elements are in place and material gaps remain (a partial safeguard is partly, not "
         + "not_evident); not_evident = nothing on this question was found in the documents supplied; "
         + "not_material = the question does not apply to this operation (say why plainly in note). "
+        + "If note names a material gap, do not use read='largely' (use 'partly'). "
         + "Use not_material rarely." + nl
         + "RULES: Point to a priority or named section rather than restating the analysis. "
         + "Frame unverified gaps as not visible in the documents reviewed, not as established "
@@ -685,8 +686,11 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "whether Procurement/HEIS, FM, and ESF flexibilities for FCV settings have been "
         + "considered; do not assert they are absent unless the text says so. Name political "
         + "economy analysis under country context or security and elite actors where it "
-        + "matters. Do not echo badge status phrases inside note. Do not copy the question "
-        + "text; the interface shows it." + nl
+        + "matters. Fixed WBG/FCV acronyms (never invent other expansions): RRA = Risk and "
+        + "Resilience Assessment, SORT = Systematic Operations Risk-Rating Tool, ESCP = "
+        + "Environmental and Social Commitment Plan, HEIS = Hands-on Expanded Implementation "
+        + "Support, TPMA = Third-Party Monitoring Agent. Do not echo badge status phrases inside "
+        + "note. Do not copy the question text; the interface shows it." + nl
         + "Questions:" + nl + nl.join(rows) + nl
     )
 
