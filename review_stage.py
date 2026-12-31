@@ -782,7 +782,8 @@ def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: st
                                          review_mode=review_mode, instrument=instrument))
 
 
-def climate_checklist_prompt(column, reader, readout_block: str = "", has_priorities: bool = True) -> str:
+def climate_checklist_prompt(column, reader, readout_block: str = "", has_priorities: bool = True,
+                             facts=None) -> str:
     """Single-call prompt for the Climate-FCV route's due-diligence checklist.
 
     The verified climate pipeline has no free-form Stage 3 JSON block, so the checklist is
@@ -798,9 +799,14 @@ def climate_checklist_prompt(column, reader, readout_block: str = "", has_priori
           '"after_approval": "..."}, "review_close": [...]}')] if readout_block else [])
     checklist = (
         checklist_prompt_block(column, is_climate=True, has_priorities=has_priorities)
-        + nl + "In note, cite ONLY visible section headings and labels: "
-        "01 Overall Assessment (Strengths, Potential gaps, Operational context), "
-        "02 Assessment Findings (by guiding question text), Priority N title, or Annex B. "
+        + nl + "EVIDENCE FOR EACH READ: base the read and note on what the uploaded project "
+        "document says, using the VERIFIED PROJECT FACTS below (and the assessment where it "
+        "quotes the document). Name what the document shows or omits in plain words. Never "
+        "use the assessment's own sections as evidence: do not write that '01 Overall "
+        "Assessment' or '02 Assessment Findings' shows, describes, notes or sets out "
+        "something. If a point rests only on country context and no verified project fact "
+        "covers it, say it is not visible in the document. You may point to a Priority N "
+        "title or Annex B as the place to act, after the document evidence. "
         "NEVER cite internal field names or internal finding titles such as "
         "'what_the_design_provides', 'What the design provides', 'Climate risks, design and delivery', "
         "or 'Access, inclusion and potential harm'." + nl
@@ -818,9 +824,37 @@ def climate_checklist_prompt(column, reader, readout_block: str = "", has_priori
         + checklist
         + (nl + readout_block + nl if readout_block else "")
         + "Return only a JSON object: {" + ", ".join(keys) + "}. No other text." + nl + nl
+        + ((nl + "VERIFIED PROJECT FACTS (from the uploaded project document; JSON):" + nl
+            + _facts_digest(facts) + nl + nl) if column else "")
         + "ASSESSMENT (JSON):" + nl + _reader_digest(
             reader, 24000 if readout_block else 14000, readout=bool(readout_block))
     )
+
+
+def _facts_digest(facts, limit: int = 9000) -> str:
+    """Compact list of admitted project facts for the Climate checklist call (red-team 2026-12-31).
+
+    The checklist used to see only the finished reader, so its rows could cite nothing but the
+    screener's own sections. Each fact keeps its plain statement and supporting excerpt."""
+    rows = []
+    for item in facts or []:
+        if not isinstance(item, dict):
+            continue
+        statement = " ".join(
+            str(item.get(key) or "").strip() for key in ("subject", "predicate", "object_value")
+        ).strip()
+        if not statement:
+            continue
+        row = {"fact": statement[:300]}
+        excerpt = str(item.get("supporting_excerpt") or "").strip()
+        if excerpt:
+            row["excerpt"] = excerpt[:300]
+        rows.append(row)
+    text = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    while len(text) > limit and rows:
+        rows.pop()
+        text = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return text if rows else "[]"
 
 
 _STATUS_PREFIX = re.compile(

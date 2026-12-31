@@ -4823,7 +4823,20 @@ def climate_protection_notes(reader, climate_readout=None) -> list[str]:
     return notes
 
 
-def climate_review_stage_done_fields(reader, review_stage, operation_context, review_mode, call=None):
+CLIMATE_NO_FACTS_NOTICE = (
+    "No project facts could be verified from the uploaded project document, so this note "
+    "describes country context only. It does not assess this operation's design, and the "
+    "due-diligence questions were not rated. Check that the main project document was uploaded "
+    "and readable, then run the review again."
+)
+CLIMATE_NO_FACTS_CHECKLIST_NOTE = (
+    "Due-diligence questions were not rated because no project facts could be verified from "
+    "the uploaded project document."
+)
+
+
+def climate_review_stage_done_fields(reader, review_stage, operation_context, review_mode, call=None,
+                                     facts=None):
     """Review-stage and checklist fields for the verified Climate-FCV Stage 3 event.
 
     The checklist comes from one extra call over the finished reader (the reader itself
@@ -4835,6 +4848,12 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
     ``climate_readout``. A run with priorities but no usable readout shows the detailed note alone."""
     regime = review_stage_mod.apply_review_stage(dict(operation_context or {}), review_stage)
     column, _note = review_stage_mod.checklist_column(review_stage, regime, review_mode)
+    # Zero-facts gate (red-team 2026-12-31): with no verified project facts the checklist can only
+    # rate the screener's own country narrative, so no rows or watch list are requested.
+    fact_list = [f for f in facts if isinstance(f, dict)] if isinstance(facts, (list, tuple)) else None
+    no_facts = fact_list is not None and not fact_list
+    if no_facts:
+        column = None
     reader = reader if isinstance(reader, dict) else {}
     ranks = [p.get('rank') for p in reader.get('priorities') or [] if isinstance(p, dict)]
     # A reader with no priorities gets no readout (the detailed note covers it); with no checklist
@@ -4855,7 +4874,8 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
                     messages=[{'role': 'user', 'content': prompt}],
                 )
                 return ''.join(getattr(block, 'text', '') for block in response.content)
-        text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block, has_priorities=bool(ranks))) or ''
+        text = call(review_stage_mod.climate_checklist_prompt(
+            column, reader, readout_block, has_priorities=bool(ranks), facts=fact_list)) or ''
         match = re.search(r'\{[\s\S]*\}', text)
         if not match:
             app.logger.warning(
@@ -4870,6 +4890,14 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
         parsed = {}
     parsed = parsed if isinstance(parsed, dict) else {}
     fields = review_stage_done_fields(parsed, review_stage, regime, review_mode, priority_count=len(ranks))
+    if no_facts:
+        fields.update({
+            'dd_checklist': [], 'watch_list': [], 'dd_checklist_column': '', 'dd_checklist_intro': '',
+            'dd_checklist_read_definitions': '', 'dd_checklist_calibration': '',
+            'dd_checklist_note': CLIMATE_NO_FACTS_CHECKLIST_NOTE,
+            # Rides on the existing top-of-note notice so Word, HTML and Copy all carry it.
+            'review_stage_notice': ' '.join(filter(None, [CLIMATE_NO_FACTS_NOTICE, fields.get('review_stage_notice')])),
+        })
     fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
     fields['protection_notes'] = climate_protection_notes(reader, fields['climate_readout'])
     if column or readout_block:
@@ -13336,6 +13364,8 @@ def run_express():
                             verified_reader, review_stage,
                             verified_operation_context.as_record() if verified_operation_context else {},
                             review_mode,
+                            # None (key absent) leaves the zero-facts gate off.
+                            facts=verified_assessment.get('facts'),
                         ),
                         _dd_holder, stage=3,
                     )
