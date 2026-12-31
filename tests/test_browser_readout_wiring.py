@@ -70,7 +70,7 @@ def test_screen_and_export_share_normal_readout_builder():
     # PR #124 (2026-12-30) moved document checks into the merged collapsed "Additional Checks and
     # Considerations" section inside the readout, so the builder no longer appends them separately.
     assert "stage3DocChecksHtml()" not in builder
-    assert "docChecks:(Array.isArray(docChecks)?docChecks:[])" in source
+    assert "docChecks:((typeof docChecks!=='undefined'&&Array.isArray(docChecks))?docChecks:[])" in source
     notices = function_body(source, "function stage3NoticesHtml(")
     for part in ["isClosedOrCompletedProject()", "isFinalizedPAD()", "stage-awareness-badge", "state.notice"]:
         assert part in notices, part
