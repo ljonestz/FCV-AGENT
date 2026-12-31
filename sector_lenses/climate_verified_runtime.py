@@ -652,7 +652,12 @@ def resolve_verified_operation_context(
             is_mpa and _context_matches(
                 r"\b(?:for|to|with)\s+(?:a\s+proposed\s+(?:grant|credit|loan)\s+to\s+)?"
                 r"(?:the\s+)?(?:common market for eastern and southern africa|comesa|ecowas|"
-                r"sadc|igad|eac|waemu|cemac)\b|\bregional\b",
+                r"sadc|igad|eac|waemu|cemac)\b|"
+                # Bare "regional" counts only when it is not a Bank staff title or unit
+                # ("Regional Vice President", "Regional Director" sit on every PAD cover),
+                # so a single-country MPA phase keeps its country bank (red-team 2026-12-31).
+                r"\bregional\b(?!\s+(?:vice[- ]president|director|manager|integration|"
+                r"practice|safeguards?|standards?|advisor|operations?\s+(?:manager|director)))",
                 filenames,
                 source_head,
             )
