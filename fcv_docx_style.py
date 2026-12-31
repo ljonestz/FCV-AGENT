@@ -617,6 +617,19 @@ class Report:
                 for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
                     if rf.get(qn(a)) is not None:
                         del rf.attrib[qn(a)]
+        # Document defaults too (red-team 2026-12-31): the template's docDefaults point at the theme
+        # minor font (Calibri), so any style that is not Normal, List Bullet or a heading fell back to it.
+        rpr_default = st.element.find(qn("w:docDefaults") + "/" + qn("w:rPrDefault") + "/" + qn("w:rPr"))
+        if rpr_default is not None:
+            rf = rpr_default.find(qn("w:rFonts"))
+            if rf is None:
+                rf = _el("w:rFonts")
+                rpr_default.insert(0, rf)
+            for a in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+                rf.set(qn(a), FONT)
+            for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+                if rf.get(qn(a)) is not None:
+                    del rf.attrib[qn(a)]
         n = st["Normal"]
         n.font.size = Pt(BODY_SIZE)
         n.font.color.rgb = rgb(BODY_TXT)

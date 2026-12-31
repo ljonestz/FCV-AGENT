@@ -293,7 +293,7 @@ const addSec = normal.slice(normal.indexOf('class="fr-section fr-additional-chec
 if (addSec.includes('<details class="fr-disc" open')) {
   throw new Error('Merged Additional Checks should be collapsed by default');
 }
-if (!addSec.includes('Additional checks and considerations · 1 sector · 1 document (2)') || !addSec.includes('Check route extortion.') || !addSec.includes('Beneficiary count differs.')) {
+if (!addSec.includes('Additional checks and considerations · 1 sector point · 1 document check (2)') || !addSec.includes('Check route extortion.') || !addSec.includes('Beneficiary count differs.')) {
   throw new Error('Merged Additional Checks missing items, breakdown, or count');
 }
 const climate = k.renderClimate({
