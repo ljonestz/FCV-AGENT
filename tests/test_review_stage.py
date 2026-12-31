@@ -334,7 +334,10 @@ STRUCTURED = [
 def test_structured_rows_keep_all_seven_with_read_labels_and_composed_note():
     rows = rs.normalize_dd_checklist(STRUCTURED, "key")
     assert len(rows) == 7
-    assert [r["read"] for r in rows] == ["partly", "largely", "not_evident", "partly", "partly", "largely", "not_material"]
+    # Row 3 says "not evident" while listing evidence under Shows, so reconcile_read corrects it
+    # to partly (red-team 2026-12-31) and records the model's original read.
+    assert [r["read"] for r in rows] == ["partly", "largely", "partly", "partly", "partly", "largely", "not_material"]
+    assert rows[2]["read_adjusted_from"] == "not_evident"
     assert rows[1]["read_label"] == "Largely addressed"
     assert rows[0]["note"] == "Shows: Shows context. Missing: Missing context. To check: Check context (Priority 1)."
     assert rs.normalize_dd_checklist(rows, "key") == rows  # idempotent (Word re-normalises stored rows)

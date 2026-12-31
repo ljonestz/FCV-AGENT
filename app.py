@@ -4662,6 +4662,15 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
     rows = (review_stage_mod.normalize_dd_checklist((parsed or {}).get('dd_checklist'), column, priority_count=priority_count)
             if column else [])
     stage = review_stage_mod.normalize_review_stage(review_stage)
+    if rows:
+        adjusted = sum(1 for r in rows if r.get('read_adjusted_from'))
+        style = review_stage_mod.checklist_style_issues(rows)
+        app.logger.info(
+            'DD checklist quality: rows=%s reads_adjusted=%s long_notes=%s long_sentences=%s '
+            'ing_riders=%s max_repeated_check_opener=%s',
+            len(rows), adjusted, style['long_notes'], style['long_sentences'],
+            style['ing_riders'], style['max_repeated_check_opener'],
+        )
     return {
         'review_stage': stage,
         'review_stage_label': review_stage_mod.REVIEW_STAGES.get(stage, {}).get('label', ''),
@@ -12427,9 +12436,12 @@ def run_stage():
                     if _native_climate_stage3:
                         done_data['lens_diagnostic'] = _native_climate_stage3_diagnostic
                     else:
+                        _dd_priorities = done_data.get('priorities')
                         done_data.update(review_stage_done_fields(
                             parsed, review_stage, data.get('regime_context') or {}, review_mode,
                             doc_type=stage3_document_type,
+                            # Strip phantom "(Priority N)" refs on the Normal route too (2026-12-31).
+                            priority_count=len(_dd_priorities) if isinstance(_dd_priorities, list) else None,
                         ))
 
                 if _step_model_notice:
@@ -14289,9 +14301,12 @@ def run_express():
                 if _native_climate_s3:
                     _stage3_done['lens_diagnostic'] = lens_diagnostic
                 else:
+                    _dd_priorities = _stage3_done.get('priorities')
                     _stage3_done.update(review_stage_done_fields(
                         parsed, review_stage, regime_context or {}, review_mode,
                         doc_type=doc_type,
+                        # Strip phantom "(Priority N)" refs on the Normal route too (2026-12-31).
+                        priority_count=len(_dd_priorities) if isinstance(_dd_priorities, list) else None,
                     ))
                 # Stage 2 is the Opus-heavy stage and the client reads notices from the Stage 3
                 # payload, so carry any Stage 2 / Stage 3 / prose-repair notice forward (one sentence).
