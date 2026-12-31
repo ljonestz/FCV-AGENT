@@ -135,6 +135,36 @@ def test_single_country_africa_pad_not_flagged_as_multi_country():
     assert "MULTI_COUNTRY_BANK_WITHHELD" not in op_ctx.warning_codes
 
 
+def test_single_country_mpa_phase_with_regional_staff_titles_stays_single():
+    # Red-team 2026-12-31: every PAD cover lists "Regional Vice President" and
+    # "Regional Director"; a single-country MPA phase must keep its country bank.
+    text = (
+        "PROGRAM APPRAISAL DOCUMENT ON A PROPOSED CREDIT TO THE REPUBLIC OF DJIBOUTI FOR THE "
+        "ECONOMIC DIVERSIFICATION PROGRAM USING THE MULTIPHASE PROGRAMMATIC APPROACH. "
+        "Regional Vice President: A. Regional Director: B. The program is the first phase of "
+        "the MPA. COMESA Common Market for Eastern and Southern Africa."
+    )
+    parts = [{"name": "Djibouti_EconDiv_PAD.pdf", "label": "PROJECT DOCUMENT", "raw_text": text}]
+    prepared = climate_verified_runtime.prepare_verified_sources(parts)
+    op_ctx = climate_verified_runtime.resolve_verified_operation_context(prepared)
+    assert op_ctx.is_mpa is True
+    assert op_ctx.country_scope == "single"
+    assert "MULTI_COUNTRY_BANK_WITHHELD" not in op_ctx.warning_codes
+
+
+def test_regional_mpa_with_regional_framing_stays_multi():
+    text = (
+        "PROJECT APPRAISAL DOCUMENT FOR THE FOOD SYSTEMS RESILIENCE PROGRAM FOR WESTERN AND "
+        "CENTRAL AFRICA, PHASE 2, USING THE MULTIPHASE PROGRAMMATIC APPROACH. Regional Vice "
+        "President: A. The regional program finances regional public goods across the region."
+    )
+    parts = [{"name": "FSRP_Phase2_PAD.pdf", "label": "PROJECT DOCUMENT", "raw_text": text}]
+    prepared = climate_verified_runtime.prepare_verified_sources(parts)
+    op_ctx = climate_verified_runtime.resolve_verified_operation_context(prepared)
+    assert op_ctx.is_mpa is True
+    assert op_ctx.country_scope == "multi"
+
+
 def test_dd_prompt_includes_fcv_glossary_badge_alignment_and_td_trigger_guard():
     td_prompt = review_stage.checklist_prompt_block("td", is_climate=False, has_priorities=True)
     assert "RRA = Risk and Resilience Assessment" in td_prompt
@@ -263,7 +293,7 @@ const addSec = normal.slice(normal.indexOf('class="fr-section fr-additional-chec
 if (addSec.includes('<details class="fr-disc" open')) {
   throw new Error('Merged Additional Checks should be collapsed by default');
 }
-if (!addSec.includes('Additional checks and considerations · 1 sector · 1 document (2)') || !addSec.includes('Check route extortion.') || !addSec.includes('Beneficiary count differs.')) {
+if (!addSec.includes('Additional checks and considerations · 1 sector point · 1 document check (2)') || !addSec.includes('Check route extortion.') || !addSec.includes('Beneficiary count differs.')) {
   throw new Error('Merged Additional Checks missing items, breakdown, or count');
 }
 const climate = k.renderClimate({

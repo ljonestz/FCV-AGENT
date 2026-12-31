@@ -3478,7 +3478,7 @@ _STANDARD_CONCISE_READOUT_SCHEMA = '''  "concise_readout": {
     "closing": "One or two sentences synthesizing the implications without adding new claims",
     "summary": [
       "Snapshot paragraph 1 (2 sentences, ~45-60 words, identical to Opening Assessment paragraph 1): sentence 1 is a high-level, manager-ready overall verdict on how well the design fits its FCV setting (crediting strengths fairly, no macro stats, varied opening); sentence 2 grounds the specific FCV context alongside the concrete design features and safeguards already in place",
-      "Snapshot paragraph 2 (3 sentences, ~70-85 words, identical to Opening Assessment paragraph 2): sentence 1 states the decisive operational gap and concrete causal stakes (no vague back-reference); sentence 2 states concrete secondary gaps cleanly; sentence 3 closes with direct advisory action levers paired with the decision milestone"
+      "Snapshot paragraph 2 (3 sentences, ~70-85 words, identical to Opening Assessment paragraph 2): sentence 1 states the main operational gap and concrete causal stakes (no vague back-reference); sentence 2 states concrete secondary gaps cleanly; sentence 3 closes with direct advisory action levers paired with the decision milestone"
     ],
     "before_review": {
       "for_review": "What the documents under review need to commit to before the upcoming review",
@@ -4662,6 +4662,15 @@ def review_stage_done_fields(parsed, review_stage, regime_context, review_mode, 
     rows = (review_stage_mod.normalize_dd_checklist((parsed or {}).get('dd_checklist'), column, priority_count=priority_count)
             if column else [])
     stage = review_stage_mod.normalize_review_stage(review_stage)
+    if rows:
+        adjusted = sum(1 for r in rows if r.get('read_adjusted_from'))
+        style = review_stage_mod.checklist_style_issues(rows)
+        app.logger.info(
+            'DD checklist quality: rows=%s reads_adjusted=%s long_notes=%s long_sentences=%s '
+            'ing_riders=%s max_repeated_check_opener=%s',
+            len(rows), adjusted, style['long_notes'], style['long_sentences'],
+            style['ing_riders'], style['max_repeated_check_opener'],
+        )
     return {
         'review_stage': stage,
         'review_stage_label': review_stage_mod.REVIEW_STAGES.get(stage, {}).get('label', ''),
@@ -4823,7 +4832,20 @@ def climate_protection_notes(reader, climate_readout=None) -> list[str]:
     return notes
 
 
-def climate_review_stage_done_fields(reader, review_stage, operation_context, review_mode, call=None):
+CLIMATE_NO_FACTS_NOTICE = (
+    "No project facts could be verified from the uploaded project document, so this note "
+    "describes country context only. It does not assess this operation's design, and the "
+    "due-diligence questions were not rated. Check that the main project document was uploaded "
+    "and readable, then run the review again."
+)
+CLIMATE_NO_FACTS_CHECKLIST_NOTE = (
+    "Due-diligence questions were not rated because no project facts could be verified from "
+    "the uploaded project document."
+)
+
+
+def climate_review_stage_done_fields(reader, review_stage, operation_context, review_mode, call=None,
+                                     facts=None):
     """Review-stage and checklist fields for the verified Climate-FCV Stage 3 event.
 
     The checklist comes from one extra call over the finished reader (the reader itself
@@ -4835,6 +4857,12 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
     ``climate_readout``. A run with priorities but no usable readout shows the detailed note alone."""
     regime = review_stage_mod.apply_review_stage(dict(operation_context or {}), review_stage)
     column, _note = review_stage_mod.checklist_column(review_stage, regime, review_mode)
+    # Zero-facts gate (red-team 2026-12-31): with no verified project facts the checklist can only
+    # rate the screener's own country narrative, so no rows or watch list are requested.
+    fact_list = [f for f in facts if isinstance(f, dict)] if isinstance(facts, (list, tuple)) else None
+    no_facts = fact_list is not None and not fact_list
+    if no_facts:
+        column = None
     reader = reader if isinstance(reader, dict) else {}
     ranks = [p.get('rank') for p in reader.get('priorities') or [] if isinstance(p, dict)]
     # A reader with no priorities gets no readout (the detailed note covers it); with no checklist
@@ -4855,7 +4883,8 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
                     messages=[{'role': 'user', 'content': prompt}],
                 )
                 return ''.join(getattr(block, 'text', '') for block in response.content)
-        text = call(review_stage_mod.climate_checklist_prompt(column, reader, readout_block, has_priorities=bool(ranks))) or ''
+        text = call(review_stage_mod.climate_checklist_prompt(
+            column, reader, readout_block, has_priorities=bool(ranks), facts=fact_list)) or ''
         match = re.search(r'\{[\s\S]*\}', text)
         if not match:
             app.logger.warning(
@@ -4870,6 +4899,14 @@ def climate_review_stage_done_fields(reader, review_stage, operation_context, re
         parsed = {}
     parsed = parsed if isinstance(parsed, dict) else {}
     fields = review_stage_done_fields(parsed, review_stage, regime, review_mode, priority_count=len(ranks))
+    if no_facts:
+        fields.update({
+            'dd_checklist': [], 'watch_list': [], 'dd_checklist_column': '', 'dd_checklist_intro': '',
+            'dd_checklist_read_definitions': '', 'dd_checklist_calibration': '',
+            'dd_checklist_note': CLIMATE_NO_FACTS_CHECKLIST_NOTE,
+            # Rides on the existing top-of-note notice so Word, HTML and Copy all carry it.
+            'review_stage_notice': ' '.join(filter(None, [CLIMATE_NO_FACTS_NOTICE, fields.get('review_stage_notice')])),
+        })
     fields['climate_readout'] = review_stage_mod.normalize_climate_readout(parsed.get('readout'), ranks)
     fields['protection_notes'] = climate_protection_notes(reader, fields['climate_readout'])
     if column or readout_block:
@@ -5992,6 +6029,7 @@ If INSTRUMENT_TYPE is DPO, write instrument-true recommendations anchored to **p
 - `suggested_language` targets the **Program Document, policy matrix, or Letter of Development Policy (LDP)**.
 - Anchor to the DPF reference set: Prior Actions, Policy Matrix, PSIA, Program Document, LDP, Results Indicators, Fund Relations Note (Cat DDO: trigger / parametric design).
 - `next-series` is the apt `action_timing` for indicative-trigger recommendations in a programmatic series.
+- Vocabulary: call the document the Program Document, never "PAD", in every field. Never call a DPF item a "restructuring trigger" or ask for a Mid-Term Review. ESF instruments (ESCP, SEP, ESF grievance mechanism, SEA/SH action plan) do not apply to a DPF: frame gender-based violence and protection risks through the PSIA, policy content and prior actions, and name the Bank's gender or social development specialists rather than ESF roles.
 Foreground the two headline findings as priorities where material: the **macroeconomic framework / IMF coordination (para 8)** finding and, for conflict-affected operations, the **conflict-exception adequacy (Paragraph 38-39)** finding. Ground harm findings in **PSIA adequacy (para 13)** and reform-cost / safety-net sequencing. Close the narrative with a section titled **DPF FCV Watch** covering the macro/IMF watch, programmatic-series reversal and 24-month-lapse risk, Cat DDO activation (if present), and conflict-exception follow-through. Also populate top-level JSON field `dpf_watch` as an array of short strings. DPF/DPO operations have no Mid-Term Review: tie follow-up to programme supervision, the triggers for the next operation in a series, and the completion report. Keep all procedural and macroeconomic language advisory - never determine macroeconomic adequacy, financing source, or approval.
 
 ## P4R / PforR Overlay (Program-for-Results only)
@@ -6193,7 +6231,7 @@ DONOR/HDP COORDINATION: For the top 1-2 priorities (by risk_level), include a br
 For each action, provide:
 - `document_element`: The specific document component to revise (e.g. "ESCP Commitment (new)", "Stakeholder Engagement Plan (Annex 5)", "Results Framework — Intermediate Indicator")
 - `guidance`: 2-3 sentences (up to 4 for complex actions) describing what to add or revise and why. Be specific: name the concrete content to include (e.g. which indicators, which stakeholder groups, which risk triggers). Enough detail that the TTL knows exactly what "good" looks like without needing to interpret. **CPF linkage (optional):** If a CPF was uploaded and this specific action would directly help strengthen a named CPF priority or outcome (as identified in the CPF content extracted in Stage 1), add a single sentence at the end of the guidance: "This would also help advance [CPF outcome/priority name as stated in the CPF]." Only add this where a genuine, specific linkage exists — do not force it for every action, and do not fabricate CPF outcome names.
-- `suggested_language`: 2-3 sentences of ready-to-paste draft text for the specific document element named above. Write in formal WBG project document register. Be concrete and specific to this project's context, geography, sector, and implementation arrangements — the TTL should be able to insert this into the PAD section or commitment with minimal editing. Name specific actors, locations, mechanisms, or thresholds where possible rather than using placeholder language.
+- `suggested_language`: 2-3 sentences of ready-to-paste draft text for the specific document element named above. Write in formal WBG project document register. Be concrete and specific to this project's context, geography, sector, and implementation arrangements — the TTL should be able to insert this into the PAD section or commitment with minimal editing. Name specific actors, locations, mechanisms, or thresholds where possible rather than using placeholder language. Where the text would give another institution (a UN agency, another ministry or level of government, a donor) a new approval role, sign-off or obligation that the documents do not already show as agreed, write it as an option to agree with that institution (for example, "Subject to agreement with UNHCR, ..."). Present numeric triggers or thresholds the documents do not contain as illustrative ("for example, 30 days"), not as settled rules.
 When drafting suggested language for a Results Framework indicator, provide the full specification: (1) indicator name; (2) unit of measurement; (3) proposed baseline and target; (4) data source; (5) collection frequency; (6) if the project is in an access-constrained context, a one-sentence data contingency (e.g., 'In the event of access restrictions, TPM/remote verification will be used'). Do not produce indicator names alone.
 M&E calibration: do not recommend new PDO- or outcome-level indicators of peace, stability, social cohesion or conflict reduction unless the PDO itself explicitly targets that FCV driver; such outcomes are rarely attributable to one operation and belong to completion (ICR) or country-level assessment. Prefer M&E actions that keep the indicator set manageable for the available monitoring capacity, add disaggregation of beneficiaries (and by region or area where the geographic scope warrants), tie FCV-relevant monitoring to the PDO and existing Results Framework, or add early-warning signals of unintended negative effects.
 WHO_ACTS: [Semicolon-separated from: TTL; PIU; Government; FCV CC; FM Team; ESF Team; Technical Team; M&E Team]
@@ -6361,7 +6399,7 @@ After the %%%JSON_END%%% block, add a separate section:
 
 List 3 risks or dynamics to track during implementation (fewer only if fewer specific items exist). Each item must:
 - Identify a specific FCV risk or dynamic that is beyond the current preparation scope but relevant to implementation
-- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).**
+- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).** For a DPF/DPO, which has no Mid-Term Review or restructuring, use one of: ISR risk flag, next operation's prior actions or triggers, PSIA update, completion report.
 - Follow the label with two plain sentences: what to watch, and what the team would check or do
 - Where an item cites an external fact, prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources; name the source and its date, mark an undated page "(page undated)", and use the source's own wording for figures. Other sources may be used when named and dated.
 
@@ -6907,7 +6945,7 @@ ACTIONS: 2–4 specific actions, each referencing a specific implementation docu
 For each action:
 - `document_element`: The specific implementation document section to revise or create (e.g. "MTR Aide-Mémoire — Restructuring Recommendation", "ISR — Key Risks Section", "Operations Manual — Chapter 4 (Risk Protocols)", "Restructuring Paper — Justification", "ESCP — Updated Commitment")
 - `guidance`: 2–4 sentences describing what to revise and why.
-- `suggested_language`: 2–3 sentences of ready-to-paste text for the specific document element. Write in WBG project document register. Be concrete and specific to this project's geography and sector.
+- `suggested_language`: 2–3 sentences of ready-to-paste text for the specific document element. Write in WBG project document register. Be concrete and specific to this project's geography and sector. Where the text would give another institution a new approval role, sign-off or obligation that the documents do not show as agreed, write it as an option to agree with that institution; present thresholds the documents do not contain as illustrative ("for example, 30 days").
 
 WHO_ACTS: [TTL; PIU; Government; FCV CC; FM Team; ESF Team; Technical Team; M&E Team]
 WHEN: [one of: Before next ISR mission | At MTR decision meeting | In restructuring paper | For upcoming AF | For ICR lessons]
@@ -6998,7 +7036,7 @@ After the %%%JSON_END%%% block, add a separate section:
 
 List 3 risks or dynamics to track during implementation (fewer only if fewer specific items exist). Each item must:
 - Identify a specific FCV risk or dynamic that is beyond the current preparation scope but relevant to implementation
-- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).**
+- Open with a bold label that names the risk and, in brackets, the WBG vehicle through which it should be tracked (one of: ISR risk flag, Mid-Term Review, RRA update, restructuring trigger), e.g. **Where staged funding goes (Mid-Term Review).** For a DPF/DPO, which has no Mid-Term Review or restructuring, use one of: ISR risk flag, next operation's prior actions or triggers, PSIA update, completion report.
 - Follow the label with two plain sentences: what to watch, and what the team would check or do
 - Where an item cites an external fact, prefer ACLED, OCHA, IOM, UNHCR, World Bank or UN sources; name the source and its date, mark an undated page "(page undated)", and use the source's own wording for figures. Other sources may be used when named and dated.
 
@@ -7443,12 +7481,14 @@ def _normalize_concise_readout(
     priorities_transition = _clean_concise_string(value.get("priorities_transition"))
     closing = _clean_concise_string(value.get("closing"))
     if allow_standard:
+        # Neutral connective defaults (red-team 2026-12-31): they must read correctly with zero
+        # strengths or priorities and after approval, and never carry assessment content.
         if not strengths_transition:
-            strengths_transition = "These strengths provide a foundation for the actions below."
+            strengths_transition = "The points below build on the design as written."
         if not priorities_transition:
-            priorities_transition = "The priority actions below target the main gaps in design and delivery."
+            priorities_transition = "The sections below set out where the design could be strengthened."
         if not closing:
-            closing = "Addressing these items before the next review gate can strengthen FCV readiness."
+            closing = "Taking these points forward can strengthen how the operation handles FCV risks."
     overview_valid = (
         40 <= len(overview_words) <= 200
         if allow_standard
@@ -12399,9 +12439,12 @@ def run_stage():
                     if _native_climate_stage3:
                         done_data['lens_diagnostic'] = _native_climate_stage3_diagnostic
                     else:
+                        _dd_priorities = done_data.get('priorities')
                         done_data.update(review_stage_done_fields(
                             parsed, review_stage, data.get('regime_context') or {}, review_mode,
                             doc_type=stage3_document_type,
+                            # Strip phantom "(Priority N)" refs on the Normal route too (2026-12-31).
+                            priority_count=len(_dd_priorities) if isinstance(_dd_priorities, list) else None,
                         ))
 
                 if _step_model_notice:
@@ -13336,6 +13379,8 @@ def run_express():
                             verified_reader, review_stage,
                             verified_operation_context.as_record() if verified_operation_context else {},
                             review_mode,
+                            # None (key absent) leaves the zero-facts gate off.
+                            facts=verified_assessment.get('facts'),
                         ),
                         _dd_holder, stage=3,
                     )
@@ -14259,9 +14304,12 @@ def run_express():
                 if _native_climate_s3:
                     _stage3_done['lens_diagnostic'] = lens_diagnostic
                 else:
+                    _dd_priorities = _stage3_done.get('priorities')
                     _stage3_done.update(review_stage_done_fields(
                         parsed, review_stage, regime_context or {}, review_mode,
                         doc_type=doc_type,
+                        # Strip phantom "(Priority N)" refs on the Normal route too (2026-12-31).
+                        priority_count=len(_dd_priorities) if isinstance(_dd_priorities, list) else None,
                     ))
                 # Stage 2 is the Opus-heavy stage and the client reads notices from the Stage 3
                 # payload, so carry any Stage 2 / Stage 3 / prose-repair notice forward (one sentence).

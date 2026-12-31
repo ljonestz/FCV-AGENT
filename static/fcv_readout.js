@@ -736,8 +736,8 @@
         }).join('');
     }
     const parts = [
-      sector.count ? `${sector.count} sector` : '',
-      docs.length ? `${docs.length} document` : '',
+      sector.count ? `${sector.count} sector ${sector.count === 1 ? 'point' : 'points'}` : '',
+      docs.length ? `${docs.length} document ${docs.length === 1 ? 'check' : 'checks'}` : '',
     ].filter(Boolean).join(' \u00b7 ');
     const discLabel = parts ? `Additional checks and considerations \u00b7 ${parts}` : 'Additional checks and considerations';
     const heading = typeof h === 'function' ? h('Additional Checks and Considerations') : '';

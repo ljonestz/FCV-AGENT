@@ -5466,7 +5466,7 @@
     if(String(r.evidence_status||'').toLowerCase()==='preview; not approved')notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>Candidate country evidence: preview; not approved.</strong></div></div>');
     if(!route.confirmed)notices.push('<p class="climate-route-warning">Suggested document wording is not shown because the document type or financing route could not be confirmed reliably.</p>');
     const hasPriorities=Array.isArray(r.priorities)&&r.priorities.length>0;
-    return frApi().renderClimate(r,{noticesHtml:notices.join(''),draftingAllowed:route.confirmed,advisoryText:hasPriorities?stage3AdvisoryText('climate'):'',fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),ddChecklist:(typeof stageDdState!=='undefined'?stageDdState:null),docChecks:(Array.isArray(docChecks)?docChecks:[])});
+    return frApi().renderClimate(r,{noticesHtml:notices.join(''),draftingAllowed:route.confirmed,advisoryText:hasPriorities?stage3AdvisoryText('climate'):'',fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),ddChecklist:(typeof stageDdState!=='undefined'?stageDdState:null),docChecks:((typeof docChecks!=='undefined'&&Array.isArray(docChecks))?docChecks:[])});
   }
 
   // Blunt, upfront caveat shown above the Stage 3 readout. Sits in the #stage-disp
@@ -7094,7 +7094,7 @@ ${climatePrintDisclosureScript()}
       sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,conciseReadout:stageConciseReadout,
       riskExposure:stageRiskExposure,priorities:stageThreePriorities,
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
-      docChecks:(Array.isArray(docChecks)?docChecks:[]),
+      docChecks:((typeof docChecks!=='undefined'&&Array.isArray(docChecks))?docChecks:[]),
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,
       smallerPoints:window.FcvReadout.parseSupplementaryPoints(stageOutputs[2]||''),
       fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,detailAnnexHtml,

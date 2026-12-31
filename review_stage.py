@@ -555,6 +555,12 @@ def before_review_prompt_block(review_stage, regime_context=None, doc_type: str 
         + f"- An item can wait only if {_DEFERRAL_HOLDERS[family]}, or a later review already holds it; "
         + "otherwise the documents under review should "
         + "commit to it now. Say which of these holds each deferred item." + nl
+        + f"- ONE MILESTONE: wherever this JSON names the next review (summary, snapshot, priorities, "
+        + f"checklist notes, timing labels), call it the {label}. Do not name a different gate (such "
+        + "as appraisal, approval, negotiations or the Decision Review) as the next one; a later gate "
+        + f"may appear only as later, after the {label}." + nl
+        + "- Keep deferrals consistent: an item the summary calls the decisive or main gap cannot be "
+        + "treated here as safely deferred; if a deferral is acceptable, say so in both places." + nl
         + "- before_review.for_review: one or two plain sentences, 35 to 70 words, saying what the "
         + "documents under review need to commit to, naming the document for each item. Tie it to the "
         + "summary's main message. No housekeeping and no pointer to the detailed note." + nl
@@ -668,8 +674,12 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "never repeat the same opening verb. Do not use self-referential filler ('The "
         + "assessment notes...'). Where a material gap appears, scope it to what is visible in "
         + "this draft or the text without repeating 'not found in the documents supplied' word "
-        + "for word in every row. End with one short reviewer check where it helps, naming what "
-        + "to confirm next. Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, headings, "
+        + "for word in every row. End every note (except not_material) with one short, actionable "
+        + "reviewer check naming what to confirm, ask or review next; a statement that something "
+        + "is not visible is not a check. Vary how the checks open: no more than two of the 7 "
+        + "notes may open their check with the same words (such as 'Confirm whether'). Do not "
+        + "say what the results framework, indicators or monitoring contain unless the "
+        + "assessment states it. Do NOT use 'Shows:', 'Missing:', or 'To check:' labels, headings, "
         + "bullet points, or em dashes." + nl
         + stage_rule
         + climate_rule
@@ -686,7 +696,9 @@ def checklist_prompt_block(column, is_climate: bool = False, has_priorities: boo
         + "whether Procurement/HEIS, FM, and ESF flexibilities for FCV settings have been "
         + "considered; do not assert they are absent unless the text says so. Name political "
         + "economy analysis under country context or security and elite actors where it "
-        + "matters. Fixed WBG/FCV acronyms (never invent other expansions): RRA = Risk and "
+        + "matters. Where humanitarian or peacebuilding actors work in the project area, say in "
+        + "the implementation or stakeholder row whether coordination with them is visible in "
+        + "the document (humanitarian-development-peace coordination). Fixed WBG/FCV acronyms (never invent other expansions): RRA = Risk and "
         + "Resilience Assessment, SORT = Systematic Operations Risk-Rating Tool, ESCP = "
         + "Environmental and Social Commitment Plan, HEIS = Hands-on Expanded Implementation "
         + "Support, TPMA = Third-Party Monitoring Agent. Do not echo badge status phrases inside "
@@ -782,7 +794,8 @@ def climate_readout_prompt_block(review_stage, regime_context=None, doc_type: st
                                          review_mode=review_mode, instrument=instrument))
 
 
-def climate_checklist_prompt(column, reader, readout_block: str = "", has_priorities: bool = True) -> str:
+def climate_checklist_prompt(column, reader, readout_block: str = "", has_priorities: bool = True,
+                             facts=None) -> str:
     """Single-call prompt for the Climate-FCV route's due-diligence checklist.
 
     The verified climate pipeline has no free-form Stage 3 JSON block, so the checklist is
@@ -798,9 +811,14 @@ def climate_checklist_prompt(column, reader, readout_block: str = "", has_priori
           '"after_approval": "..."}, "review_close": [...]}')] if readout_block else [])
     checklist = (
         checklist_prompt_block(column, is_climate=True, has_priorities=has_priorities)
-        + nl + "In note, cite ONLY visible section headings and labels: "
-        "01 Overall Assessment (Strengths, Potential gaps, Operational context), "
-        "02 Assessment Findings (by guiding question text), Priority N title, or Annex B. "
+        + nl + "EVIDENCE FOR EACH READ: base the read and note on what the uploaded project "
+        "document says, using the VERIFIED PROJECT FACTS below (and the assessment where it "
+        "quotes the document). Name what the document shows or omits in plain words. Never "
+        "use the assessment's own sections as evidence: do not write that '01 Overall "
+        "Assessment' or '02 Assessment Findings' shows, describes, notes or sets out "
+        "something. If a point rests only on country context and no verified project fact "
+        "covers it, say it is not visible in the document. You may point to a Priority N "
+        "title or Annex B as the place to act, after the document evidence. "
         "NEVER cite internal field names or internal finding titles such as "
         "'what_the_design_provides', 'What the design provides', 'Climate risks, design and delivery', "
         "or 'Access, inclusion and potential harm'." + nl
@@ -818,9 +836,37 @@ def climate_checklist_prompt(column, reader, readout_block: str = "", has_priori
         + checklist
         + (nl + readout_block + nl if readout_block else "")
         + "Return only a JSON object: {" + ", ".join(keys) + "}. No other text." + nl + nl
+        + ((nl + "VERIFIED PROJECT FACTS (from the uploaded project document; JSON):" + nl
+            + _facts_digest(facts) + nl + nl) if column else "")
         + "ASSESSMENT (JSON):" + nl + _reader_digest(
             reader, 24000 if readout_block else 14000, readout=bool(readout_block))
     )
+
+
+def _facts_digest(facts, limit: int = 9000) -> str:
+    """Compact list of admitted project facts for the Climate checklist call (red-team 2026-12-31).
+
+    The checklist used to see only the finished reader, so its rows could cite nothing but the
+    screener's own sections. Each fact keeps its plain statement and supporting excerpt."""
+    rows = []
+    for item in facts or []:
+        if not isinstance(item, dict):
+            continue
+        statement = " ".join(
+            str(item.get(key) or "").strip() for key in ("subject", "predicate", "object_value")
+        ).strip()
+        if not statement:
+            continue
+        row = {"fact": statement[:300]}
+        excerpt = str(item.get("supporting_excerpt") or "").strip()
+        if excerpt:
+            row["excerpt"] = excerpt[:300]
+        rows.append(row)
+    text = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    while len(text) > limit and rows:
+        rows.pop()
+        text = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return text if rows else "[]"
 
 
 _STATUS_PREFIX = re.compile(
@@ -885,6 +931,80 @@ def _strip_priority_refs(text: str) -> str:
     return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
+_NEGATED_SHOWS = re.compile(
+    r"^\s*(?:no|none|nothing|not\b|neither|there (?:is|are) no)\b", re.IGNORECASE)
+# A named material gap inside a prose note (v3 Somalia row 1: "not yet backed by ...",
+# "named but not analysed").
+_MATERIAL_GAP = re.compile(
+    r"\b(?:lacks?|lacking|absent|no\s+(?:\w+\s+){0,2}(?:mechanism|plan|analysis|assessment|"
+    r"framework|safeguards?|approach|strategy|arrangements?|system|measures?|mitigation)|"
+    r"not\s+(?:yet\s+)?(?:backed|analy[sz]ed|addressed|described))\b",
+    re.IGNORECASE)
+# The note itself reports something relevant in the document.
+_POSITIVE_EVIDENCE = re.compile(
+    r"\b(?:is|are|was|were)\s+(?:mentioned|named|described|cited|listed|identified|referenced|"
+    r"outlined|noted)\b|\b(?:mentions|describes|cites|lists|identifies|includes|outlines|"
+    r"references)\b",
+    re.IGNORECASE)
+
+
+def _reports_evidence(note: str) -> bool:
+    """True when the note says the document mentions something, not "describes no ..."."""
+    for match in _POSITIVE_EVIDENCE.finditer(note):
+        before = note[max(0, match.start() - 12):match.start()].lower()
+        after = note[match.end():match.end() + 12].lower()
+        if re.search(r"\bnot?\s*$|\bnever\s*$", before):
+            continue
+        if re.match(r"\s+(?:no|not|neither|nothing|none)\b", after):
+            continue
+        return True
+    return False
+
+
+def reconcile_read(read: str, *, shows: str = "", note: str = "", structured: bool = False) -> str:
+    """Deterministic check that an indicative read matches its own evidence (red-team 2026-12-31).
+
+    The prompt already says a partial safeguard is ``partly``, not ``not_evident``; the runs show
+    the model breaking it (R01 rows 3, 4, 7; R05 security row) and rating ``largely`` while naming
+    material gaps (v3 Somalia row 1). Both are corrected to ``partly``; nothing is ever upgraded."""
+    if read == "not_evident":
+        if structured and shows and not _NEGATED_SHOWS.search(shows):
+            return "partly"
+        if not structured and note and _reports_evidence(note):
+            return "partly"
+    if read == "largely" and not structured and note and _MATERIAL_GAP.search(note):
+        return "partly"
+    return read
+
+
+def checklist_style_issues(rows) -> dict:
+    """Counts of prose-rule breaks in prose checklist rows, for logging (red-team 2026-12-31).
+
+    The prompt's caps (45-75 words, sentences under 24 words, varied checks) are not reliably met
+    (v3 Somalia: 7 of 21 sentences over the cap, 6 of 7 checks open "Confirm whether"). These counts
+    make drift visible in run logs; they never change the text."""
+    long_notes = long_sentences = ing_riders = 0
+    openers: dict[str, int] = {}
+    for row in rows or []:
+        if not isinstance(row, dict) or row.get("shows") or row.get("missing") or row.get("check"):
+            continue
+        note = str(row.get("note") or "")
+        if len(note.split()) > 75:
+            long_notes += 1
+        sentences = [s for s in re.split(r"(?<=[.!?])\s+", note) if s.strip()]
+        long_sentences += sum(1 for s in sentences if len(s.split()) > 24)
+        ing_riders += len(re.findall(r",\s+(?:leaving|giving|naming|making)\b", note))
+        if sentences:
+            opener = " ".join(sentences[-1].split()[:2]).lower()
+            openers[opener] = openers.get(opener, 0) + 1
+    return {
+        "long_notes": long_notes,
+        "long_sentences": long_sentences,
+        "ing_riders": ing_riders,
+        "max_repeated_check_opener": max(openers.values(), default=0),
+    }
+
+
 def normalize_dd_checklist(raw, column=None, priority_count: int | None = None) -> list[dict]:
     """Validate the model's ``dd_checklist`` rows.
 
@@ -933,7 +1053,13 @@ def normalize_dd_checklist(raw, column=None, priority_count: int | None = None) 
         seen.add(qid)
         row = {"question_id": qid, "element": label, "question": question, "note": note,
                "_order": order.get(element, 99)}
-        read = normalize_read(item.get("read"))
+        raw_read = normalize_read(item.get("read"))
+        read = reconcile_read(raw_read, shows=shows, note=note, structured=structured)
+        if read and read != raw_read:
+            row["read_adjusted_from"] = raw_read
+        elif normalize_read(item.get("read_adjusted_from")):
+            # Stored rows are re-normalised for Word; keep the original read on record.
+            row["read_adjusted_from"] = normalize_read(item.get("read_adjusted_from"))
         if read:
             row["read"] = read
             row["read_label"] = READS[read]
