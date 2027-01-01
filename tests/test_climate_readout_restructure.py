@@ -76,7 +76,7 @@ def test_browser_climate_readout_has_views_and_the_agreed_order():
     assert 'data-fr-tab="summary"' in html and 'data-fr-view="detail"' in html
     summary = html.split('data-fr-view="detail"')[0]
     assert "Protect dry-season access at new water points" in summary and "Access rules are missing." in summary
-    assert "For the Decision Review:" in summary and "After approval:" in summary
+    assert "Priorities for the current stage" in summary and "Decision Review" in summary and "Subsequent actions and follow-up" in summary and "After approval" in summary
     detail = html.split('data-fr-view="detail"')[1]
     detail = detail[detail.find('<section class="fr-section'):]  # skip the contents list
     order = ["Overall Assessment", "Assessment Findings", "Climate and FCV Sensitivity and Responsiveness",

@@ -38,8 +38,10 @@ def test_browser_exec_summary_and_detailed_share_canonical_snapshot_box():
             'Mapping and safeguards give a solid base.</span></p>') in summary
     assert summary.count('class="fr-sc-ov-text"') == 2 and '<div class="fr-sc-label">Snapshot</div>' in summary
     assert '<ol class="fr-sum-pri">' in summary and "fr-sc-count-link" not in summary and "fr-sc-lead" not in summary
-    assert "<strong>For the Decision Review:</strong> Commit in the ESCP to site plans." in summary
-    assert "<strong>After approval:</strong> The manual can follow." in summary
+    assert "<strong>Priorities for the current stage</strong><span class=\"fr-timing-sub\">Decision Review</span>" in summary
+    assert "Commit in the ESCP to site plans." in summary
+    assert "<strong>Subsequent actions and follow-up</strong><span class=\"fr-timing-sub\">After approval</span>" in summary
+    assert "The manual can follow." in summary
     detail = html[html.index('data-fr-view="detail"'):]
     assert detail.startswith('data-fr-view="detail" role="tabpanel" hidden>')
     detail_exec = detail[detail.index('fr-h1-txt">Overall Assessment<'):detail.index("Operational context")]
