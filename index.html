@@ -2190,6 +2190,32 @@
 <p>WBG FCV Department &middot; Research, Evidence, and Diagnostics (RED) team</p></div>
 </div>
 <span class="top-bar-badge">Pilot</span>
+<!-- Session bar folded into header for single 56px chrome row -->
+<div class="session-bar" id="session-bar">
+  <span id="session-status" style="display:none"></span>
+  <div id="util-doc-type-area" style="display:none;align-items:center;gap:6px;margin-left:8px">
+    <span id="util-doc-type-badge" class="util-doc-type-badge">-</span>
+  </div>
+  <div class="session-bar-btns">
+    <button class="btn btn-ghost btn-sm" id="hiw-header-btn" type="button" onclick="openOnboarding()" title="How this tool works" aria-label="How this tool works">
+      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
+      <span class="sb-lbl">How it works</span>
+    </button>
+    <button class="btn btn-ghost btn-sm" id="prompt-bar-btn" onclick="openPromptModal()" title="View and edit analysis prompts" aria-label="View and edit analysis prompts">
+      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span class="sb-lbl">Prompts</span>
+    </button>
+    <button class="btn btn-ghost btn-sm" onclick="saveSession()" id="save-session-btn" style="display:none" title="Save session" aria-label="Save session">
+      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span class="sb-lbl">Save session</span>
+    </button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('load-session-inp').click()" title="Load session" aria-label="Load session">
+      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span class="sb-lbl">Load session</span>
+    </button>
+    <input type="file" id="load-session-inp" accept=".json" style="display:none" onchange="loadSession(this)">
+  </div>
+</div>
 </div>
 
 <!-- Prompt viewer/editor modal -->
@@ -2290,29 +2316,6 @@
         Begin screening &rarr;
       </button>
     </div>
-  </div>
-</div>
-
-<!-- Session bar -->
-<div class="session-bar" id="session-bar">
-  <span id="session-status" style="display:none"></span>
-  <div id="util-doc-type-area" style="display:none;align-items:center;gap:6px;margin-left:8px">
-    <span id="util-doc-type-badge" class="util-doc-type-badge">—</span>
-  </div>
-  <div class="session-bar-btns">
-    <button class="btn btn-ghost btn-sm" id="prompt-bar-btn" onclick="openPromptModal()" title="View and edit analysis prompts" aria-label="View and edit analysis prompts">
-      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-      <span class="sb-lbl">View / Edit Prompts</span>
-    </button>
-    <button class="btn btn-ghost btn-sm" onclick="saveSession()" id="save-session-btn" style="display:none" title="Save session" aria-label="Save session">
-      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <span class="sb-lbl">Save session</span>
-    </button>
-    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('load-session-inp').click()" title="Load session" aria-label="Load session">
-      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span class="sb-lbl">Load session</span>
-    </button>
-    <input type="file" id="load-session-inp" accept=".json" style="display:none" onchange="loadSession(this)">
   </div>
 </div>
 

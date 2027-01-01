@@ -34,16 +34,24 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
   font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
 }
 
-/* Session utility bar sits cleanly beneath sticky top bar */
-.session-bar{
-  top:56px;
-  background:rgba(255,255,255,.92);
-  backdrop-filter:saturate(1.2) blur(8px);
-  border-bottom:1px solid var(--line);
+/* Session utility controls folded inline into the single 56px top bar */
+.top-bar .session-bar{
+  position:static;top:auto;z-index:auto;
+  background:transparent;backdrop-filter:none;border:0;
+  padding:0;margin-left:auto;height:auto;min-height:0;
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
 }
+.top-bar .session-bar-btns{display:flex;align-items:center;gap:4px}
+.top-bar .session-bar .btn-ghost{
+  border:0;background:transparent;color:var(--ink-2);
+  font-size:.82rem;font-weight:500;padding:6px 10px;border-radius:6px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.top-bar .session-bar .btn-ghost:hover{background:#F0F2F5;color:var(--navy)}
+.top-bar-badge{margin-right:auto}
 
 /* ── Compact single-band navy hero with "What happens" card ── */
-.hero{background:linear-gradient(135deg,#0B2545 0%,#12436D 100%);padding:18px 24px 16px}
+.hero{background:linear-gradient(135deg,#0B2545 0%,#12436D 100%);padding:12px 24px 10px}
 .hero-inner{max-width:1180px}
 .hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center}
 .hero-title{font-size:1.45rem;line-height:1.2;letter-spacing:-.02em;color:#fff;margin:0 0 6px;font-weight:700}
@@ -73,7 +81,7 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .hero-hiw-btn:active{transform:scale(.98)}
 
 /* ── Main container & upload panel ── */
-.main:has(>#upload-panel:not([style*="display: none"])){max-width:1180px;padding:16px 24px 28px}
+.main:has(>#upload-panel:not([style*="display: none"])){max-width:1180px;padding:12px 24px 24px}
 #upload-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 
 /* Slim one-row scope strip */
@@ -88,13 +96,13 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .scope-ico.l{background:var(--blue-soft);color:var(--blue-ink)}
 
 /* Clean upload header (no orphan "1" badge) */
-.upload-intro-head{padding:18px 24px 0}
+.upload-intro-head{padding:12px 24px 0}
 .upload-intro-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 3px}
 .upload-intro-title h2{margin:0;font-size:1.1rem;color:var(--navy);letter-spacing:-.01em}
 .upload-intro-title span{font-size:.8125rem;color:var(--muted)}
 .upload-intro-desc{margin:0;font-size:.84rem;color:var(--ink-2);max-width:82ch}
 
-.upload-zones{grid-template-columns:1.2fr 1fr 1fr;gap:14px;padding:14px 24px 12px}
+.upload-zones{grid-template-columns:1.2fr 1fr 1fr;gap:14px;padding:10px 24px 10px}
 .zone-inner{padding:14px;gap:8px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .zone-p .zone-inner{border:1.5px solid #9FD0EA;background:#FBFDFF}
 .zone-head{align-items:center;flex-direction:row;gap:8px;flex-wrap:wrap}
