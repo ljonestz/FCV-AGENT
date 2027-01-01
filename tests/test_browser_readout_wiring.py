@@ -289,7 +289,7 @@ def test_session_bar_buttons_are_icon_only_with_labels_on_phones():
     bar = source[source.index('<div class="session-bar" id="session-bar">'):source.index("<!-- ══ LANDING HERO ══ -->")]
     for label in ["View and edit analysis prompts", "Save session", "Load session"]:
         assert f'aria-label="{label}"' in bar and f'title="{label}"' in bar
-    assert bar.count('<span class="sb-lbl">') == 4
+    assert bar.count('<span class="sb-lbl">') == 3
     assert ".session-bar-btns .sb-lbl{display:none}" in source
     mobile = source[source.index("/* Phones: one row of icon-only buttons"):]
     assert "position:static" in mobile[:mobile.index(".session-bar #session-status")]
