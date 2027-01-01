@@ -1,7 +1,7 @@
 # ITS Handover: UI/UX Redesign, Due Diligence Framing & Feedback Pop-up
 
 **Date:** 2027-01-01  
-**Branch:** `feat/ui-redesign` (commit after `de29572`)  
+**Branch:** `feat/ui-redesign` (HEAD: `4616c8a`, base: `de29572`)  
 **Scope:** Presentation, copy, and feedback-UX improvements on top of `main` (`de29572`). **No changes** to backend prompts, delimiter schemas, Stage 3 JSON fields, API routes, or the knowledge base.
 
 ---
@@ -23,7 +23,7 @@
 
 These live in `index.html`, `static/landing.css`, and `static/fcv_feedback.js` and carry no backend contract obligation:
 
-- **Single 56px light translucent sticky header:** Replaced the dark navy double-row header by folding `#session-bar` (`How it works`, `Prompts`, `Save session`, `Load session`) inline into `.top-bar`.
+- **Single 56px light translucent sticky header:** Replaced the dark navy double-row header by folding `#session-bar` (`Prompts`, `Save session`, `Load session`) inline into `.top-bar`. (Single `"How this tool works (2 min)"` button kept in the hero `"What happens"` card to avoid a duplicate header button.)
 - **Compact hero with Due Diligence framing:** One navy gradient band with **`Grounded in`** chips (`WBG FCV Strategy 2026-2030`, `FCV Due Diligence (7 areas, draft)`, `OST Manual`, `FCV Playbook`, `Good Practice Notes`) and a `"What happens"` 3-step card (Step 2: *"Draws on core Due Diligence areas, Do No Harm principles & relevant sector lenses"*).
 - **Slim scope strip & cleaner upload card:** Removed the orphan `1` badge next to `"Add your documents"`, updated supporting package wording (*"Additional project documents from the wider preparation package, scanned for specific operational signals."*), and defaulted `#upload-size-mb` to `100` (matching `app.py`'s `MAX_UPLOAD_MB`).
 - **Quiet Optional settings drawer:** Collapsed bar displays `"Using defaults"` at rest and shows chips only for non-default choices. Moved **`Dedicated sector deep dive`** (`Experimental`, `#lens-selector`) and **`Workflow`** (`Express` / `Step-by-Step`) to a bottom 2-column row inside the drawer, each with a short sentence and info popover. Added a dismissible Climate-FCV suggestion banner beneath Step 1.
@@ -48,4 +48,4 @@ Observed in the December 2026 ITS captures and reported here for the ITS Angular
 ## 4. Verification Before Merge
 
 - Focused pytest suite (12 files incl. `test_climate_export_snapshot.py`, `test_fcv_readout.py`, `test_feedback_frontend.py`, `test_review_stage.py`, `test_climate_lens_frontend.py`, `test_browser_readout_wiring.py`): **288 passed**.
-- Live Flask + headless Edge Playwright smoke test (`1280×800`, `FCV_FEEDBACK_ENABLED=1`): `/health` 200, 0 console/page errors, single-row header keeps dropzone above fold, walkthrough on-demand, conversational DD checklist summary, and scroll-triggered feedback pop-up verified.
+- Live Posit Connect QA5 (`R01`, `R03`, `R05` on build `fc36e086fd9a`): landing UI checks and screenshots passed cleanly, but Stage 1 failed server-side with `Posit OAuth credential exchange failed: ClientError http_status=400` on Posit's `mAI Factory - DEV` integration (unrelated to UI changes; re-run `20270101_posit-ui-redesign-qa5/run_qa5.py` once OAuth is restored).
