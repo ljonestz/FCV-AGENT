@@ -65,7 +65,7 @@ def function_body(source, signature):
 def test_screen_and_export_share_normal_readout_builder():
     source = html()
     builder = function_body(source, "function buildNormalReadout(")
-    for part in ["stage3NoticesHtml(", "stage3DocChecksHtml()", "renderClimateGroundingSources(", "wrapSRTerms(", "renderNormalReadoutHtml("]:
+    for part in ["stage3NoticesHtml(", "renderClimateGroundingSources(", "wrapSRTerms(", "renderNormalReadoutHtml("]:
         assert part in builder, part
     notices = function_body(source, "function stage3NoticesHtml(")
     for part in ["isClosedOrCompletedProject()", "isFinalizedPAD()", "stage-awareness-badge", "state.notice"]:

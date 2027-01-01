@@ -18,7 +18,7 @@
   const responsivenessIntroHtml = k => `<p class="fr-note fr-resp-intro" dir="auto">${k.esc(RESPONSIVENESS_INTRO)}</p>`;
 
   const CLOSING_LINE = 'This automated screening supports task-team judgment. It is not a compliance, eligibility or clearance decision.';
-  const CONTACT_LINE = 'For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.';
+  const CONTACT_LINE = 'For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Department.';
 
   // Self-contained handlers (no model text) so they also work in the Share .html export.
   const COPY_DRAFT_HANDLER = "navigator.clipboard&&navigator.clipboard.writeText(this.closest('.fr-draft').querySelector('.fr-draft-text').innerText);this.textContent='Copied'";
@@ -649,9 +649,9 @@
 
   const NORMAL_LIMITATION = 'Findings are based on the text of the project documents and may miss arrangements described elsewhere. Ratings and priorities are advisory and should be confirmed through project and country expertise.';
 
-  const SCORECARD_LEAD = 'The ratings below are a high-level AI assessment based on insights from the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
-  const OVERVIEW_LEAD = 'This snapshot is a high-level AI reading of the project package. It does not reflect a formal WBG or FCV Group designation. The full sensitivity and responsiveness assessment follows below.';
-  const SUMMARY_CARD_LEAD = 'The summaries below are a high-level AI reading of the project package. They do not reflect a formal WBG or FCV Group designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
+  const SCORECARD_LEAD = 'The ratings below are a high-level AI assessment based on insights from the project package. They do not reflect a formal WBG or FCV Department designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
+  const OVERVIEW_LEAD = 'This snapshot is a high-level AI reading of the project package. It does not reflect a formal WBG or FCV Department designation. The full sensitivity and responsiveness assessment follows below.';
+  const SUMMARY_CARD_LEAD = 'The summaries below are a high-level AI reading of the project package. They do not reflect a formal WBG or FCV Department designation. Read them as a general guide, alongside the Executive Summary and assessment that follows.';
 
   function priorityTitle(title) {
     return String(title || 'Priority action').replace(/^\s*Priority\s+\d+\s*(?:[·•:.\-–]\s*)?/i, '').trim() || 'Priority action';
@@ -681,11 +681,15 @@
     }).join('');
     const colLabel = String(dd.dd_checklist_column || '').trim();
     const structured = rows.some(r => r.read_label || r.shows || r.missing || r.check);
-    const readOrder = [['largely', 'largely'], ['partly', 'partly'], ['not_evident', 'not evident'], ['not_material', 'not material']];
+    const readOrder = [['largely', 'largely addressed'], ['partly', 'partly addressed'], ['not_evident', 'not yet evident'], ['not_material', 'not material']];
     const readCounts = {};
     rows.forEach(r => { if (r.read) readCounts[r.read] = (readCounts[r.read] || 0) + 1; });
-    const verdictSummary = readOrder.filter(([key]) => readCounts[key]).map(([key, lbl]) => `${readCounts[key]} ${lbl}`).join(' \u00b7 ');
-    const summaryLabel = ['FCV due-diligence questions', colLabel, verdictSummary].filter(Boolean).join(' \u00b7 ');
+    const verdictSummary = readOrder.filter(([key]) => readCounts[key]).map(([key, lbl]) => `${readCounts[key]} ${lbl}`).join(', ');
+    const stageSuffix = colLabel ? ` (${colLabel})` : '';
+    const countLabel = rows.length === 1 ? '1 FCV Due Diligence area' : `${rows.length} FCV Due Diligence areas`;
+    const summaryLabel = verdictSummary
+      ? `How this package covers the ${countLabel}${stageSuffix}: ${verdictSummary}`
+      : `How this package covers the ${countLabel}${stageSuffix}`;
     const introText = String(dd.dd_checklist_intro || '').trim();
     const defs = String(dd.dd_checklist_read_definitions || '').trim();
     const intro = structured && introText
@@ -770,10 +774,25 @@
     return `<section class="fr-section fr-basis-sec"><p class="fr-note fr-basis" dir="auto">${k.esc(text)} ${k.esc(CONTACT_LINE)}</p>${k.verifyList(verifyNotes)}</section>`;
   }
 
+  const FCV_GLOSSARY_ITEMS = [
+    ['FCV Due Diligence', 'A structured approach to assessing whether operations adequately reflect their FCV context and associated risks, including their design, implementation arrangements and potential unintended effects. The Screener provides AI-assisted inputs to this process; formal review conclusions remain the responsibility of designated reviewers.'],
+    ['FCV Sensitivity', 'The extent to which an operation\'s design and implementation reflect its FCV context, manage relevant risks and avoid exacerbating fragility, conflict or violence.'],
+    ['FCV Responsiveness', 'The extent to which an operation intentionally contributes to addressing FCV drivers or strengthening resilience, where relevant to its objectives and the country context.'],
+  ];
+
+  function fcvGlossaryHtml(k) {
+    const rows = FCV_GLOSSARY_ITEMS.map(([t, d]) => `<div class="fr-gloss-item"><dt>${k.esc(t)}</dt><dd>${k.esc(d)}</dd></div>`).join('');
+    return `<p class="fr-note fr-gloss-note">Explanatory summaries for readers; not official WBG policy definitions.</p><dl class="fr-gloss-grid">${rows}</dl>`;
+  }
+
   function guidanceAndSources(k, guidesHtml, researchHtml) {
     const body = guidesHtml + (researchHtml ? `<div class="out-body fr-research-body">${researchHtml}</div>` : '');
-    return body ? `<section class="fr-section fr-guidance">${k.disclosure('Guidance and sources', body)}</section>` : '';
+    const gloss = `<section class="fr-section fr-glossary">${k.disclosure('Key FCV terms and definitions', fcvGlossaryHtml(k), FCV_GLOSSARY_ITEMS.length, false)}</section>`;
+    return (body ? `<section class="fr-section fr-guidance">${k.disclosure('Guidance and sources', body)}</section>` : '') + gloss;
   }
+
+  // Self-contained jump-and-open handler for priority summary table rows (works in Share .html too).
+  const PRIORITY_JUMP_HANDLER = "var c=document.getElementById(this.getAttribute('data-jump'));if(!c)return;c.open=true;c.scrollIntoView({behavior:'smooth'});c.classList.remove('fr-pc-flash');void c.offsetWidth;c.classList.add('fr-pc-flash');setTimeout(function(){c.classList.remove('fr-pc-flash')},1500)";
 
   // Normal-route "Where" column: the distinct document elements the actions name, in order.
   function priorityWhere(p) {
@@ -783,7 +802,7 @@
   }
 
   function prioritySummaryTable(k, ordered) {
-    const rows = ordered.map(({ p }, i) => `<tr><td>${i + 1}</td><td dir="auto">${k.esc(priorityTitle(p.title))}</td><td>${k.levelPill(p.risk_level)}</td><td dir="auto">${k.esc(priorityWhere(p))}</td></tr>`).join('');
+    const rows = ordered.map(({ p }, i) => `<tr><td>${i + 1}</td><td dir="auto"><button type="button" class="fr-pri-jump" data-jump="fr-priority-${i + 1}" onclick="${PRIORITY_JUMP_HANDLER}">${k.esc(priorityTitle(p.title))}</button></td><td>${k.levelPill(p.risk_level)}</td><td dir="auto">${k.esc(priorityWhere(p))}</td></tr>`).join('');
     return `<table class="fr-pri-table"><thead><tr><th>#</th><th>Priority action</th><th>Priority</th><th>Where</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
@@ -791,20 +810,28 @@
     return String((dd && dd.next_review_label) || '').trim() || 'next review';
   }
 
+  const EXEC_SEGUE_PRIORITIES = 'The assessment identifies the following priorities to strengthen design and delivery in this FCV context, for the task team to weigh against scope, feasibility and timing.';
+  const EXEC_SEGUE_TIMING = 'The timing below distinguishes issues that may affect decisions at the current milestone from improvements that can reasonably be taken forward later.';
+
   // Executive summary view shared by both routes: the Snapshot box with the count tile, the numbered
-  // priorities (bold title, optional pill, one summary line) and the "Before the [stage] review" close.
+  // priorities (bold title, optional pill, one summary line) and the "Timing and next steps" close.
   function summaryView(k, paras, countTile, items, br, dd, heading) {
     const tile = { key: 'overview', label: 'Snapshot', paras: paras.map(t => k.takeSentences(t, 1)) };
     let html = k.scorecard([tile], countTile);
     if (items.length) {
-      html += k.sub(heading) + `<ol class="fr-sum-pri">${items.map(it => `<li dir="auto"><strong>${k.esc(it.title)}</strong>${it.after || ''}${it.line ? `<span class="fr-sum-pri-text">${k.esc(it.line)}</span>` : ''}</li>`).join('')}</ol>`;
+      html += k.sub(heading)
+        + `<p class="fr-sum-segue" dir="auto">${k.esc(EXEC_SEGUE_PRIORITIES)}</p>`
+        + `<ol class="fr-sum-pri">${items.map(it => `<li dir="auto"><strong>${k.esc(it.title)}</strong>${it.after || ''}${it.line ? `<span class="fr-sum-pri-text">${k.esc(it.line)}</span>` : ''}</li>`).join('')}</ol>`;
     }
     if (br && String(br.for_review || '').trim()) {
-      const label = beforeReviewLabel(dd);
-      const after = String((dd && dd.after_review_label) || '').trim() || 'After approval';
-      html += k.sub(`Before the ${label}`)
-        + `<p dir="auto" class="fr-p"><strong>For the ${k.esc(label)}:</strong> ${k.esc(br.for_review)}</p>`
-        + (String(br.after_approval || '').trim() ? `<p dir="auto" class="fr-p"><strong>${k.esc(after)}:</strong> ${k.esc(br.after_approval)}</p>` : '');
+      const detectedLabel = String((dd && dd.next_review_label) || '').trim();
+      const detectedAfter = String((dd && dd.after_review_label) || '').trim();
+      html += k.sub('Timing and next steps')
+        + `<p class="fr-sum-segue" dir="auto">${k.esc(EXEC_SEGUE_TIMING)}</p>`
+        + `<div class="fr-timing-grid">`
+        + `<div class="fr-timing-card"><strong>Priorities for the current stage</strong>${detectedLabel ? `<span class="fr-timing-sub">${k.esc(detectedLabel)}</span>` : ''}<p dir="auto" class="fr-p">${k.esc(br.for_review)}</p></div>`
+        + (String(br.after_approval || '').trim() ? `<div class="fr-timing-card"><strong>Subsequent actions and follow-up</strong>${detectedAfter ? `<span class="fr-timing-sub">${k.esc(detectedAfter)}</span>` : ''}<p dir="auto" class="fr-p">${k.esc(br.after_approval)}</p></div>` : '')
+        + `</div>`;
     }
     return `<section class="fr-view fr-view-summary" data-fr-view="summary" role="tabpanel">${html}</section>`;
   }
@@ -1152,7 +1179,7 @@
     const statement = withoutRemovedSections((r.priority_summary && r.priority_summary.statement) || '');
     if (priorities.length) {
       const n = priorities.length;
-      const rows = priorities.map((p, i) => `<tr><td>${i + 1}</td><td dir="auto">${k.esc(shortTitle(p))}</td><td dir="auto">${k.esc(climateWhere(entryOf(p), p, o.draftingAllowed))}</td><td>${confidencePill(k, p.confidence)}</td></tr>`).join('');
+      const rows = priorities.map((p, i) => `<tr><td>${i + 1}</td><td dir="auto"><button type="button" class="fr-pri-jump" data-jump="fr-priority-${i + 1}" onclick="${PRIORITY_JUMP_HANDLER}">${k.esc(shortTitle(p))}</button></td><td dir="auto">${k.esc(climateWhere(entryOf(p), p, o.draftingAllowed))}</td><td>${confidencePill(k, p.confidence)}</td></tr>`).join('');
       const table = `<table class="fr-pri-table"><thead><tr><th>#</th><th>Operational priority</th><th>${k.esc(whereLabel(r.operation_context))}</th><th>Confidence</th></tr></thead><tbody>${rows}</tbody></table>`;
       const cards = priorities.map((p, i) => {
         const rank = i + 1;

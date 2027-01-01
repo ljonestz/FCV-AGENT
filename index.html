@@ -1998,6 +1998,20 @@
 .fr-readout .fr-pri-table th{background:var(--fr-navy);color:#fff;text-align:left;padding:7px 10px;font-weight:600;white-space:nowrap}
 .fr-readout .fr-pri-table td{border-bottom:1px solid var(--fr-border);padding:7px 10px;vertical-align:top}
 .fr-readout .fr-pri-table .fr-pill{white-space:nowrap}
+.fr-readout tr.fr-pri-row{cursor:pointer;transition:background .14s}
+.fr-readout tr.fr-pri-row:hover{background:#F3F8FC}
+.fr-readout .fr-pri-jump{border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:600;color:var(--fr-navy);cursor:pointer}
+.fr-readout tr.fr-pri-row:hover .fr-pri-jump{color:var(--fr-blue-text);text-decoration:underline}
+.fr-readout details.fr-pc.fr-pc-flash{outline:2px solid #009FDA;outline-offset:2px}
+.fr-readout .fr-sum-segue{font-size:14px;line-height:1.5;color:#374151;margin:-2px 0 12px;max-width:780px}
+.fr-readout .fr-timing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.fr-readout .fr-timing-card{background:#fff;border:1px solid var(--fr-border);border-radius:10px;padding:13px 16px}
+.fr-readout .fr-timing-card>strong{display:block;font-size:13.5px;color:var(--fr-navy);margin-bottom:2px}
+.fr-readout .fr-timing-sub{display:block;font-size:12px;color:var(--fr-grey);margin-bottom:6px}
+.fr-readout .fr-gloss-note{margin:0 0 10px;font-style:italic}
+.fr-readout .fr-gloss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 20px;margin:0}
+.fr-readout .fr-gloss-item dt{font-weight:700;font-size:13px;color:var(--fr-navy);margin-bottom:2px}
+.fr-readout .fr-gloss-item dd{margin:0;font-size:13px;line-height:1.5;color:#374151}
 .fr-readout .fr-review-close{margin-top:18px}
 .fr-readout .fr-basis{font-size:12.5px;line-height:1.55;margin:22px 0 8px;padding-top:10px;border-top:1px solid var(--fr-border)}
 .fr-readout .fr-stage-notice{margin:0 0 10px}
@@ -2022,7 +2036,7 @@
 .fr-readout .fr-toc a{color:var(--fr-blue-text);text-decoration:none}.fr-readout .fr-toc a:hover{text-decoration:underline}
 .fr-readout .fr-h1,.fr-readout .fr-pc{scroll-margin-top:110px}
 .fr-readout .fr-pill{display:inline-block;padding:1px 7px;font-size:11px;font-weight:700;line-height:1.4;border:1px solid transparent;border-radius:3px;width:fit-content}
-.fr-readout .fr-pill-high{background:#FDE4E1;color:#B42318}.fr-readout .fr-pill-medium{background:#FEF0C7;color:#8A4B08}.fr-readout .fr-pill-low{background:#E3F4E8;color:#1E6B3A}
+.fr-readout .fr-pill-high{background:#FDE3C8;color:#8A4B0F}.fr-readout .fr-pill-medium{background:#FEF3E6;color:#8F6330}.fr-readout .fr-pill-low{background:#E3F4E8;color:#1E6B3A}
 .fr-readout .fr-pill-conf{background:transparent;border-color:currentColor}
 .fr-readout .fr-pill-sep{color:rgba(255,255,255,.7);font-size:11px;line-height:1.4;padding:1px 0}
 .fr-readout .fr-pill-conf-high{color:#1E6B3A}.fr-readout .fr-pill-conf-medium{color:#8A4B08}.fr-readout .fr-pill-conf-low{color:#4B5563}
@@ -2099,7 +2113,7 @@
 .fr-readout .fr-research-intro{font-style:italic;color:var(--fr-grey)}
 .fr-readout .fr-research-list{margin:0;padding-left:18px}.fr-readout .fr-research-list li{margin-bottom:8px;line-height:1.5}
 .fr-readout .fr-research-ex{display:block;font-size:12px;color:var(--fr-grey)}
-@media(max-width:760px){.fr-readout .fr-pc-meta .fr-meta-dim{display:none}.fr-readout .fr-scorecard,.fr-readout .fr-scorecard.fr-scorecard-ov{grid-template-columns:minmax(0,1fr)}.fr-readout .fr-sc-overview{border-right:0;border-bottom:1px solid var(--fr-border)}.fr-readout .fr-sc-tile{border-right:0;border-bottom:1px solid var(--fr-border)}.fr-readout .fr-pair{grid-template-columns:minmax(0,1fr)}.fr-readout .fr-col+.fr-col{border-left:0;border-top:1px solid var(--fr-border)}.fr-readout .fr-rating-row{flex-direction:column}.fr-readout .fr-rating-meta{width:auto;border-right:0;padding:0 0 10px}.fr-readout .fr-rating-why{padding-left:0}.fr-readout .fr-pc-body{padding:14px}.fr-readout .fr-draft{margin-left:0}}
+@media(max-width:760px){.fr-readout .fr-pc-meta .fr-meta-dim{display:none}.fr-readout .fr-scorecard,.fr-readout .fr-scorecard.fr-scorecard-ov{grid-template-columns:minmax(0,1fr)}.fr-readout .fr-sc-overview{border-right:0;border-bottom:1px solid var(--fr-border)}.fr-readout .fr-sc-tile{border-right:0;border-bottom:1px solid var(--fr-border)}.fr-readout .fr-pair{grid-template-columns:minmax(0,1fr)}.fr-readout .fr-col+.fr-col{border-left:0;border-top:1px solid var(--fr-border)}.fr-readout .fr-rating-row{flex-direction:column}.fr-readout .fr-rating-meta{width:auto;border-right:0;padding:0 0 10px}.fr-readout .fr-rating-why{padding-left:0}.fr-readout .fr-pc-body{padding:14px}.fr-readout .fr-draft{margin-left:0}.fr-readout .fr-timing-grid{grid-template-columns:minmax(0,1fr)}}
 /* Phones: the session bar is static, so only the 56px top bar is sticky. */
 @media(max-width:640px){.fr-readout .fr-h1,.fr-readout .fr-pc{scroll-margin-top:72px}}
 /* Full width: 15px body text. */
@@ -2115,7 +2129,8 @@
 .fcv-fb-pop,.fcv-fb-strip{background:#fff;border:1px solid var(--color-border,#E3E7EC);border-radius:8px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
 .fcv-fb-pop{width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;box-shadow:0 8px 28px rgba(0,34,68,.18);padding:14px}
 .fcv-fb-pop[hidden],.fcv-fb-strip[hidden],.fcv-fb-more[hidden],.fcv-fb-err[hidden]{display:none}
-.fcv-fb-strip{max-width:960px;margin:16px auto;padding:12px 14px;font-size:12.5px}
+.fcv-fb-strip{position:fixed;right:20px;bottom:20px;z-index:88;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;padding:14px 16px;font-size:12.5px;border-radius:14px;box-shadow:0 16px 42px rgba(10,20,35,.18);transform:translateY(22px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s cubic-bezier(.2,.8,.2,1)}
+.fcv-fb-strip.fcv-fb-in{transform:none;opacity:1;pointer-events:auto}
 .fcv-fb-pop-h,.fcv-fb-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fcv-fb-pop-h{font-weight:700;color:var(--color-navy,#002244)}
 .fcv-fb-title{color:var(--color-navy,#002244)}
@@ -2172,7 +2187,7 @@
 <line stroke="#009FDA" stroke-width="1" x1="4" x2="28" y1="22" y2="22"></line>
 </svg>
 <div class="brand-copy"><h1>FCV <strong>Project Screener</strong></h1>
-<p>A product of the WBG FCV Group's Research, Evidence, and Diagnostics (RED) team</p></div>
+<p>WBG FCV Department &middot; Research, Evidence, and Diagnostics (RED) team</p></div>
 </div>
 <span class="top-bar-badge">Pilot</span>
 </div>
@@ -2220,7 +2235,7 @@
   <div class="modal hiw-modal">
     <div class="hiw-hdr">
       <div>
-        <div class="hiw-eyebrow">WBG FCV Group</div>
+        <div class="hiw-eyebrow">WBG FCV Department</div>
         <h2 id="hiw-modal-title">How the FCV Project Screener Works</h2>
         <p>Click through each step to see how the screener analyses your project and builds a recommendations note</p>
       </div>
@@ -2268,7 +2283,7 @@
 
     <div class="hiw-foot">
       <div class="hiw-foot-left">
-        <label id="dont-show-wrap"><input type="checkbox" id="dont-show-again"> Don't show this again</label>
+        <label id="dont-show-wrap" style="display:none"><input type="checkbox" id="dont-show-again"> Don't show this again</label>
         <button type="button" class="hiw-prompt-link" onclick="closeOnboarding();openPromptModal();">View / Edit Stage Prompts &rarr;</button>
       </div>
       <button type="button" class="btn btn-primary" id="onboarding-cta-btn" onclick="closeOnboarding()">
@@ -2304,24 +2319,27 @@
 <!-- ══ LANDING HERO ══ -->
 <div class="hero" id="landing-hero">
 <div class="hero-inner">
-<div class="hero-top-row">
+<div class="hero-grid">
 <div>
-<p class="hero-sub">The FCV Project Screener reviews World Bank project preparation documents for fragility, conflict, and violence (FCV) dynamics. It draws on core WBG guidance to offer tailored recommendations to strengthen FCV sensitivity and responsiveness.</p>
+<h2 class="hero-title">Screen a project document for FCV dynamics</h2>
+<p class="hero-sub">The FCV Project Screener reviews World Bank project preparation documents for fragility, conflict and violence (FCV) dynamics, drawing on core WBG guidance to strengthen FCV sensitivity and responsiveness.</p>
+<div class="hero-loaded"><span class="hero-loaded-k">Grounded in</span><span class="hero-loaded-c">WBG FCV Strategy 2026-2030</span><span class="hero-loaded-c">FCV Due Diligence (7 areas, draft)</span><span class="hero-loaded-c">OST Manual</span><span class="hero-loaded-c">FCV Playbook</span><span class="hero-loaded-c">Good Practice Notes</span></div>
+<p class="hero-adv"><svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="13"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><span>LLM-assisted and advisory only: a first pass to supplement, not replace, expert FCV review.</span></p>
+</div>
+<div class="hero-pipe" aria-label="What happens when you start">
+<div class="hero-pipe-hd"><b>What happens</b><span>About 10 to 12 minutes</span></div>
+<div class="hero-pipe-steps">
+<div class="hero-pstep"><i>1</i><b>Context</b><small>Reads your files and researches the country</small></div>
+<div class="hero-parr" aria-hidden="true">&rarr;</div>
+<div class="hero-pstep"><i>2</i><b>Assessment</b><small>Draws on core Due Diligence areas, Do No Harm principles &amp; relevant sector lenses</small></div>
+<div class="hero-parr" aria-hidden="true">&rarr;</div>
+<div class="hero-pstep"><i>3</i><b>Note</b><small>Priorities and suggested text, Word or HTML</small></div>
 </div>
 <button class="hero-hiw-btn" onclick="openOnboarding()" type="button">
-<svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="13"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
-        How this tool works
-      </button>
+<svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" width="14"><circle cx="12" cy="12" r="10"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg>
+How this tool works (2 min)
+</button>
 </div>
-<div class="hero-trust-strip">
-<span class="hero-trust-item">
-<svg aria-hidden="true" fill="none" height="13" stroke="#47C4EB" stroke-width="2.5" viewBox="0 0 24 24" width="13"><polyline points="20 6 9 17 4 12"></polyline></svg>
-<span><strong>Pre-loaded:</strong> WBG FCV Strategy 2026–2030, OST Manual, FCV Playbook &amp; Good Practice Notes</span>
-</span>
-<span class="hero-trust-item">
-<svg aria-hidden="true" fill="none" height="13" stroke="#FCD34D" stroke-width="2" viewBox="0 0 24 24" width="13"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
-<span>LLM-assisted and advisory only: a first pass to supplement, not replace, expert FCV review.</span>
-</span>
 </div>
 </div>
 </div>
@@ -2342,7 +2360,7 @@
 <div class="express-progress" id="express-progress">
   <div class="ep-header">
     <h2>Preparing Your FCV Recommendations Note</h2>
-    <p>Assessed against 12 operational standards and 25 key questions from the OST Manual — with Peace &amp; Inclusion Lens dimensions, insights from the FCV Playbook, and alignment with the WBG FCV Strategy and Good Practice Notes.</p>
+    <p>Assessing FCV sensitivity and responsiveness against the seven FCV Due Diligence areas and relevant operational guidance.</p>
   </div>
   <div class="ep-stepper">
     <div class="ep-step-node">
@@ -2387,11 +2405,20 @@
     <span>&middot;</span>
     <span id="ep-estimate">Estimated total: 10&ndash;12 minutes</span>
   </div>
-  <div class="ep-message-card" id="ep-message-card">
-    <div class="ep-message-icon" id="ep-message-icon">&#9749;</div>
-    <div class="ep-message-text" id="ep-message-text">"Go grab a coffee &mdash; this will take around 10 minutes."</div>
+  <div class="ep-bottom-note">Keep this tab open and your device awake. You can switch to other apps or browser tabs, but do not close this tab or let your device sleep.</div>
+  <div class="ep-cancel-bar" id="ep-cancel-bar">
+    <div class="ep-cancel-idle" id="ep-cancel-idle">
+      <span>Your files and settings are kept if you cancel.</span>
+      <button type="button" class="ep-cancel-btn" onclick="toggleExpressCancelConfirm(true)">Cancel run</button>
+    </div>
+    <div class="ep-cancel-confirm" id="ep-cancel-confirm" role="alertdialog" aria-label="Confirm cancelling run" hidden>
+      <span><strong>Cancel this run?</strong> Your uploaded files and settings will be kept; progress so far is discarded.</span>
+      <div class="ep-cancel-actions">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="toggleExpressCancelConfirm(false)">Keep running</button>
+        <button type="button" class="ep-danger-btn" onclick="cancelExpressRun()">Yes, cancel run</button>
+      </div>
+    </div>
   </div>
-  <div class="ep-bottom-note">Keep this tab open and your device awake &mdash; you can switch to other apps or browser tabs, but do not close this tab or let your device sleep.</div>
 </div>
 
 <!-- ══ MAIN ══ -->
@@ -2400,11 +2427,16 @@
   <!-- Upload panel -->
   <div id="upload-panel" class="card ani" style="overflow:visible">
 
-    <div class="card-scope-bar">
-<div class="card-scope-text"><h2>Supported documents</h2>
-<p>Concept, design and readiness documents for World Bank operations under the legacy and new operating models, across investment, development policy and Program-for-Results financing, including multiphase and regional operations, Additional Financing and restructuring. French-language documents are accepted; outputs are in English. Implementation and completion reviews are not yet supported.</p></div>
-</div>
-    <p class="scope-warn" role="note"><span aria-hidden="true">&#9888;</span> <span><b>Project documents only.</b> Reviewing a CPF or other country strategy? Use the <a href="https://posit-connect.worldbank.org/cpf-fcv-reviewer/" target="_blank" rel="noopener">CPF FCV Reviewer (test version) &#8599;</a></span></p>
+    <section class="scope-strip" aria-label="Supported documents">
+      <div class="sg" style="flex:1.45"><span class="scope-ico y" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Screens</b> concept, design and readiness documents for IPF, DPF and PforR, including MPA, regional, AF and restructuring.</span></div>
+      <div class="sg"><span class="scope-ico n" aria-hidden="true"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span><b>Not yet</b> implementation or completion reviews. For CPFs, use the <a href="https://posit-connect.worldbank.org/cpf-fcv-reviewer/" target="_blank" rel="noopener">CPF FCV Reviewer &#8599;</a></span></div>
+      <div class="sg" style="flex:.85"><span class="scope-ico l" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Accepts</b> Public, Official Use Only and Confidential. Up to <span id="upload-size-mb">100</span> MB.</span></div>
+    </section>
+
+    <div class="upload-intro-head">
+      <div class="upload-intro-title"><h2>Add your documents</h2><span>Only the primary document is required</span></div>
+      <p class="upload-intro-desc">The screener reads the primary document in full. Supporting project documents are scanned for specific operational signals, and country context sharpens the assessment.</p>
+    </div>
 
     <p id="upload-notice" class="upload-notice" role="note" hidden></p>
     <form id="upload-form" onsubmit="return false">
@@ -2435,7 +2467,7 @@
             <div class="zone-lbl">Supporting project package</div>
             <span class="zone-status-badge optional">Optional</span>
           </div>
-          <p class="zone-hint" id="zone-hint-package">Annexes and assessments that go with the main document, read for key signals.</p>
+          <p class="zone-hint" id="zone-hint-package">Additional project documents from the wider preparation package, scanned for specific operational signals.</p>
           <p class="zone-limit">Max 10 documents</p>
           <details class="zone-ex"><summary>Examples</summary><ul><li>Investment financing (IPF): Environmental and Social Review Summary (ESRS), Environmental and Social Commitment Plan (ESCP), Stakeholder Engagement Plan (SEP), Project Procurement Strategy (PPSD)</li><li>Program-for-Results (PforR): Environmental and Social Systems Assessment (ESSA), fiduciary and technical assessments</li><li>Results or policy matrices, including disbursement-linked indicators (DLIs), and technical annexes</li></ul></details>
           <div class="drop-zone" id="dpack">
@@ -2466,7 +2498,7 @@
       </div>
 
     </div>
-    <p class="upload-size-note" id="upload-size-note">Up to <span id="upload-size-mb">50</span> MB in total across all uploads.</p>
+    <p class="upload-size-note" id="upload-size-note" hidden></p>
     </form>
 
     <div class="chips" id="chips" aria-live="polite"></div>
@@ -2475,25 +2507,25 @@
       <span id="doc-type-badge" class="doc-type-badge">—</span>
     </div>
 
-    <section id="lens-selector" class="lens-selector" style="display:none" aria-label="Sector and thematic lenses" aria-description="Select up to two specialist lenses before analysis. Some lenses may be suggested from the uploaded document; Climate is not selected automatically.">
-      <div class="lens-intro"><h2>Sector and thematic lenses <span>(optional)</span></h2>
-        <p>Add a dedicated analysis of a selected sector or theme. Selecting a lens shifts the readout to focus primarily on that lens. The default focuses on broader FCV sensitivity and responsiveness while still drawing lightly on sector guidance.</p></div>
-      <div class="landing-lens-row"><div id="lens-options" class="lens-options"></div>
-        <span class="card-soon-pill">More lenses coming soon</span>
-        <span id="lens-count" class="lens-selector-help">0 of 2</span></div>
-      <div id="lens-warning" class="lens-warning" style="display:none"></div>
-    </section>
+    <div class="climate-suggest-bar" id="climate-suggest-bar" role="status" hidden>
+      <span class="msg"><strong>Climate components detected in this document.</strong> Enable the Climate-FCV dedicated sector deep dive?</span>
+      <button type="button" class="btn btn-primary btn-sm" id="climate-suggest-enable" onclick="enableClimateDeepDiveFromBanner()">Enable Climate-FCV</button>
+      <button type="button" class="climate-suggest-dismiss" onclick="dismissClimateDeepDiveBanner()">Dismiss</button>
+    </div>
 
-    <!-- ══ OPTIONAL SETTINGS DRAWER (Context, review comments, review stage & financing instrument) ══ -->
+    <!-- ══ OPTIONAL SETTINGS DRAWER (Context, review comments, review stage, instrument, deep dive & workflow) ══ -->
     <div class="opt-drawer" id="optional-settings-drawer">
       <button type="button" class="opt-drawer-btn" id="optional-settings-toggle" onclick="toggleOptionalSettings()" aria-expanded="false" aria-controls="optional-settings-body">
         <div class="opt-drawer-left">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#009FDA" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          Optional: context, review comments, stage &amp; instrument
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0071A8" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Optional settings: context, review comments, stage, instrument and workflow
         </div>
-        <div class="opt-summary-chips">
-          <span class="opt-sum-chip" id="opt-chip-stage">Stage: Auto-detect</span>
-          <span class="opt-sum-chip" id="opt-chip-instrument">Instrument: Auto-detect</span>
+        <div class="opt-summary-chips" id="opt-summary-chips">
+          <span class="opt-sum-chip is-default" id="opt-chip-default">Using defaults</span>
+          <span class="opt-sum-chip" id="opt-chip-stage" hidden>Stage: Auto-detect</span>
+          <span class="opt-sum-chip" id="opt-chip-instrument" hidden>Instrument: Auto-detect</span>
+          <span class="opt-sum-chip" id="opt-chip-lens" hidden>Deep dive: None</span>
+          <span class="opt-sum-chip" id="opt-chip-mode" hidden>Workflow: Express</span>
           <svg class="opt-drawer-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
       </button>
@@ -2508,8 +2540,8 @@
             </div>
             <div>
               <label for="review-comments" class="context-field-label">Review comments or questions to respond to <span class="context-field-opt">(optional)</span></label>
-              <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses panel (no question mark needed).</p>
-              <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph — e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
+              <p class="context-box-hint">Paste peer-review comments, management points, or questions. Every item is answered in the Responses supplement (no question mark needed).</p>
+              <textarea id="review-comments" class="context-textarea" aria-label="Review comments or questions to respond to" placeholder="One comment or question per bullet, number, or paragraph, e.g.&#10;1. Clarify targeting in northern communes&#10;2. Does the GRM cover women participants safely?" oninput="onGuidanceInput()"></textarea>
             </div>
           </div>
         </div>
@@ -2554,21 +2586,40 @@
               <p class="review-stage-hint" id="instrument-choice-hint">Filled in from the primary document when it states the instrument. Your choice is used only where the document is silent or unclear.</p>
             </div>
           </div>
+          <div class="opt-ctl-row">
+            <section id="lens-selector" class="lens-selector" style="display:none" aria-label="Dedicated sector deep dive" aria-description="Select up to two specialist lenses before analysis. Some lenses may be suggested from the uploaded document; Climate is not selected automatically.">
+              <div class="lens-intro"><h2>Dedicated sector deep dive <span class="exp-badge">Experimental</span> <span>(optional)</span></h2>
+                <p>A separate pathway that adds a dedicated analysis of one sector or theme and focuses the note on it.</p></div>
+              <div class="landing-lens-row"><div id="lens-options" class="lens-options"></div>
+                <span class="card-soon-pill">More coming soon</span>
+                <span id="lens-count" class="lens-selector-help">0 of 2</span>
+                <button type="button" class="info-tip" aria-label="About the sector deep dive">i
+                  <span class="tip-pop">Sector guidance is already drawn on lightly in every screening. A deep dive is a separate pathway: it adds a dedicated analysis of the selected sector or theme, and the note then focuses primarily on it. Currently available for Climate-FCV.</span>
+                </button>
+              </div>
+              <div id="lens-warning" class="lens-warning" style="display:none"></div>
+            </section>
+            <div class="wf-ctl">
+              <div class="wf-ctl-h">Workflow</div>
+              <p class="wf-ctl-desc">Express runs all three stages in one go. Step-by-Step pauses after each stage for your review.</p>
+              <div class="wf-ctl-row">
+                <div class="mode-seg-pill" role="radiogroup" aria-label="Analysis workflow">
+                  <button type="button" class="mode-seg-opt selected" id="mode-express" role="radio" aria-checked="true" onclick="selectMode('express')">Express</button>
+                  <button type="button" class="mode-seg-opt" id="mode-stepbystep" role="radio" aria-checked="false" onclick="selectMode('stepbystep')">Step-by-Step</button>
+                </div>
+                <button type="button" class="info-tip" aria-label="Workflow mode details">?
+                  <span class="tip-pop"><strong>Express (default):</strong> Runs all 3 stages automatically and delivers your full Recommendations Note in one go.<br><br><strong>Step-by-Step:</strong> Pauses after each stage so you can review findings, add local knowledge, and refine before proceeding.</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="upload-foot">
       <div class="mode-inline">
-        <span class="mode-inline-lbl">Workflow:</span>
-        <div class="mode-seg-pill" role="radiogroup" aria-label="Analysis workflow">
-          <button type="button" class="mode-seg-opt selected" id="mode-express" role="radio" aria-checked="true" onclick="selectMode('express')">Express</button>
-          <button type="button" class="mode-seg-opt" id="mode-stepbystep" role="radio" aria-checked="false" onclick="selectMode('stepbystep')">Step-by-Step</button>
-        </div>
         <span class="mode-eta" id="mode-eta">~10&ndash;12 min &middot; Runs all analysis steps automatically</span>
-        <button type="button" class="info-tip" aria-label="Workflow mode details">?
-          <span class="tip-pop"><strong>Express (default):</strong> Runs all 3 stages automatically and delivers your full Recommendations Note in one go.<br><br><strong>Step-by-Step:</strong> Pauses after each stage so you can review findings, add local knowledge, and refine before proceeding.</span>
-        </button>
       </div>
       <div class="upload-foot-right">
         <div id="debug-log" aria-live="polite"></div>
@@ -2592,8 +2643,8 @@
 </main>
 
 <footer class="page-footer">
-<p><strong>WBG FCV Group</strong> · For WBG staff use · LLM-Assisted Review Pilot</p>
-<p>For inquiries, contact <strong>Lindsey Jones</strong>, Senior Climate Change Specialist, WBG FCV Group.<br/>
+<p><strong>WBG FCV Department</strong> · For WBG staff use · LLM-Assisted Review Pilot</p>
+<p>For inquiries, contact <strong>Lindsey Jones</strong>, Senior Climate Change Specialist, WBG FCV Department.<br/>
 <a href="mailto:ljones12@worldbankgroup.org">ljones12@worldbankgroup.org</a></p>
 </footer>
 
@@ -3066,6 +3117,7 @@
         ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
     }
     localStorage.setItem('fcv_analysis_mode',mode);
+    if(typeof updateOptionalSummaryChips==='function')updateOptionalSummaryChips();
   }
 
   // ── Optional settings drawer & live summary chips ────────────────────────
@@ -3080,17 +3132,46 @@
   }
   function updateOptionalSummaryChips(){
     const sChip=document.getElementById('opt-chip-stage');
+    const stageLabel=REVIEW_STAGE_SHORT[reviewStage]||'';
     if(sChip){
-      const label=REVIEW_STAGE_SHORT[reviewStage]||'';
-      sChip.textContent=label?('Stage: '+label):'Stage: Auto-detect';
-      sChip.classList.toggle('is-set',!!label);
+      sChip.textContent=stageLabel?('Stage: '+stageLabel):'Stage: Auto-detect';
+      sChip.classList.toggle('is-set',!!stageLabel);
+      sChip.hidden=!stageLabel;
     }
     const iChip=document.getElementById('opt-chip-instrument');
+    const hasInst=!!instrumentChoice;
     if(iChip){
-      const hasInst=!!instrumentChoice;
       iChip.textContent=hasInst?('Instrument: '+instrumentChoice+(instrumentChoiceTouched?'':' (assumed)')):'Instrument: Auto-detect';
       iChip.classList.toggle('is-set',hasInst);
+      iChip.hidden=!hasInst;
     }
+    const lChip=document.getElementById('opt-chip-lens');
+    const hasLens=Array.isArray(activeLenses)&&activeLenses.length>0;
+    if(lChip){
+      lChip.textContent=hasLens?('Deep dive: '+activeLenses.map(l=>l==='climate_fcv'?'Climate-FCV':l).join(', ')):'Deep dive: None';
+      lChip.classList.toggle('is-set',hasLens);
+      lChip.hidden=!hasLens;
+    }
+    const mChip=document.getElementById('opt-chip-mode');
+    const isStep=(typeof analysisMode!=='undefined'&&analysisMode==='stepbystep');
+    if(mChip){
+      mChip.textContent='Workflow: Step-by-Step';
+      mChip.classList.toggle('is-set',isStep);
+      mChip.hidden=!isStep;
+    }
+    const defChip=document.getElementById('opt-chip-default');
+    if(defChip) defChip.hidden=!!(stageLabel||hasInst||hasLens||isStep);
+  }
+  function enableClimateDeepDiveFromBanner(){
+    const btn=document.querySelector('#lens-options [data-lens-id="climate_fcv"], #lens-options button');
+    if(btn && btn.getAttribute('aria-pressed')!=='true') btn.click();
+    const bar=document.getElementById('climate-suggest-bar');
+    if(bar) bar.hidden=true;
+    updateOptionalSummaryChips();
+  }
+  function dismissClimateDeepDiveBanner(){
+    const bar=document.getElementById('climate-suggest-bar');
+    if(bar) bar.hidden=true;
   }
 
   // ── Review stage (optional user assertion; '' = detect automatically) ────
@@ -3226,7 +3307,8 @@
       tag: 'Overview',
       title: 'What the FCV Project Screener Is & Why It Is Useful',
       html: `
-        <p class="hiw-lead">The FCV Project Screener reads your World Bank project document, researches the current country fragility context, and produces a tailored, Word-ready <strong>FCV Recommendations Note</strong> grounded in core WBG FCV guidance materials and manuals. Instead of generic FCV checklists, every finding and suggested edit is anchored to specific sections of your operation.</p>
+        <p class="hiw-lead">The Screener provides an AI-assisted first-pass assessment of FCV sensitivity and responsiveness, informed by the FCV Due Diligence framework and WBG operational guidance. It reads your World Bank project document, researches the current country fragility context, and produces a tailored, Word-ready <strong>FCV Recommendations Note</strong> anchored to specific sections of your operation.</p>
+        <div class="hiw-callout"><strong>How this supports FCV Due Diligence:</strong> The Screener provides an AI-assisted first-pass assessment of an operation's FCV sensitivity and potential responsiveness, using the seven assessment areas in the FCV Due Diligence framework alongside relevant WBG operational guidance. It is intended to help task teams strengthen project design and support FCV specialists in identifying issues for further review. Its findings are advisory and do not constitute a formal FCV Due Diligence review, clearance or determination.</div>
         <div class="hiw-cards-3">
           <div class="hiw-mini-card">
             <h4>For Task Teams (TTLs)</h4>
@@ -3234,14 +3316,14 @@
           </div>
           <div class="hiw-mini-card s2">
             <h4>For FCV Specialists</h4>
-            <p>Accelerate peer review with a structured first pass across OST standards, Do No Harm risks, and live country context, leaving more time for strategic judgement and team dialogue.</p>
+            <p>Accelerate peer review with a structured first pass across the seven FCV Due Diligence areas, supported by WBG operational guidance, Do No Harm principles, sector-specific checks and live country context, leaving more time for strategic judgement and team dialogue.</p>
           </div>
           <div class="hiw-mini-card s3">
-            <h4>Pre-loaded WBG Guidance</h4>
-            <p>Grounded automatically in the WBG FCV Strategy 2026-2030, OST Operational Manual, FCV Operational Playbook, and Good Practice Notes — no need to upload reference manuals.</p>
+            <h4>Grounded in WBG Guidance</h4>
+            <p>Informed by the WBG FCV Strategy 2026-2030, the draft FCV Due Diligence framework (7 assessment areas), OST Operational Manual, FCV Operational Playbook and Good Practice Notes. No need to upload reference manuals.</p>
           </div>
         </div>
-        <div class="hiw-callout"><strong>Express is the default (~10&ndash;12 min):</strong> Upload your files and let the screener run all three stages automatically in one go. If you prefer to pause and steer between stages, switch to <strong>Step-by-Step</strong> in the footer before starting.</div>
+        <div class="hiw-callout"><strong>Express is the default (~10&ndash;12 min):</strong> Upload your files and let the screener run all three stages automatically in one go. If you prefer to pause and steer between stages, choose <strong>Step-by-Step</strong> under optional settings before starting.</div>
       `
     },
     intake: {
@@ -3272,11 +3354,11 @@
     },
     stage2: {
       tag: 'Stage 2 of 3',
-      title: 'Stage 2 — WBG Standards & Do No Harm Assessment',
+      title: 'Stage 2: FCV Due Diligence assessment',
       html: `
-        <p class="hiw-lead">Stage 2 evaluates your operation against WBG operational FCV frameworks, calibrated to the specific lending instrument and lifecycle stage.</p>
+        <p class="hiw-lead">Stage 2 provides an AI-assisted assessment of your operation against the seven FCV Due Diligence assessment areas, calibrated to the lending instrument and review stage.</p>
         <ul class="hiw-bullets">
-          <li><strong>46 Structured Checks:</strong> Assesses the design against <strong>12 OST operational standards</strong>, <strong>25 diagnostic questions</strong>, and a <strong>9-point Do No Harm checklist</strong> covering resource flows, exclusion, elite capture, and security/access risks.</li>
+          <li><strong>Seven FCV Due Diligence assessment areas:</strong> Assesses the design across country context and FCV risks; operational design and targeting; implementation and operational feasibility; stakeholder engagement and grievance redress; risk management and adaptation; results frameworks and monitoring; and security actors, elite structures and non-state actors. Supported by OST operational guidance, Do No Harm principles and relevant sector-specific FCV guidance and checks.</li>
           <li><strong>Sensitivity vs. Responsiveness Kept Distinct:</strong> <em>FCV sensitivity</em> asks whether the project avoids doing harm and adapts to fragility risks; <em>FCV responsiveness</em> asks whether it actively addresses drivers of fragility. Responsiveness is framed as optional and context-dependent, so a strong Do No Harm operation is never penalised for focusing on core service delivery.</li>
           <li><strong>Instrument-Appropriate Framing:</strong> Applies the right operational apparatus for each lending type (ESF and PAD sections for IPF; ESSA and Program Action Plan for PforR; PSIA and policy matrix for DPF).</li>
         </ul>
@@ -3352,10 +3434,8 @@
   }
   function initOnboarding(){
     try {
+      // On-demand only: users open the walkthrough from the hero CTA or header link.
       selectHiwNode('overview');
-      if(!localStorage.getItem('fcv-onboarding-done')){
-        openOnboarding(true);
-      }
     } catch(e) {
       // localStorage may be blocked in some corporate environments — ignore
     }
@@ -4165,6 +4245,8 @@
     }
 
     const expressAbort=new AbortController();
+    window._activeExpressAbort=expressAbort;
+    window._expressUserCancelled=false;
     // Per-stage abort budgets (ms). Each stage gets its own budget, reset at stage_start,
     // so a slow Stage 1 (web research) can't consume the budget Stage 2 needs. Budgets sit
     // above the backend wall-clock limits (S1 8m / S2 9m / S3 9m) so the backend's stage
@@ -4197,6 +4279,7 @@
       });
     }catch(e){
       clearTimeout(expressTimeout);
+      if(window._expressUserCancelled){busy=false;return;}
       showExpressError(1,requestErrorMessage(e,'Could not reach the server.'));
       busy=false;return;
     }
@@ -4423,10 +4506,12 @@
       // screen spinning forever (the finally block below only resets busy/timeout).
       if(!_expressDone){
         clearTimeout(expressTimeout);
+        if(window._expressUserCancelled){busy=false;return;}
         showExpressError(currentStage,'Connection closed before the Recommendations Note finished. The server may have restarted or dropped the stream. Click Retry - completed stages are cached and re-run quickly.');
       }
     }catch(e){
       clearTimeout(expressTimeout);
+      if(window._expressUserCancelled){busy=false;return;}
       showExpressError(currentStage,e.message||'Connection lost');
       busy=false;
     }finally{
@@ -5466,7 +5551,7 @@
     if(String(r.evidence_status||'').toLowerCase()==='preview; not approved')notices.push('<div class="finalized-pad-notice"><div class="fpn-body"><strong>Candidate country evidence: preview; not approved.</strong></div></div>');
     if(!route.confirmed)notices.push('<p class="climate-route-warning">Suggested document wording is not shown because the document type or financing route could not be confirmed reliably.</p>');
     const hasPriorities=Array.isArray(r.priorities)&&r.priorities.length>0;
-    return frApi().renderClimate(r,{noticesHtml:notices.join(''),draftingAllowed:route.confirmed,advisoryText:hasPriorities?stage3AdvisoryText('climate'):'',fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),ddChecklist:(typeof stageDdState!=='undefined'?stageDdState:null),docChecks:(Array.isArray(docChecks)?docChecks:[])});
+    return frApi().renderClimate(r,{noticesHtml:notices.join(''),draftingAllowed:route.confirmed,advisoryText:hasPriorities?stage3AdvisoryText('climate'):'',fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),ddChecklist:(typeof stageDdState!=='undefined'?stageDdState:null),docChecks:((typeof docChecks!=='undefined'&&Array.isArray(docChecks))?docChecks:[])});
   }
 
   // Blunt, upfront caveat shown above the Stage 3 readout. Sits in the #stage-disp
@@ -6143,16 +6228,31 @@
     document.getElementById('ep-conn-1').className='ep-step-connector pending';
     document.getElementById('ep-conn-2').className='ep-step-connector pending';
     document.getElementById('ep-progress-fill').style.width='0%';
+    toggleExpressCancelConfirm(false);
     epStartTime=Date.now();
     epTimerInterval=setInterval(updateEpTimer,1000);
     updateEpTimer();
-    epMessageIdx=0;showEpMessage(0);
-    epMessageInterval=setInterval(()=>{
-      epMessageIdx=(epMessageIdx+1)%EP_MESSAGES.length;
-      const card=document.getElementById('ep-message-card');
-      card.classList.add('fade-out');
-      setTimeout(()=>{showEpMessage(epMessageIdx);card.classList.remove('fade-out');},500);
-    },15000);
+  }
+
+  function toggleExpressCancelConfirm(show){
+    const idle=document.getElementById('ep-cancel-idle');
+    const conf=document.getElementById('ep-cancel-confirm');
+    if(idle)idle.hidden=!!show;
+    if(conf)conf.hidden=!show;
+  }
+
+  function cancelExpressRun(){
+    toggleExpressCancelConfirm(false);
+    window._expressUserCancelled=true;
+    if(window._activeExpressAbort){try{window._activeExpressAbort.abort(new Error('Cancelled by user'));}catch(e){}}
+    hideExpressProgress();
+    busy=false;
+    const up=document.getElementById('upload-panel');
+    const hero=document.getElementById('landing-hero');
+    const ap=document.getElementById('analysis-panel');
+    if(ap)ap.style.display='none';
+    if(hero)hero.style.display='';
+    if(up)up.style.display='';
   }
 
   function hideExpressProgress(){
@@ -6176,8 +6276,10 @@
 
   function showEpMessage(idx){
     const msg=EP_MESSAGES[idx];
-    document.getElementById('ep-message-icon').textContent=msg.icon;
-    document.getElementById('ep-message-text').textContent=msg.text;
+    const iconEl=document.getElementById('ep-message-icon');
+    const textEl=document.getElementById('ep-message-text');
+    if(iconEl)iconEl.textContent=msg.icon;
+    if(textEl)textEl.textContent=msg.text;
   }
 
   function getStageActivityText(stage){
@@ -6187,7 +6289,7 @@
       if(stage===3)return'Generating course-correction recommendations\u2026';
     }
     if(stage===1)return'Extracting FCV context from your documents\u2026';
-    if(stage===2)return'Analysing sensitivity, responsiveness, and Do No Harm\u2026';
+    if(stage===2)return'Reviewing the seven FCV Due Diligence areas, operational standards, Do No Harm and sector checks\u2026';
     if(stage===3)return'Generating your Recommendations Note\u2026';
     return'Processing\u2026';
   }
@@ -6540,7 +6642,7 @@
 <div class="exp-page">
 ${body}
 <div style="margin-top:40px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:11px;color:#aaa;font-style:italic">
-  FCV Project Screener | WBG FCV Group · Generated ${esc(dateStr)} · AI-assisted output for expert review only
+  FCV Project Screener | WBG FCV Department · Generated ${esc(dateStr)} · AI-assisted output for expert review only
 </div>
 </div>
 ${climatePrintDisclosureScript()}
@@ -7094,7 +7196,7 @@ ${climatePrintDisclosureScript()}
       sensitivitySummary:stageSensitivitySummary,responsivenessSummary:stageResponsivenessSummary,ddChecklist:stageDdState,conciseReadout:stageConciseReadout,
       riskExposure:stageRiskExposure,priorities:stageThreePriorities,
       sectorProvenance:stageSectorProvenance,sectorAdditional:stageSectorAdditional,
-      docChecks:(Array.isArray(docChecks)?docChecks:[]),
+      docChecks:((typeof docChecks!=='undefined'&&Array.isArray(docChecks))?docChecks:[]),
       watchHtml:renderNormalFcvWatchBody(),noticesHtml,tailHtml,
       smallerPoints:window.FcvReadout.parseSupplementaryPoints(stageOutputs[2]||''),
       fileNames:readoutFileNames(),researchBrief,programmeContext:(typeof countryProgrammeContext!=='undefined'?countryProgrammeContext:null),partial:normalReadoutIsPartial(climate),researchHtml,detailAnnexHtml,

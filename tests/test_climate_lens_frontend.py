@@ -2003,11 +2003,10 @@ console.log(renderClimateVerifiedAssessment({
         page.set_content(exported_html, wait_until="load")
         details = page.locator("details.fr-pc, details.fr-disc")
         count = details.count()
-        # 2026-12-04: two priority cards and the Guidance and sources disclosure (the smaller-checks and
-        # Limitations disclosures are gone; the limitation text sits in the always-visible basis line).
-        assert count == 3
+        # 2 priority cards, Guidance and sources, and Key FCV terms and definitions disclosure.
+        assert count == 4
         initial = details.evaluate_all("elements => elements.map(element => element.open)")
-        assert initial == [True, False, False]
+        assert initial == [True, False, False, False]
         assert page.get_by_text("Open priority prose.").is_visible()
         assert not page.get_by_text("Closed priority prose.").is_visible()
         assert not page.get_by_text("Source text for print").is_visible()
@@ -2015,7 +2014,7 @@ console.log(renderClimateVerifiedAssessment({
 
         page.locator("details.fr-pc > summary").nth(0).click()
         prior_states = details.evaluate_all("elements => elements.map(element => element.open)")
-        assert prior_states == [False, False, False]
+        assert prior_states == [False, False, False, False]
 
         page.emulate_media(media="print")
         page.evaluate("window.dispatchEvent(new Event('beforeprint'))")

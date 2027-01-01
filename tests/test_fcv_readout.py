@@ -97,7 +97,7 @@ def test_scorecard_meter_and_unknown_rating():
     assert 'class="fr-sc-count-num">3<' in html
     assert "Advisory judgments, not official WBG ratings." not in html
     assert html.index('class="fr-sc-lead"') < html.index('class="fr-scorecard"')
-    assert "does not reflect" not in html and "do not reflect a formal WBG or FCV Group designation" in html
+    assert "does not reflect" not in html and "do not reflect a formal WBG or FCV Department designation" in html
     assert 'class="fr-sc-count-def">3 priority actions are identified by the FCV Screener.<' in html
 
 
@@ -427,17 +427,17 @@ def test_closing_line_is_last_element_on_both_routes():
     cbasis = chtml[chtml.index('class="fr-note fr-basis"'):]
     assert ("this note is not a compliance, eligibility, adequacy or clearance decision. Where the note says something "
             "is missing, it means it was not found in the documents supplied. For inquiries about the FCV Project "
-            "Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>") in cbasis
+            "Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Department.</p>") in cbasis
     already = climate(dict(CLIMATE_READER, advisory_notice="This note does not constitute a clearance."))
     assert "It is not a compliance" not in already and "does not constitute a clearance" not in already
-    assert "contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group." in already
+    assert "contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Department." in already
     # Normal route (2026-12-04): the grey basis line carries the standard wording and the contact line,
     # followed only by the Guidance and sources disclosure.
     html = normal({})
     basis = html[html.index('class="fr-note fr-basis"'):]
     assert ("this note is not a compliance, eligibility, adequacy or clearance decision. Where the note says something "
             "is missing, it means it was not found in the documents supplied. For inquiries about the FCV Project "
-            "Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group.</p>") in basis
+            "Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Department.</p>") in basis
     assert "fr-closing" not in html and html.endswith("</details></section></article>")
 
 def test_climate_fallback_overview_moves_to_limitations():

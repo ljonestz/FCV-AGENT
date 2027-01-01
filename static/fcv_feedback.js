@@ -116,7 +116,7 @@
     return;
   }
 
-  var state = { enabled: false, ready: null, pill: null, pop: null, strip: null, ctx: null, uid: 0 };
+  var state = { enabled: false, ready: null, pill: null, pop: null, strip: null, ctx: null, uid: 0, scrollBound: false, dismissedRun: null, shownRun: null };
 
   function store() {
     try { return root.localStorage; } catch (e) { return null; }
@@ -353,12 +353,13 @@
     var host = stripHost();
     if (!host) return;
     var n = ++state.uid;
-    host.hidden = false;
-    host.innerHTML = ratingBody(n, true, true) +
+    host.innerHTML = '<div class="fcv-fb-pop-h"><span>Quick feedback</span><button class="fcv-fb-x" type="button" data-dismiss aria-label="Close feedback">\u00d7</button></div>' +
+      ratingBody(n, true, true) +
       '<div class="fcv-fb-err" role="alert" hidden></div>' +
       '<div class="fcv-fb-row"><span></span><button class="fcv-fb-send" type="button" data-send disabled>Send</button></div>' +
       '<div class="fcv-fb-foot"><span>Takes five seconds. Anonymous unless you tick contact.</span><span>Something not right? <button class="fcv-fb-link" type="button" data-prob>Report a problem</button></span></div>';
     host.querySelector('[data-prob]').onclick = stripProblem;
+    host.querySelector('[data-dismiss]').onclick = dismissStripPopup;
     wireForm(host, { kind: 'rating', source: 'results_strip', onSent: function (k) { stripThanks(k); } });
   }
 
@@ -366,11 +367,12 @@
     var host = stripHost();
     if (!host) return;
     var n = ++state.uid;
-    host.innerHTML = '<div class="fcv-fb-row"><b class="fcv-fb-title">Report a problem with this run</b><button class="fcv-fb-back" type="button" data-cancel>Cancel</button></div>' +
+    host.innerHTML = '<div class="fcv-fb-row"><b class="fcv-fb-title">Report a problem with this run</b><div style="display:flex;gap:8px;align-items:center"><button class="fcv-fb-back" type="button" data-cancel>Cancel</button><button class="fcv-fb-x" type="button" data-dismiss aria-label="Close feedback">\u00d7</button></div></div>' +
       problemBody(n, true) +
       '<div class="fcv-fb-err" role="alert" hidden></div>' +
       '<div class="fcv-fb-row"><span class="fcv-fb-note">The rating is hidden while you report a problem.</span><button class="fcv-fb-send" type="button" data-send disabled>Send report</button></div>';
     host.querySelector('[data-cancel]').onclick = stripRate;
+    host.querySelector('[data-dismiss]').onclick = dismissStripPopup;
     wireForm(host, { kind: 'problem', source: 'results_strip', onSent: function (k) { stripThanks(k); } });
     var first = host.querySelector('.fcv-fb-chip');
     if (first) first.focus();
@@ -378,7 +380,44 @@
 
   function stripThanks(kind) {
     var host = stripHost();
-    if (host) host.innerHTML = thanksHtml(kind, true);
+    if (!host) return;
+    host.innerHTML = '<div class="fcv-fb-pop-h"><span>Feedback</span><button class="fcv-fb-x" type="button" data-dismiss aria-label="Close feedback">\u00d7</button></div>' + thanksHtml(kind, true);
+    host.querySelector('[data-dismiss]').onclick = dismissStripPopup;
+    setTimeout(function () { if (host && host.isConnected) host.classList.remove('fcv-fb-in'); }, 2200);
+  }
+
+  function dismissStripPopup() {
+    state.dismissedRun = (state.ctx && state.ctx.run_id) || '__current__';
+    if (state.strip && state.strip.isConnected) {
+      state.strip.classList.remove('fcv-fb-in');
+      state.strip.hidden = true;
+    }
+  }
+
+  function revealStripPopup() {
+    if (!state.strip || !state.strip.isConnected || !state.ctx) return;
+    var rid = state.ctx.run_id || '__current__';
+    if (state.dismissedRun === rid || state.shownRun === rid) return;
+    state.shownRun = rid;
+    state.strip.hidden = false;
+    requestAnimationFrame(function () { if (state.strip) state.strip.classList.add('fcv-fb-in'); });
+  }
+
+  function bindStripScroll() {
+    if (state.scrollBound || typeof root.addEventListener !== 'function') return;
+    state.scrollBound = true;
+    root.addEventListener('scroll', function () {
+      if (!state.ctx || currentPage() !== 'output') return;
+      var rid = state.ctx.run_id || '__current__';
+      if (state.dismissedRun === rid || state.shownRun === rid) return;
+      var doc = document.documentElement;
+      var maxScroll = Math.max(1, (doc.scrollHeight || 0) - (root.innerHeight || 0));
+      var threshold = Math.min(360, maxScroll * 0.35);
+      if ((root.scrollY || 0) > threshold) revealStripPopup();
+    }, { passive: true });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && state.strip && state.strip.classList.contains('fcv-fb-in')) dismissStripPopup();
+    });
   }
 
   /* After a pill submission the strip must not keep asking for a handled run. */
@@ -394,15 +433,30 @@
     return Promise.resolve(state.ready || init()).then(function () {
       if (!state.enabled) return false;
       state.ctx = run;
+      if (state.pill) state.pill.hidden = true;
+      if (state.pop) state.pop.hidden = true;
       if (stripState(run.run_id, store()) !== 'ask') { hideResultsStrip(true); return false; }
+      var host = stripHost();
+      if (!host) return false;
+      state.shownRun = null;
       stripRate();
+      host.classList.remove('fcv-fb-in');
+      host.hidden = true;
+      bindStripScroll();
       return true;
     }).catch(function () { return false; });
   }
 
   function hideResultsStrip(keepCtx) {
-    if (state.strip && state.strip.isConnected) { state.strip.hidden = true; state.strip.innerHTML = ''; }
-    if (keepCtx !== true) state.ctx = null;
+    if (state.strip && state.strip.isConnected) {
+      state.strip.classList.remove('fcv-fb-in');
+      state.strip.hidden = true;
+      state.strip.innerHTML = '';
+    }
+    if (keepCtx !== true) {
+      state.ctx = null;
+      if (state.pill) state.pill.hidden = false;
+    }
   }
 
   function init() {

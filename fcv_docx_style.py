@@ -1212,7 +1212,7 @@ class Report:
             self.spacer(4)
 
     def closing(self, text):
-        contact = "For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Group."
+        contact = "For inquiries about the FCV Project Screener, contact Lindsey Jones, Senior Climate Change Specialist, WBG FCV Department."
         p = self.doc.add_paragraph(); pfmt(p, before=10, after=3)
         p_border(p, "top", 4, GREY_LIGHT, space=6)
         add_run(p, text, 8, italic=True, color=GREY_TXT)
